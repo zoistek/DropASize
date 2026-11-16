@@ -1,0 +1,11 @@
+{
+  "version": "1.0.5",
+  "versionCode": "6",
+  "package": "com.zoistek.nourishthrive",
+  "healthConnectPermission": true,
+  "imagesInAPK": 246,
+  "audioClipsInAPK": 210,
+  "sameSigningCertificate": true,
+  "sha256": "3546b97fef0e7cc1efabc67a9d221a18e8ac0ddaed3a9239cc2d14029bc99639",
+  "apkUrl": "https://expo.dev/artifacts/eas/ke6Oi2s_qSWCUoPN3ZMgstvZ8jWJ38tsXsoJOd-IZxA.apk"
+}

@@ -13,3 +13,9 @@ All 28 test files pass; the media packer --check confirms all 457 bundled files 
 Version 1.0.5, versionCode 6, keeps the existing package, Expo project and signing setup so the corrected APK can update the existing installation.
 
 Reference implementation: installed `node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebView.java`, lines 255–256 and 327 onwards. [Android WebMessageListener reference](https://developer.android.com/reference/androidx/webkit/WebViewCompat.WebMessageListener).
+
+## Finished APK verification
+
+Expo build completed successfully for commit `8875673`. The public APK was downloaded without an Expo login and inspected locally: package `com.zoistek.nourishthrive`, version 1.0.5, versionCode 6, READ_STEPS permission present, all 246 exercise images and 210 audio clips found in the compiled bundle. The signing certificate matches the previous release, so this APK can update the existing installation without uninstalling. See `native-bridge-apk-verification.json` for hashes and the direct download link.
+
+Do not distribute 1.0.4 for native-feature testing; it contains the origin-filter regression. Physical-phone Health Connect and UI verification remains outstanding; native APIs in the regression test were mocked.
