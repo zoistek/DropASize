@@ -187,7 +187,8 @@ var refreshing=null;
 async function token(){
   if(!session)throw new Error('Please log in');
   if(session.expires_at-90>Date.now()/1000)return session.access_token;
-  if(!refreshing)refreshing=auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token}).then(function(d){saveSession(d);return d.access_token}).finally(function(){refreshing=null});
+  var requestedSession=session;
+  if(!refreshing)refreshing=auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token}).then(function(d){if(session!==requestedSession)throw new Error('Your session changed. Please log in again.');saveSession(d);return d.access_token}).finally(function(){refreshing=null});
   return refreshing;
 }
 async function rest(method,path,body,extra){
@@ -313,6 +314,8 @@ function loginView(note){
 }
 async function start(){
   try{
+    var status=await rest('POST','rpc/account_status',{});
+    if(status!=='active'){saveSession(null);loginView('This account cannot access the coach panel.');return}
     var ok=await rest('POST','rpc/is_coach',{});
     if(ok!==true){var em=session.user&&session.user.email;saveSession(null);loginView((em||'This account')+' does not have coach access. Ask the app owner to make it a coach account.');return}
   }catch(e){saveSession(null);loginView(e.message);return}
@@ -330,7 +333,7 @@ function shell(inner){
     '<nav class="tabs">'+tabs.map(function(t){return '<button class="tab" data-tab="'+t[0]+'" aria-current="'+(state.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</nav>'+
     '<button class="btn ghost sm" id="mypw">My password</button><button class="btn ghost sm" id="logout">Log out</button></div></header><main class="wrap" id="main">'+inner+'</main>';
   $$('.tab').forEach(function(b){b.onclick=function(){go(b.dataset.tab)}});
-  $('#mypw').onclick=myPasswordDialog;$('#logout').onclick=async function(){try{await auth('logout',{},session.access_token)}catch(e){}saveSession(null);loginView()};
+  $('#mypw').onclick=myPasswordDialog;$('#logout').onclick=async function(){try{await auth('logout',{},await token())}catch(e){}saveSession(null);state.users=null;state.member=null;loginView()};
 }
 function render(){
   if(!session){loginView();return}

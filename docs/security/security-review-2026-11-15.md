@@ -2,7 +2,7 @@
 
 Review date: **15 November 2026 (America/Los_Angeles)**; live evidence collected 16 November UTC. Repository: `zoistek/DropASize`, branch `test`. Baseline: `c8820bc8626c3579ecf0a166789bdfdb75efc8c6`. Supabase: `jzctsfvowmuowfxaiayy`.
 
-**Result: fixes prepared and tested in source; release security sign-off remains pending.** No main merge, APK/AAB build, hosted database change, function deployment, credential rotation, real-data deletion, external APK upload or paid test was performed. Pricing, payment, subscription and billing logic and dependencies were left unchanged. A fresh full clone preserved the existing branch; no pre-existing local changes were present.
+**Result: fixes prepared and tested in source; release security sign-off remains pending.** During the initial audit, no main merge, APK/AAB build, hosted database change, function deployment, credential rotation, real-data deletion, external APK upload or paid test was performed. The user subsequently authorized promotion to main and a new Android build; see release-validation.md. Pricing, payment, subscription and billing logic and dependencies were left unchanged. A fresh full clone preserved the existing branch; no pre-existing local changes were present.
 
 ## Checklist
 
@@ -44,7 +44,7 @@ Evidence: `mobsf-summary.json`, `backend-catalog-summary.json`, `anonymous-backe
 
 ## Delivery status
 
-Four local commits are saved on `test`. GitHub rejected the push with HTTP 403, so these changes are **not on remote test yet**. The available credential can read the repository but lacks effective content-write access. A GitHub connection or repository-scoped Contents read/write credential is needed; no administration/secret-management permission is required to push these fixes. A downloadable patch is supplied separately as a recovery copy.
+The first push was blocked by GitHub HTTP 403. The user has now supplied a new credential and authorized promotion to main and an APK build. See `release-validation.md` and the subsequent release outcome for delivery status. The initial audit patch remains a recovery copy.
 
 ## Approval/access gates and next tests
 
