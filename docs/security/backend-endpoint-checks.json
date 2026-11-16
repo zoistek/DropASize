@@ -1,0 +1,77 @@
+[
+  {
+    "function": "ai-feature-test",
+    "method": "OPTIONS",
+    "status": 200
+  },
+  {
+    "function": "ai-feature-test",
+    "method": "GET",
+    "status": 405
+  },
+  {
+    "function": "ai-feature-test",
+    "method": "POST",
+    "status": 401
+  },
+  {
+    "function": "ai-test",
+    "method": "OPTIONS",
+    "status": 200
+  },
+  {
+    "function": "ai-test",
+    "method": "GET",
+    "status": 405
+  },
+  {
+    "function": "ai-test",
+    "method": "POST",
+    "status": 401
+  },
+  {
+    "function": "ai",
+    "method": "OPTIONS",
+    "status": 200
+  },
+  {
+    "function": "ai",
+    "method": "GET",
+    "status": 405
+  },
+  {
+    "function": "ai",
+    "method": "POST",
+    "status": 401
+  },
+  {
+    "function": "coach-account",
+    "method": "OPTIONS",
+    "status": 200
+  },
+  {
+    "function": "coach-account",
+    "method": "GET",
+    "status": 405
+  },
+  {
+    "function": "coach-account",
+    "method": "POST",
+    "status": 401
+  },
+  {
+    "function": "delete-account",
+    "method": "OPTIONS",
+    "status": 200
+  },
+  {
+    "function": "delete-account",
+    "method": "GET",
+    "status": 405
+  },
+  {
+    "function": "delete-account",
+    "method": "POST",
+    "status": 401
+  }
+]

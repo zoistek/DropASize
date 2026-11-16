@@ -1,0 +1,56 @@
+{
+  "project": "jzctsfvowmuowfxaiayy",
+  "migration": "security_active_coach_admin_guards",
+  "functions": {
+    "ai-feature-test": {
+      "version": 8,
+      "verify_jwt": true,
+      "sha": "5f09eb692d68a4e1e52fda075abbc8c0426a69547bf2ad120a91bac6bced26c9",
+      "matches": true
+    },
+    "ai-test": {
+      "version": 8,
+      "verify_jwt": true,
+      "sha": "81acdccb7c65ba98cbfc4ed4ac2eb81c16047e4cd64d759c70e1a3b831d4a284",
+      "matches": true
+    },
+    "ai": {
+      "version": 12,
+      "verify_jwt": true,
+      "sha": "ce40f26a93363e2abba7409cba1b7647a768c8b281777cb18f0c097afdcc9d6f",
+      "matches": true
+    },
+    "coach-account": {
+      "version": 8,
+      "verify_jwt": true,
+      "sha": "cdeead1d9aab183d69dede32a41ec822cf72d97e657cdfb9630d80527ffdc695",
+      "matches": true
+    },
+    "delete-account": {
+      "version": 8,
+      "verify_jwt": true,
+      "sha": "69a8c44b1e8560b9b8a57416d3528cb6fb9fe0a0a331571098be56456de9f328",
+      "matches": true
+    }
+  },
+  "liveDatabaseChecks": {
+    "activeMember": true,
+    "activeCoach": true,
+    "activeAdminClaimContext": true,
+    "bannedCoachDenied": true,
+    "deletedCoachDenied": true,
+    "crossMemberReadDenied": true,
+    "crossMemberUpdateDenied": true,
+    "roleEscalationDenied": true,
+    "ownAvatarMetadataReadable": true,
+    "crossAvatarMetadataReadDenied": true,
+    "crossAvatarMetadataWriteDenied": true,
+    "remainingFixtureUsers": 0,
+    "method": "explicit BEGIN/ROLLBACK transaction with request claim contexts; not a real Auth sign-in"
+  },
+  "limitations": [
+    "No signed-in real-account HTTP transactions or destructive real-account tests.",
+    "No AI provider requests.",
+    "No pricing, billing, quota, UI or dependency changes."
+  ]
+}

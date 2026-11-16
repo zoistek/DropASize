@@ -1,0 +1,37 @@
+{
+  "ai": {
+    "id": "b0d8be03-a91d-4086-8493-7b10061dd84d",
+    "slug": "ai",
+    "version": 11,
+    "verify_jwt": true,
+    "ezbr_sha256": "292263020b26266d14fc8f4276842ee6d20a5cdb3bc651665710ee116653e048"
+  },
+  "ai-test": {
+    "id": "b11c3ca0-44a0-45c0-84fe-e49e368a6ca6",
+    "slug": "ai-test",
+    "version": 7,
+    "verify_jwt": true,
+    "ezbr_sha256": "586bfd7e1558aaeb25fbe1d356df3b21146c7ad57e07922e957c86dad77415bf"
+  },
+  "ai-feature-test": {
+    "id": "f25270c7-8a79-4894-a274-7d4884a6b032",
+    "slug": "ai-feature-test",
+    "version": 7,
+    "verify_jwt": true,
+    "ezbr_sha256": "49097616239d4c856fd5c6ddfdfd768339214311a7ab92a765148d3ee358d3d8"
+  },
+  "coach-account": {
+    "id": "8cdb472d-a737-4933-b1f1-5b7f8dbdc4de",
+    "slug": "coach-account",
+    "version": 7,
+    "verify_jwt": true,
+    "ezbr_sha256": "d86e21ae631b2268a85c879cebc4d69848bc74693d0e40d01a80a392fc60b900"
+  },
+  "delete-account": {
+    "id": "bdd93f6b-3ad6-46b9-b157-5b042cffef31",
+    "slug": "delete-account",
+    "version": 7,
+    "verify_jwt": true,
+    "ezbr_sha256": "fd207c049daba00c8005407640255ec4b70f0016885319f665f53fbe1c8aef9a"
+  }
+}

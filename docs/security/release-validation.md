@@ -24,4 +24,4 @@ Existing Expo project verified from the previous successful build logs: **@zoist
 
 ## Boundaries that remain
 
-This release does not deploy Supabase functions or apply the SQL review scripts. The prior restriction on shared-backend changes remains in force. Backend findings in the original audit therefore remain unresolved live, even where a source fix is included. Dependency findings also remain pending. Installed-phone testing, actual coach-account live CRUD and review of Vercel's post-push deployment must be distinguished from the checks above.
+The app release did not itself deploy Supabase functions or apply SQL scripts. The user subsequently approved and completed that prepared backend deployment; see backend-deployment.md. Other backend findings remain unresolved as listed there. Dependency findings also remain pending. Installed-phone testing, actual coach-account live CRUD and review of Vercel's post-push deployment must be distinguished from the checks above.
