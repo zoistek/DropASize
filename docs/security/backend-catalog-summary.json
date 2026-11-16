@@ -1,0 +1,467 @@
+{
+  "project": "jzctsfvowmuowfxaiayy",
+  "mode": "read-only catalog inspection; no member records copied",
+  "rls": [
+    {
+      "schema": "public",
+      "relation": "ai_feature_usage",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "ai_usage",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "coach_emails",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "coach_food_list",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "coach_foods",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "coach_meals",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "coach_notes",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "member_actions",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "profiles",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "recipes",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "reports",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "shared_docs",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "public",
+      "relation": "user_data",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "bucket_lifecycle_states",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "buckets",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "buckets_analytics",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "buckets_vectors",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "lifecycle_abandoned_artifacts",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "migrations",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "objects",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "s3_multipart_uploads",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "s3_multipart_uploads_parts",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    },
+    {
+      "schema": "storage",
+      "relation": "vector_indexes",
+      "relkind": "r",
+      "rls": true,
+      "force_rls": false
+    }
+  ],
+  "buckets": [
+    {
+      "id": "avatars",
+      "name": "avatars",
+      "public": false,
+      "file_size_limit": 1048576,
+      "allowed_mime_types": [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ]
+    },
+    {
+      "id": "recipe-images",
+      "name": "recipe-images",
+      "public": true,
+      "file_size_limit": 2097152,
+      "allowed_mime_types": [
+        "image/jpeg",
+        "image/webp",
+        "image/png"
+      ]
+    }
+  ],
+  "policyKinds": [
+    {
+      "schemaname": "storage",
+      "tablename": "objects",
+      "policyname": "member_must_be_active",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "profiles",
+      "policyname": "member_must_be_active",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "user_data",
+      "policyname": "member_must_be_active",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shared_docs",
+      "policyname": "member_active_delete",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shared_docs",
+      "policyname": "member_active_insert",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "shared_docs",
+      "policyname": "member_active_update",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "coach_notes",
+      "policyname": "member_must_be_active",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "recipes",
+      "policyname": "members read published recipes",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reports",
+      "policyname": "member_must_be_active",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reports",
+      "policyname": "members file own reports",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "reports",
+      "policyname": "members see own reports",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "coach_meals",
+      "policyname": "members read published coach meals",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "coach_foods",
+      "policyname": "members read coach foods",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "coach_food_list",
+      "policyname": "members read coach food list",
+      "permissive": "PERMISSIVE"
+    }
+  ],
+  "functions": [
+    {
+      "name": "account_status()",
+      "securityDefiner": false,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "admin_list()",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=public, auth"
+      ]
+    },
+    {
+      "name": "admin_set(text,boolean)",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=public, auth"
+      ]
+    },
+    {
+      "name": "admin_users()",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "ai_feature_refund(uuid,text)",
+      "securityDefiner": false,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "ai_feature_take(uuid,text,integer)",
+      "securityDefiner": false,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "ai_refund(uuid,text)",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "ai_take(uuid,text,integer)",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "as_json(jsonb)",
+      "securityDefiner": false,
+      "anonExecute": true,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "coach_patch_profile(uuid,jsonb)",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "coach_profile_view(jsonb,boolean)",
+      "securityDefiner": false,
+      "anonExecute": true,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "coach_user_data(uuid,text[])",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "get_openai_key()",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "handle_new_user()",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "is_coach()",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "is_main_admin()",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=public, auth"
+      ]
+    },
+    {
+      "name": "member_shares_with_coach(text)",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "moderation_revoke_sessions(uuid)",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "sync_coach_roles()",
+      "securityDefiner": true,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "touch_updated_at()",
+      "securityDefiner": false,
+      "anonExecute": true,
+      "authenticatedExecute": true,
+      "searchPath": [
+        "search_path=\"\""
+      ]
+    }
+  ],
+  "notes": [
+    "profiles.role and profiles.email UPDATE denied to authenticated; coach_notes.body UPDATE denied.",
+    "All 13 public tables have RLS enabled.",
+    "Inactive status policies are RESTRICTIVE.",
+    "shared_docs squad SELECT is granted to all signed-in members; own-squad filtering occurs in the client.",
+    "is_coach/is_main_admin do not currently check active status.",
+    "No shared database, storage, Auth, function, credential or real user data changed."
+  ]
+}

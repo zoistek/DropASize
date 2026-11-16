@@ -1,0 +1,36 @@
+[
+  {
+    "path": "/rest/v1/profiles?select=id&limit=1",
+    "status": 200,
+    "rows": 0,
+    "settings": null
+  },
+  {
+    "path": "/rest/v1/user_data?select=user_id&limit=1",
+    "status": 200,
+    "rows": 0,
+    "settings": null
+  },
+  {
+    "path": "/rest/v1/reports?select=id&limit=1",
+    "status": 200,
+    "rows": 0,
+    "settings": null
+  },
+  {
+    "path": "/rest/v1/coach_notes?select=id&limit=1",
+    "status": 200,
+    "rows": 0,
+    "settings": null
+  },
+  {
+    "path": "/auth/v1/settings",
+    "status": 200,
+    "rows": null,
+    "settings": {
+      "disable_signup": false,
+      "mailer_autoconfirm": false,
+      "phone_autoconfirm": false
+    }
+  }
+]

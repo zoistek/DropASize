@@ -1,0 +1,16 @@
+{
+  "baseline": "c8820bc8626c3579ecf0a166789bdfdb75efc8c6",
+  "scanner": "Gitleaks 8.30.1 (release archive SHA256 checked)",
+  "historyCommits": 206,
+  "reachableObjects": 2295,
+  "historyJwtFindings": 253,
+  "currentJwtFindings": 5,
+  "apkJwtFindings": 1,
+  "uniqueJwtRoles": {
+    "anon": 1
+  },
+  "privateSigningFilesInReachableHistory": 0,
+  "confirmedPrivateCredentialLeaks": 0,
+  "additionalPatternScan": "Three unique candidates reviewed: bundled-image base64 and brisk-walk exercise identifiers, false positives. No values recorded.",
+  "limits": "Reachable local branches/tags only; excludes deleted refs, pull-request-only or dangling objects, Actions secrets/logs, external backups, and private values entered at runtime."
+}

@@ -1,0 +1,149 @@
+{
+  "counts": {
+    "info": 0,
+    "low": 1,
+    "moderate": 6,
+    "high": 2,
+    "critical": 0,
+    "total": 9
+  },
+  "findings": [
+    {
+      "package": "@expo/cli",
+      "severity": "high",
+      "direct": false,
+      "affected": "0.19.0-canary-20240625-2333e70 - 57.0.32 || 58.0.0-canary-20260806-8c2d007 - 58.1.19",
+      "fixAvailable": true,
+      "advisories": [],
+      "installedVersions": [
+        "58.1.17"
+      ]
+    },
+    {
+      "package": "@expo/config",
+      "severity": "moderate",
+      "direct": false,
+      "affected": "9.1.0-canary-20240628-1ba8152 - 57.0.10 || 58.0.0-canary-20260806-8c2d007 - 58.0.10",
+      "fixAvailable": true,
+      "advisories": [],
+      "installedVersions": [
+        "58.0.9"
+      ]
+    },
+    {
+      "package": "@expo/fingerprint",
+      "severity": "moderate",
+      "direct": false,
+      "affected": ">=0.11.12-canary-20250303-4dba60e",
+      "fixAvailable": true,
+      "advisories": [],
+      "installedVersions": [
+        "0.21.7"
+      ]
+    },
+    {
+      "package": "@expo/metro-config",
+      "severity": "moderate",
+      "direct": false,
+      "affected": "0.19.0-canary-20240625-2333e70 - 57.0.13 || 58.0.0-canary-20260806-8c2d007 - 58.0.20",
+      "fixAvailable": true,
+      "advisories": [],
+      "installedVersions": [
+        "58.0.19"
+      ]
+    },
+    {
+      "package": "deepmerge",
+      "severity": "low",
+      "direct": false,
+      "affected": ">=4.2.0",
+      "fixAvailable": true,
+      "advisories": [
+        {
+          "title": "deepmerge mergeObject() allows prototype poisoning of returned objects",
+          "url": "https://github.com/advisories/GHSA-gcqx-w48m-w2h4"
+        }
+      ],
+      "installedVersions": [
+        "4.3.1"
+      ]
+    },
+    {
+      "package": "glob",
+      "severity": "moderate",
+      "direct": false,
+      "affected": "9.0.0 - 14.0.1",
+      "fixAvailable": true,
+      "advisories": [
+        {
+          "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+          "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4"
+        }
+      ],
+      "installedVersions": [
+        "13.0.6"
+      ]
+    },
+    {
+      "package": "minimatch",
+      "severity": "moderate",
+      "direct": false,
+      "affected": "7.0.0 - 11.0.0",
+      "fixAvailable": true,
+      "advisories": [
+        {
+          "title": "minimatch has potential denial of service via globparts amplification",
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+        }
+      ],
+      "installedVersions": [
+        "10.2.6"
+      ]
+    },
+    {
+      "package": "node-forge",
+      "severity": "moderate",
+      "direct": false,
+      "affected": "<=1.4.2",
+      "fixAvailable": true,
+      "advisories": [
+        {
+          "title": "Forge: Ed25519 signature verification accepts small-order public keys",
+          "url": "https://github.com/advisories/GHSA-6889-vf6x-f3g5"
+        },
+        {
+          "title": "Forge: TLS client crash on an unsupported ServerHello compression method",
+          "url": "https://github.com/advisories/GHSA-w4xr-hqv8-ch44"
+        },
+        {
+          "title": "Forge: ReDoS in forge.http response header and cookie trimming",
+          "url": "https://github.com/advisories/GHSA-6cv4-p8m7-4r25"
+        },
+        {
+          "title": "Forge: TLS client crash on a handshake record received without a session",
+          "url": "https://github.com/advisories/GHSA-j8rw-jp99-435v"
+        }
+      ],
+      "installedVersions": [
+        "1.4.2"
+      ]
+    },
+    {
+      "package": "zod",
+      "severity": "high",
+      "direct": false,
+      "affected": "<4.6.6",
+      "fixAvailable": true,
+      "advisories": [
+        {
+          "title": "Zod can exhaust memory while validating oversized constrained collections",
+          "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5"
+        }
+      ],
+      "installedVersions": [
+        "3.25.76"
+      ]
+    }
+  ],
+  "remediation": "Blocked by automatic approval review; no dependency files changed. Re-run after separately approved compatible update; do not force upgrades."
+}

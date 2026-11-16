@@ -1,0 +1,192 @@
+{
+  "tool": "MobSF",
+  "version": "v4.6.6",
+  "mode": "local static APK analysis; no dynamic/device tests",
+  "artifact": {
+    "file_name": "DropASize-1.0.3-build4-e432523.apk",
+    "app_name": "DropASize",
+    "package": "com.zoistek.nourishthrive",
+    "version": "1.0.3",
+    "versionCode": "4",
+    "minSdk": "26",
+    "targetSdk": "36",
+    "sha256": "07788a54cbe6217b0812460bf2ecb606dbd69710a9d76e9f0f8e469c296280f3",
+    "gitCommit": "e432523256a27d720942a4ae70cb2cfcfd498f94"
+  },
+  "externalServices": {
+    "VirusTotal": false,
+    "domainMalwareScan": false,
+    "externalFileUploads": false
+  },
+  "appsecCounts": {
+    "high": 0,
+    "warning": 23,
+    "info": 1,
+    "secure": 2,
+    "hotspot": 1
+  },
+  "manifestFindings": [
+    {
+      "rule": "vulnerable_os_version2",
+      "severity": "warning",
+      "component": [
+        "8.0",
+        "26"
+      ]
+    },
+    {
+      "rule": "app_allowbackup",
+      "severity": "warning",
+      "component": []
+    },
+    {
+      "rule": "exported_protected_permission_not_defined",
+      "severity": "warning",
+      "component": [
+        "Activity-Alias",
+        "com.zoistek.nourishthrive.ViewPermissionUsageActivity",
+        "Permission: android.permission.START_VIEW_PERMISSION_USAGE"
+      ]
+    },
+    {
+      "rule": "task_affinity_set",
+      "severity": "warning",
+      "component": [
+        "expo.modules.webbrowser.BrowserProxyActivity"
+      ]
+    },
+    {
+      "rule": "explicitly_exported",
+      "severity": "warning",
+      "component": [
+        "Service",
+        "androidx.health.platform.client.impl.sdkservice.HealthDataSdkService"
+      ]
+    },
+    {
+      "rule": "exported_protected_permission_not_defined",
+      "severity": "warning",
+      "component": [
+        "Broadcast Receiver",
+        "com.amazon.device.iap.ResponseReceiver",
+        "Permission: com.amazon.inapp.purchasing.Permission.NOTIFY"
+      ]
+    },
+    {
+      "rule": "exported_protected_permission_not_defined",
+      "severity": "warning",
+      "component": [
+        "Broadcast Receiver",
+        "com.google.firebase.iid.FirebaseInstanceIdReceiver",
+        "Permission: com.google.android.c2dm.permission.SEND"
+      ]
+    },
+    {
+      "rule": "exported_protected_permission_not_defined",
+      "severity": "warning",
+      "component": [
+        "Broadcast Receiver",
+        "androidx.profileinstaller.ProfileInstallReceiver",
+        "Permission: android.permission.DUMP"
+      ]
+    }
+  ],
+  "codeFindings": [
+    {
+      "rule": "android_logging",
+      "severity": "info",
+      "description": "The App logs information. Sensitive information should never be logged."
+    },
+    {
+      "rule": "android_insecure_random",
+      "severity": "warning",
+      "description": "The App uses an insecure Random Number Generator."
+    },
+    {
+      "rule": "android_read_write_external",
+      "severity": "warning",
+      "description": "App can read/write to External Storage. Any App can read data written to External Storage."
+    },
+    {
+      "rule": "android_webview",
+      "severity": "warning",
+      "description": "Insecure WebView Implementation. Execution of user controlled code in WebView is a critical Security Hole."
+    },
+    {
+      "rule": "android_webview_allow_file_from_url",
+      "severity": "warning",
+      "description": "Ensure that user controlled URLs never reaches the Webview. Enabling file access from URLs in WebView can leak sensitive information from the file system."
+    },
+    {
+      "rule": "android_hardcoded",
+      "severity": "warning",
+      "description": "Files may contain hardcoded sensitive information like usernames, passwords, keys etc."
+    },
+    {
+      "rule": "android_ssl_pinning",
+      "severity": "good",
+      "description": "This App uses SSL certificate pinning to detect or  prevent MITM attacks in secure communication channel."
+    },
+    {
+      "rule": "android_sql_raw_query",
+      "severity": "warning",
+      "description": "App uses SQLite Database and execute raw SQL query. Untrusted user input in raw SQL queries can cause SQL Injection. Also sensitive information should be encrypted and written to the database."
+    },
+    {
+      "rule": "android_temp_file",
+      "severity": "warning",
+      "description": "App creates temp file. Sensitive information should never be written into a temp file."
+    },
+    {
+      "rule": "android_ip_disclosure",
+      "severity": "warning",
+      "description": "IP Address disclosure"
+    },
+    {
+      "rule": "android_sha1",
+      "severity": "warning",
+      "description": "SHA-1 is a weak hash known to have hash collisions."
+    }
+  ],
+  "signing": {
+    "v2": true,
+    "keyType": "RSA 2048 / SHA384",
+    "certificateSha256": "3848bb2201fb322af59314e9ce6150c9f37dbd8f787b73b9b9ff0edc99bdeb75"
+  },
+  "permissions": [
+    "android.permission.INTERNET",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.VIBRATE",
+    "android.permission.WRITE_EXTERNAL_STORAGE",
+    "android.permission.health.READ_STEPS",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.WAKE_LOCK",
+    "com.google.android.c2dm.permission.RECEIVE",
+    "com.android.vending.BILLING",
+    "com.zoistek.nourishthrive.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+    "com.sec.android.provider.badge.permission.READ",
+    "com.sec.android.provider.badge.permission.WRITE",
+    "com.htc.launcher.permission.READ_SETTINGS",
+    "com.htc.launcher.permission.UPDATE_SHORTCUT",
+    "com.sonyericsson.home.permission.BROADCAST_BADGE",
+    "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+    "com.anddoes.launcher.permission.UPDATE_COUNT",
+    "com.majeur.launcher.permission.UPDATE_BADGE",
+    "com.huawei.android.launcher.permission.CHANGE_BADGE",
+    "com.huawei.android.launcher.permission.READ_SETTINGS",
+    "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+    "android.permission.READ_APP_BADGE",
+    "com.oppo.launcher.permission.READ_SETTINGS",
+    "com.oppo.launcher.permission.WRITE_SETTINGS",
+    "me.everything.badger.permission.BADGE_COUNT_READ",
+    "me.everything.badger.permission.BADGE_COUNT_WRITE"
+  ],
+  "limitations": [
+    "Heuristic dependency findings require reachability review.",
+    "Hermes/React Native bundled application JavaScript is not fully covered by Java-oriented rules.",
+    "No device, runtime traffic, malicious APK or Google Play approval guarantee.",
+    "APK predates security fixes on test."
+  ]
+}
