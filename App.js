@@ -29,7 +29,8 @@ Notifications.setNotificationHandler({
 });
 
 function isOwnPage(url) {
-  return typeof url === 'string' && (url === 'about:blank' || url.startsWith(BASE_URL));
+  // Android WebMessageListener sends the origin without '/', while fallback/iOS send a full URL.
+  return typeof url === 'string' && (url === 'about:blank' || url === BASE_URL.slice(0, -1) || url.startsWith(BASE_URL));
 }
 
 // Reminders the page asks for (like "1 hour to go" on a fast) are scheduled on the phone,
