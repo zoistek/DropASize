@@ -4,7 +4,7 @@ function harness(){
  const fields={},memory=new Map(),saved=[],added=[];let removed=false,fail=false;
  const element=()=>({value:'',style:{},dataset:{},setAttribute(){},focus(){},remove(){removed=true}});
  const ctx={console,crypto:require('crypto').webcrypto,AbortSignal,session:{user:{id:'coach'}},SB_URL:'https://example.com',SB_KEY:'public',token:async()=>'',esc:String,localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)},document:{createElement:element,body:{appendChild(){}}},$:s=>fields[s]||(fields[s]=element()),$$:()=>[],db:{doc:async()=>({list:[]}),docSet:async(c,d,v)=>{if(fail)throw Error('offline');saved.push(JSON.parse(JSON.stringify(v)))}},fetch:async()=>({ok:true,json:async()=>({images:{before:'https://example.com/b.jpg',after:'https://example.com/a.jpg'}})})};
- vm.createContext(ctx);vm.runInContext(source,ctx);
+ vm.createContext(ctx);vm.runInContext(fs.readFileSync('web/trainingShared.js','utf8'),ctx);vm.runInContext(source,ctx);
  return {ctx,fields,memory,saved,added,get removed(){return removed},set fail(v){fail=v},open(){ctx.customExerciseDialog(i=>added.push(JSON.parse(JSON.stringify(i))));ctx.$('#ce-name').value='Bear pushups';ctx.$('#ce-details').value='Lower and press';ctx.$('#ce-reps').value='10';ctx.$('#ce-seconds').value='60'}};
 }
 (async()=>{

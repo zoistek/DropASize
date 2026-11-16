@@ -32,7 +32,7 @@ export function createImageHandler({caller,key,model='gemini-3.1-flash-image',fe
     return {mimeType:mime,data:image.data};
    };
    const reference:any[]=[];
-   try{const response=await fetcher('https://zoistek.github.io/DropASize/exercises/goblet-squat-before.webp',{signal:AbortSignal.timeout(5000)});if(response.ok){const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length<2*1024*1024)reference.push({inlineData:{mimeType:'image/webp',data:bytes64(bytes)}})}}catch{}
+   try{const response=await fetcher('https://dropasize-app.vercel.app/exercises/goblet-squat-before.webp',{signal:AbortSignal.timeout(5000)});if(response.ok){const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length<2*1024*1024)reference.push({inlineData:{mimeType:'image/webp',data:bytes64(bytes)}})}}catch{}
    const info='Exercise: '+body.name.trim()+'. Movement details: '+body.details.trim()+'. Reps: '+String(body.reps||'timed')+'. Duration: '+body.seconds+' seconds. '+(body.prompt?'Coach image guidance: '+body.prompt:'');
    const before=await requestImage(reference.concat([{text:STYLE+' '+info+' Draw ONLY the BEFORE/start position, one person, one image.'}]));
    const after=await requestImage(reference.concat([{inlineData:before},{text:STYLE+' '+info+' Use the supplied starting image to keep the SAME person, camera, clothes, background and equipment. Draw ONLY the AFTER/end position of this movement, one person, one image. For a static hold, show the correct held position.'}]));
