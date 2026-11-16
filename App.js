@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, BackHandler, Linking, PermissionsAndroid, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, Image, Linking, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -34,6 +34,8 @@ function isOwnPage(url) {
 
 // Reminders the page asks for (like "1 hour to go" on a fast) are scheduled on the phone,
 // so they arrive even when the app is closed.
+let BUNDLED = null; // native/bundledAssets.js: exercise images and voice recordings inside the app
+let permissionAsk = null;
 async function ensurePermission() {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('reminders', {
@@ -42,7 +44,9 @@ async function ensurePermission() {
   }
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
-  const asked = await Notifications.requestPermissionsAsync();
+  // Many reminders arrive at once: ask the phone only once and let them all wait for the same answer.
+  if (!permissionAsk) permissionAsk = Notifications.requestPermissionsAsync().finally(() => { setTimeout(() => { permissionAsk = null; }, 2000); });
+  const asked = await permissionAsk;
   return asked.granted;
 }
 
@@ -137,6 +141,12 @@ async function handleMessage(raw, web, reload) {
     if (web) web.injectJavaScript(`window.ntBillingResult&&window.ntBillingResult(${JSON.stringify(result)});true;`);
     return;
   }
+  if (msg.type === 'asset') {
+    if (!BUNDLED) BUNDLED = require('./native/bundledAssets').default;
+    const data = BUNDLED[String(msg.path || '')] || null;
+    if (web) web.injectJavaScript(`window.ntAssetResult&&window.ntAssetResult(${JSON.stringify(String(msg.id))},${JSON.stringify(data)});true;`);
+    return;
+  }
   if (msg.type === 'reload') { reload(); return; }
   if (msg.type === 'pick') { await pickPhoto(msg.id, web); return; }
   if (msg.type === 'google') { await googleSignIn(msg.url, web); return; }
@@ -162,15 +172,6 @@ export default function App() {
   const webRef = useRef(null);
   const [webKey, setWebKey] = useState(0);
   const [loading, setLoading] = useState(true);
-  const pulse = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const animation = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 800, useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0, duration: 800, useNativeDriver: true }),
-    ]));
-    animation.start();
-    return () => animation.stop();
-  }, [pulse]);
   const reload = () => { canGoBack.current = false; setLoading(true); setWebKey(k => k + 1); };
   const canGoBack = useRef(false);
 
@@ -222,8 +223,7 @@ export default function App() {
           }}
         />
         {loading && <View style={styles.loading} accessibilityLabel="Loading DropASize">
-          <Animated.Image source={require('./assets/icon.png')} style={{ width: 180, height: 180, transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.04] }) }], opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }} />
-          <Text style={styles.loadingText}>Preparing your day…</Text>
+          <Image source={require('./assets/icon.png')} style={{ width: 180, height: 180 }} resizeMode="contain" />
         </View>}
       </SafeAreaView>
     </SafeAreaProvider>
@@ -232,7 +232,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   loading: { ...StyleSheet.absoluteFillObject, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  loadingText: { color: '#0E351D', fontSize: 16, fontWeight: '600' },
   screen: { flex: 1, backgroundColor: BG },
   web: { flex: 1, backgroundColor: BG },
 });

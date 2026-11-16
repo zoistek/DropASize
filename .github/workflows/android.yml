@@ -56,6 +56,10 @@ jobs:
         if: steps.check.outputs.ready == 'yes'
         run: npm ci
 
+      - name: Pack exercise images and voice recordings into the app
+        if: steps.check.outputs.ready == 'yes'
+        run: node tools/build-native-assets.js
+
       - name: Add the signing key
         if: steps.check.outputs.ready == 'yes'
         env:
