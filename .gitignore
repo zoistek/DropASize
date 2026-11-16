@@ -44,3 +44,4 @@ yarn-error.*
 release.keystore
 credentials.json
 *.keystore
+public/

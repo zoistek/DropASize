@@ -1,0 +1,19 @@
+#!/bin/sh
+# Vercel build for the DropASize site: same files GitHub Pages publishes (see .github/workflows/test-site.yml).
+#   /          -> the web app (web/index.html)
+#   /admin/    -> the coach panel (web/admin.html)
+#   /...       -> web/pages (delete-account page, privacy redirect, exercise images, training catalog)
+#   /voice/    -> voice guide recordings
+# No npm install is needed: the files are already built in the repo.
+set -e
+rm -rf public
+mkdir -p public/admin
+cp web/index.html public/index.html
+cp web/admin.html public/admin/index.html
+cp -r web/pages/. public/
+if [ -d web/voice ]; then
+  mkdir -p public/voice
+  cp web/voice/manifest.json public/voice/ 2>/dev/null || true
+  cp web/voice/*.mp3 public/voice/ 2>/dev/null || true
+fi
+echo "Built: $(find public -type f | wc -l) files"
