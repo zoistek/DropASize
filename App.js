@@ -29,7 +29,7 @@ Notifications.setNotificationHandler({
 });
 
 function isOwnPage(url) {
-  return !url || url === 'about:blank' || url.startsWith(BASE_URL) || url.startsWith('data:') || url.startsWith('blob:');
+  return typeof url === 'string' && (url === 'about:blank' || url.startsWith(BASE_URL));
 }
 
 // Reminders the page asks for (like "1 hour to go" on a fast) are scheduled on the phone,
@@ -127,6 +127,10 @@ async function handleMessage(raw, web, reload) {
   let msg;
   try { msg = JSON.parse(raw); } catch { return; }
   if (!msg || typeof msg.id !== 'string') return;
+  if (msg.type === 'private-reset') {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    return;
+  }
   if (msg.type === 'save-image') {
     let result={id:msg.id};
     try { await saveGalleryImage(msg,{FileSystem,Asset,Platform,PermissionsAndroid}); }
@@ -208,17 +212,20 @@ export default function App() {
           javaScriptEnabled
           injectedJavaScriptBeforeContentLoaded={'window.NT_GALLERY_SAVE=true;true;'}
           domStorageEnabled
-          allowFileAccess
+          allowFileAccess={false}
+          allowFileAccessFromFileURLs={false}
+          allowUniversalAccessFromFileURLs={false}
+          mixedContentMode="never"
           mediaPlaybackRequiresUserAction={false}
           allowsInlineMediaPlayback
           setSupportMultipleWindows={false}
           overScrollMode="never"
-          onMessage={(e) => { handleMessage(e.nativeEvent.data, webRef.current, reload).catch(() => {}); }}
+          onMessage={(e) => { if (isOwnPage(e.nativeEvent.url)) handleMessage(e.nativeEvent.data, webRef.current, reload).catch(() => {}); }}
           onNavigationStateChange={(s) => { canGoBack.current = s.canGoBack; }}
           onShouldStartLoadWithRequest={(req) => {
             if (isOwnPage(req.url)) return true;
             // Shop links, email links and so on open in the phone's own apps.
-            Linking.openURL(req.url).catch(() => {});
+            if (/^(https?:|mailto:|tel:|market:)/i.test(req.url)) Linking.openURL(req.url).catch(() => {});
             return false;
           }}
         />

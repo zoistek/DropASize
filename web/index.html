@@ -1,4 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="nt-clean-design">
+<!doctype html><html><head>
+<meta http-equiv="Content-Security-Policy" content="frame-src 'none'; object-src 'none'; base-uri 'none'"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="nt-clean-design">
 /* DropASize clean design layer. Undo: git revert this commit (restore point: tag before-clean-design). */
 :root{--nt-card-shadow:0 1px 2px rgba(14,53,29,.05),0 8px 24px -14px rgba(14,53,29,.16)}
 /* one card style: white, soft green-tinted shadow, no double frames */
@@ -753,8 +754,9 @@ html,body,#root{max-width:100%;overflow-x:hidden}
   async function token(){
     if(!session)throw new Error('Please log in again');
     if(session.expires_at-90>Date.now()/1000)return session.access_token;
+    var requestedSession=session;
     if(!refreshing)refreshing=authCall('token?grant_type=refresh_token',{refresh_token:session.refresh_token})
-      .then(function(d){saveSession(d);return d.access_token})
+      .then(function(d){if(session!==requestedSession)throw new Error('Your session changed. Please log in again.');saveSession(d);return d.access_token})
       .finally(function(){refreshing=null});
     return refreshing;
   }
@@ -1256,8 +1258,10 @@ html,body,#root{max-width:100%;overflow-x:hidden}
   /* Hooks the app calls on Log out and Delete account. */
   window.ntSignOut=async function(){
     try{await flush()}catch(e){}
-    try{if(session)await authCall('logout',{},session.access_token)}catch(e){}
-    saveSession(null);try{localStorage.removeItem('ntavatar')}catch(e){}reloadApp();
+    try{if(session)await authCall('logout',{},await token())}catch(e){}
+    saveSession(null);dirty={};try{localStorage.clear()}catch(e){}
+    if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'private-reset',id:'logout'}));
+    reloadApp();
   };
   window.ntDeleteServerData=async function(){
     dirty={};saveDirty();

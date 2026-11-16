@@ -59,8 +59,9 @@
   async function token(){
     if(!session)throw new Error('Please log in again');
     if(session.expires_at-90>Date.now()/1000)return session.access_token;
+    var requestedSession=session;
     if(!refreshing)refreshing=authCall('token?grant_type=refresh_token',{refresh_token:session.refresh_token})
-      .then(function(d){saveSession(d);return d.access_token})
+      .then(function(d){if(session!==requestedSession)throw new Error('Your session changed. Please log in again.');saveSession(d);return d.access_token})
       .finally(function(){refreshing=null});
     return refreshing;
   }
@@ -562,8 +563,10 @@
   /* Hooks the app calls on Log out and Delete account. */
   window.ntSignOut=async function(){
     try{await flush()}catch(e){}
-    try{if(session)await authCall('logout',{},session.access_token)}catch(e){}
-    saveSession(null);try{localStorage.removeItem('ntavatar')}catch(e){}reloadApp();
+    try{if(session)await authCall('logout',{},await token())}catch(e){}
+    saveSession(null);dirty={};try{localStorage.clear()}catch(e){}
+    if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'private-reset',id:'logout'}));
+    reloadApp();
   };
   window.ntDeleteServerData=async function(){
     dirty={};saveDirty();
