@@ -142,6 +142,9 @@ Deno.serve(async (req: Request) => {
   });
   const { data: { user } } = await asCaller.auth.getUser();
   if (!user) return err("Please sign in", 401);
+  const status = await asCaller.rpc("account_status");
+  if (status.error) return err("Could not verify account access", 503);
+  if (status.data !== "active") return err("This account cannot use AI", 403);
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   let body: any;
