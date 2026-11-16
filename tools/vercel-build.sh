@@ -1,5 +1,5 @@
 #!/bin/sh
-# Vercel build for the DropASize site: same files GitHub Pages publishes (see .github/workflows/test-site.yml).
+# Vercel build for the DropASize site (https://dropasize-app.vercel.app, follows the test branch): same files GitHub Pages publishes (see .github/workflows/test-site.yml).
 #   /          -> the web app (web/index.html)
 #   /admin/    -> the coach panel (web/admin.html)
 #   /...       -> web/pages (delete-account page, privacy redirect, exercise images, training catalog)
