@@ -14,6 +14,6 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
  for(const url of [undefined,'','https://evil.invalid/','https://app.nourishthrive.local.evil.invalid/','data:text/html,<script>bad</script>','blob:https://evil.invalid/uuid','javascript:bad()'])assert(!ctx.isOwnPage(url),String(url));
  const code=app.slice(app.indexOf('async function handleMessage('),app.indexOf('export default function App('));let cancelled=0;
  const bridge={Notifications:{cancelAllScheduledNotificationsAsync:async()=>cancelled++},JSON};vm.createContext(bridge);vm.runInContext(code,bridge);await bridge.handleMessage(JSON.stringify({type:'private-reset',id:'logout'}),null,()=>{});assert.equal(cancelled,1);
- assert(app.includes('if (isOwnPage(e.nativeEvent.url))'));assert(app.includes('allowFileAccess={false}'));assert(app.includes('mixedContentMode="never"'));assert.equal(JSON.parse(fs.readFileSync('app.json')).expo.android.allowBackup,false);
+ assert(app.includes('if (!isOwnPage(e.nativeEvent.url)) return;'));assert(app.includes('allowFileAccess={false}'));assert(app.includes('mixedContentMode="never"'));assert.equal(JSON.parse(fs.readFileSync('app.json')).expo.android.allowBackup,false);
  console.log('Security session checks passed: offline/online logout clears cache, cancels reminders; untrusted bridge origins and navigation denied; cloud backup disabled.');
 })().catch(e=>{console.error(e);process.exitCode=1});

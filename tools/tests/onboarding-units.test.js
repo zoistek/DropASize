@@ -21,3 +21,11 @@ assert(html.includes('Mn(Number(W.age),Number(W.height),Number(W.weight),Number(
 assert(html.includes('gridTemplateColumns:"repeat(2,minmax(0,1fr))"'));
 assert(!html.includes('label:"Current weight (kg)"'));
 console.log('Onboarding units passed: kg/lbs, cm/feet-inches, decimals, blank/invalid inputs, profile mapping and unchanged metric calculations');
+// Height limits apply after conversion, including malformed and extreme inputs.
+for(const n of ['100','165','250'])assert.equal(value([n],'height','cm'),n);
+for(const n of ['99.99','250.01','100000','1e3','Infinity','-1','0'])assert.equal(value([n],'height','cm'),'');
+for(const pair of [['3','0'],['9','0'],['100','0'],['5','12']])assert.equal(value(pair,'height','ft'),'');
+assert.equal(value(['3','4'],'height','ft'),'101.6');
+assert.equal(value(['8','2'],'height','ft'),'248.92');
+assert(html.includes('const Q=W.age&&ntHeightValid(W.height)&&W.weight&&W.goal'));
+assert(html.includes('b===1&&qAge>=18&&qAge<=100&&ntHeightValid(W.height)'));

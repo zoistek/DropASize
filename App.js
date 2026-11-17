@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Image, Linking, PermissionsAndroid, Platform, StyleSheet, View } from 'react-native';
+import { AppState, BackHandler, Linking, PermissionsAndroid, Platform, StyleSheet } from 'react-native';
+import StartupOverlay from './native/StartupOverlay';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -201,12 +202,12 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']} onLayout={() => { SplashScreen.hideAsync().catch(() => {}); }}>
+      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
         <StatusBar style="dark" />
         <WebView
           key={webKey}
           ref={webRef}
-          onLoadEnd={() => { setLoading(false); SplashScreen.hideAsync().catch(() => {}); }}
+          onError={() => { setLoading(true); }}
           style={styles.web}
           originWhitelist={['*']}
           source={{ html: appHtml, baseUrl: BASE_URL }}
@@ -221,7 +222,9 @@ export default function App() {
           allowsInlineMediaPlayback
           setSupportMultipleWindows={false}
           overScrollMode="never"
-          onMessage={(e) => { if (isOwnPage(e.nativeEvent.url)) handleMessage(e.nativeEvent.data, webRef.current, reload).catch(() => {}); }}
+          onMessage={(e) => { if (!isOwnPage(e.nativeEvent.url)) return;
+            try { if (JSON.parse(e.nativeEvent.data).type === 'startup-ready') { setLoading(false); return; } } catch {}
+            handleMessage(e.nativeEvent.data, webRef.current, reload).catch(() => {}); }}
           onNavigationStateChange={(s) => { canGoBack.current = s.canGoBack; }}
           onShouldStartLoadWithRequest={(req) => {
             if (isOwnPage(req.url)) return true;
@@ -230,16 +233,13 @@ export default function App() {
             return false;
           }}
         />
-        {loading && <View style={styles.loading} accessibilityLabel="Loading DropASize">
-          <Image source={require('./assets/icon.png')} style={{ width: 180, height: 180 }} resizeMode="contain" />
-        </View>}
+        <StartupOverlay key={'startup-' + webKey} ready={!loading} onRetry={reload} />
       </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  loading: { ...StyleSheet.absoluteFillObject, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   screen: { flex: 1, backgroundColor: BG },
   web: { flex: 1, backgroundColor: BG },
 });
