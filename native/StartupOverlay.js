@@ -30,7 +30,7 @@ export default function StartupOverlay({ ready, onRetry }) {
   if (hidden) return null;
   return <Animated.View style={[styles.cover, { opacity }]} accessibilityLabel="Loading DropASize">
     <Animated.View style={{ transform: [{ scale: pulse }] }}>
-      <Image source={require('../assets/icon.png')} style={styles.logo} resizeMode="contain"
+      <Image source={require('../assets/splash-icon.png')} style={styles.logo} resizeMode="contain"
         onLoad={() => { requestAnimationFrame(() => SplashScreen.hideAsync().catch(() => {})); }} />
     </Animated.View>
     {slow && !ready && <View style={styles.recovery}>
@@ -41,7 +41,7 @@ export default function StartupOverlay({ ready, onRetry }) {
 }
 const styles = StyleSheet.create({
   cover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
-  logo: { width: 180, height: 180 },
+  logo: { width: 300, height: 300 },
   recovery: { position: 'absolute', bottom: 44, left: 28, right: 28, alignItems: 'center' },
   text: { color: '#0F2418', textAlign: 'center', fontSize: 14 },
   button: { marginTop: 14, paddingVertical: 12, paddingHorizontal: 28, borderRadius: 24, backgroundColor: '#0E351D' },
