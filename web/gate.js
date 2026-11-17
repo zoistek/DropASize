@@ -3,7 +3,7 @@
   /* In the phone app the native wrapper already keeps clear of the status and navigation bars.
      Newer Android web views report those bars to the page too, which doubled the gap under the
      bottom nav. Without viewport-fit=cover the page's safe-area insets are 0, so it's added once. */
-  if(window.ReactNativeWebView){document.documentElement.classList.add('nt-native');var vm=document.querySelector('meta[name=viewport]');if(vm)vm.content=vm.content.replace(/,\s*viewport-fit=cover/,'')}
+  if(window.ReactNativeWebView){document.documentElement.classList.add('nt-native');var vm=document.querySelector('meta[name=viewport]');if(vm)vm.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'}
   /* Report a usable screen, not WebView onLoadEnd. Two frames let React/DOM paint. */
   window.ntStartupReady=function(){
     if(!window.ReactNativeWebView)return;
@@ -559,6 +559,7 @@
         else window.ntToast('Steps access wasn\u2019t allowed, so nothing was imported.');
       }else if(r.error&&r.action==='connect')window.ntToast('Couldn\u2019t connect to Health Connect. Please try again.');
     }
+    window.dispatchEvent(new CustomEvent('nt-hc-result',{detail:r}));
     hcEmit();
     if(r.action==='status'&&hcOn())window.ntHC.sync();
   };
@@ -751,7 +752,7 @@
        This layer is the only login now, so a real login always means "in". */
     try{if(session&&session.user)origSetSilent('nt:session','in')}catch(e){}
     var src=document.getElementById('nt-app');
-    if(!src||src.dataset.ran)return;src.dataset.ran='1';
+    if(!src)return;if(src.dataset.ran){reloadApp();return}src.dataset.ran='1';
     var s=document.createElement('script');s.text=src.textContent;document.body.appendChild(s);
   }
   async function enter(user,password){
@@ -1058,6 +1059,26 @@
     window.scrollTo(0,0);
   }
   /* After sign-up or the first login on this phone: ask for reminders, then Health Connect. On the website the pages show and the buttons simply continue. */
+  function connectOnboardingHealth(finish){
+    var yes=document.getElementById('ntw-yes'),no=document.getElementById('ntw-no');
+    if(yes.disabled)return;
+    var msg=document.getElementById('nt-hc-warning');
+    if(!msg){msg=document.createElement('p');msg.id='nt-hc-warning';msg.setAttribute('role','alert');yes.parentNode.insertBefore(msg,yes)}
+    function warn(text){msg.textContent=text;yes.disabled=false;yes.textContent='Try again';no.textContent='Skip for now'}
+    if(!window.ReactNativeWebView){warn('Health Connect is available in the Android app. You can continue without it.');return}
+    if(hcAvail==='update'){warn('Health Connect needs installing or updating. Complete the update, return here and tap Try again, or skip for now.');hcPost('install');return}
+    yes.disabled=true;yes.textContent='Connecting…';msg.textContent='Allow Steps access in Health Connect to continue.';
+    var settled=false;
+    function cleanup(){settled=true;clearTimeout(timer);window.removeEventListener('nt-hc-result',result)}
+    function result(event){var r=event.detail;if(settled||r.action!=='connect')return;cleanup();
+      if(r.days&&!r.error){finish();return}
+      warn(r.status==='update'?'Health Connect needs installing or updating. Update it, then try again.':r.status==='none'?'Health Connect is not available on this device. You can skip and enter steps manually.':r.error==='denied'?'Steps permission was not granted. Try again and allow Steps access, or skip for now.':'Health Connect could not complete the connection. Try again, or skip and connect later in your profile.');
+    }
+    window.addEventListener('nt-hc-result',result);
+    var timer=setTimeout(function(){if(settled)return;cleanup();hcBusy=false;warn('Health Connect did not respond in time. Close its permission screen and try again, or skip for now.')},60000);
+    no.onclick=function(){cleanup();finish()};
+    try{hcBusy=true;hcPost('connect')}catch(e){cleanup();warn('Unable to open Health Connect. Try again, or skip for now.')}
+  }
   function askPermissionsOnce(user){
     var key='ntperms:'+user.id;
     if(lsGet(key))return Promise.resolve();
@@ -1069,7 +1090,7 @@
         done:function(on){var p=nudgePrefs();NUDGES.forEach(function(n,i){p[n.k]=!!(on&&on[i])});p.asked=1;localStorage.setItem('nt:nudges',JSON.stringify(p));scheduleNudges();
           permPage({icon:HEART,title:'Connect Health Connect',sub:'Your daily steps fill in by themselves. You choose what we see.',
             rows:[['Steps','For your daily steps target']],yes:'Connect',no:'Skip for now',note:'We never sell your health data. You can disconnect any time.',
-            done:function(hc){if(hc&&hc[0]&&window.ReactNativeWebView){if(hcAvail==='update')hcPost('install');else window.ntHC.connect()}finish()}});
+            done:function(hc){if(!hc||!hc[0]){finish();return}connectOnboardingHealth(finish)}});
         }});
     });
   }

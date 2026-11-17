@@ -211,6 +211,9 @@ export default function App() {
           style={styles.web}
           originWhitelist={['*']}
           source={{ html: appHtml, baseUrl: BASE_URL }}
+          textZoom={100}
+          setBuiltInZoomControls={false}
+          setDisplayZoomControls={false}
           javaScriptEnabled
           injectedJavaScriptBeforeContentLoaded={'window.NT_GALLERY_SAVE=true;true;'}
           domStorageEnabled

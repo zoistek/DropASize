@@ -11,6 +11,6 @@ const tick=()=>new Promise(r=>setImmediate(r));const buttons=()=>{const out=[];f
  pending=ctx.window.ntAlert('Done');await tick();buttons().find(x=>x.textContent==='OK').click();assert.equal(await pending,true);
  const gate=fs.readFileSync('web/gate.js','utf8'),html=fs.readFileSync('web/index.html','utf8');
  assert(gate.includes("localStorage.setItem('ntloginrequest','1')"));assert(gate.includes("wantLogin=lsGet('ntloginrequest')==='1'"));assert(gate.includes("lsDel('ntloginrequest')"));assert(html.includes('async function end()'));assert(html.includes('!await window.ntConfirm(hrs<.25'));
- const cfg=JSON.parse(fs.readFileSync('app.json','utf8'));const splash=cfg.expo.plugins.filter(x=>x==='expo-splash-screen'||Array.isArray(x)&&x[0]==='expo-splash-screen');assert.equal(splash.length,1);assert.equal(splash[0][1].image,'./assets/icon.png');assert.equal(splash[0][1].dark.image,'./assets/icon.png');
+ const cfg=JSON.parse(fs.readFileSync('app.json','utf8'));const splash=cfg.expo.plugins.filter(x=>x==='expo-splash-screen'||Array.isArray(x)&&x[0]==='expo-splash-screen');assert.equal(splash.length,1);assert.equal(splash[0][1].image,'./assets/splash-icon.png');assert.equal(splash[0][1].dark.image,'./assets/splash-icon.png');
  console.log('Branded dialogs/login passed: cancel/confirm/prompt/alert, Escape, modal cleanup, persistent login flag, async fasting action and single branded native splash');
 })().catch(e=>{console.error(e);process.exitCode=1});
