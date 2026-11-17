@@ -40,7 +40,7 @@ export default function StartupOverlay({ ready, onRetry }) {
   </Animated.View>;
 }
 const styles = StyleSheet.create({
-  cover: { ...StyleSheet.absoluteFillObject, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
+  cover: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 100 },
   logo: { width: 180, height: 180 },
   recovery: { position: 'absolute', bottom: 44, left: 28, right: 28, alignItems: 'center' },
   text: { color: '#0F2418', textAlign: 'center', fontSize: 14 },

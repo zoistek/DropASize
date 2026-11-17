@@ -12,3 +12,12 @@ assert(!app.includes('onLoadEnd='));assert(html.includes('finally{ntSetBootReady
 for(const name of ['showLogin(note)','showWelcome()','permPage(o)','showNewPassword()','showSignupVerification(em)'])assert(gate.includes('function '+name+'{\n    window.ntStartupReady();'));
 const overlay=fs.readFileSync('native/StartupOverlay.js','utf8');assert(overlay.includes('useNativeDriver: true'));assert(overlay.includes('20000'));assert(overlay.includes('onPress={onRetry}'));assert(overlay.includes('finished) setHidden(true)'));
 console.log('Startup readiness passed: waits two frames, accepts only trusted bridge readiness, restores member state before ready, supports permission/login screens and slow-start retry.');
+// Evaluate the actual cover style without providing the removed RN property.
+const styleSource=overlay.slice(overlay.indexOf('const styles ='));
+const actual=vm.runInNewContext(styleSource+';styles.cover',{StyleSheet:{create:x=>x}});
+assert.equal(actual.position,'absolute');for(const edge of ['top','right','bottom','left'])assert.equal(actual[edge],0);
+assert.equal(actual.backgroundColor,'#FFFFFF');
+const {patch}=require('../../plugins/withLaunchTheme');
+const fixture={resources:{style:[{$:{name:'AppTheme'},item:[]},{$:{name:'Theme.App.SplashScreen'},item:[{$:{name:'windowSplashScreenBackground'},_:'#000000'}]}]}};
+patch(fixture);patch(fixture);
+for(const theme of fixture.resources.style){const items=Object.fromEntries(theme.item.map(i=>[i.$.name,i._]));assert.equal(items['android:forceDarkAllowed'],'false');assert.equal(new Set(theme.item.map(i=>i.$.name)).size,theme.item.length);if(theme.$.name.includes('Splash'))assert.equal(items['android:windowSplashScreenBackground'],'#FFFFFF');}

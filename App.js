@@ -202,7 +202,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+      <SafeAreaView style={[styles.screen, loading && { backgroundColor: '#FFFFFF' }]} edges={['top', 'bottom']}>
         <StatusBar style="dark" />
         <WebView
           key={webKey}
