@@ -1,4 +1,4 @@
-// Puts web/icons.js and web/gate.js into web/index.html and regenerates web/appHtml.js for the Android app.
+// Puts web/icons.js, web/i18n.js (+ web/i18n/*.json) and web/gate.js into web/index.html and regenerates web/appHtml.js for the Android app.
 // Run: node web/build.js
 const fs = require('fs');
 const path = require('path');
@@ -23,6 +23,13 @@ inject(['/* DropASize training shared:'],'trainingShared.js');
 if(!html.includes('/* DropASize custom coach workout:'))html=html.replace('<title>DropASize</title>','<title>DropASize</title>\n<script>\n/* DropASize custom coach workout: */\n</script>');
 inject(['/* DropASize custom coach workout:'],'coachWorkout.js');
 inject(['/* DropASize dialogs:'], 'dialogs.js');
+if(!html.includes('/* DropASize languages:'))html=html.replace('<title>DropASize</title>','<title>DropASize</title>\n<script>\n/* DropASize languages: */\n</script>');
+{ // inline the translation dictionaries in front of the language layer
+  const dict={};for(const l of ['hi','gu','es','fr']){const f=path.join(dir,'i18n',l+'.json');if(fs.existsSync(f))dict[l]=JSON.parse(fs.readFileSync(f,'utf8').replace(/^﻿/,''))}
+  const start=html.indexOf('/* DropASize languages:'),end=html.indexOf('\n</script>',start);
+  const code=fs.readFileSync(path.join(dir,'i18n.js'),'utf8').replace(/\s+$/,'');
+  html=html.slice(0,start)+code.replace('var DICT=window.NT_LANG_DICT||{};','var DICT='+JSON.stringify(dict).replace(/<\//g,'<\\/')+';')+html.slice(end);
+}
 inject(['/* DropASize icons:'], 'icons.js');
 inject(['/* DropASize app layer', '/* Nourish&Thrive app layer'], 'gate.js');
 fs.writeFileSync(path.join(dir, 'index.html'), html);
