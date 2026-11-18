@@ -16,6 +16,7 @@ import { createTestBilling } from './native/revenueCat';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Asset } from 'expo-media-library';
 import { saveGalleryImage } from './native/saveImage';
+import { listen } from './native/voice';
 const testBilling = createTestBilling(Purchases, { allowTestStore: __DEV__ });
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -151,6 +152,10 @@ async function handleMessage(raw, web, reload) {
     if (!BUNDLED) BUNDLED = require('./native/bundledAssets').default;
     const data = BUNDLED[String(msg.path || '')] || null;
     if (web) web.injectJavaScript(`window.ntAssetResult&&window.ntAssetResult(${JSON.stringify(String(msg.id))},${JSON.stringify(data)});true;`);
+    return;
+  }
+  if (msg.type === 'voice') {
+    await listen(msg, (r) => web && web.injectJavaScript(`window.ntVoiceResult&&window.ntVoiceResult(${JSON.stringify({ id: msg.id, ...r })});true;`));
     return;
   }
   if (msg.type === 'reload') { reload(); return; }

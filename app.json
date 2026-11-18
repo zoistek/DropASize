@@ -3,7 +3,7 @@
     "name": "DropASize",
     "slug": "nourish-thrive",
     "scheme": "dropasize",
-    "version": "1.0.10",
+    "version": "1.0.11",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.zoistek.nourishthrive",
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -35,7 +35,6 @@
         "android.permission.CAMERA",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO",
@@ -50,8 +49,7 @@
         "expo-image-picker",
         {
           "photosPermission": false,
-          "cameraPermission": false,
-          "microphonePermission": false
+          "cameraPermission": false
         }
       ],
       "react-native-health-connect",
@@ -77,7 +75,14 @@
           }
         }
       ],
-      "./plugins/withGallerySave"
+      "./plugins/withGallerySave",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "DropASize uses the microphone only while you tap Say it, to turn your words into a food log.",
+          "speechRecognitionPermission": "DropASize turns what you say into a food log."
+        }
+      ]
     ],
     "owner": "zoistek",
     "extra": {

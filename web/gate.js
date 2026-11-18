@@ -4,6 +4,28 @@
      Newer Android web views report those bars to the page too, which doubled the gap under the
      bottom nav. Without viewport-fit=cover the page's safe-area insets are 0, so it's added once. */
   if(window.ReactNativeWebView){document.documentElement.classList.add('nt-native');var vm=document.querySelector('meta[name=viewport]');if(vm)vm.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'}
+  /* Voice input ("Say it"): listen in the chosen app language. Android WebView exposes webkitSpeechRecognition but it
+     always fails there, so in the phone app the same API is answered by the native recogniser (native/voice.js). */
+  var SPEECH_LANG={en:'en-GB',hi:'hi-IN',gu:'gu-IN',es:'es-ES',fr:'fr-FR'};
+  function speechLang(){return SPEECH_LANG[window.ntLang&&window.ntLang()]||'en-GB'}
+  if(window.ReactNativeWebView){
+    var voiceN=0,voiceCur=null;
+    window.ntVoiceResult=function(r){
+      var s=voiceCur;if(!s||!r||r.id!==s._id)return;voiceCur=null;
+      if(r.text){if(s.onresult)s.onresult({results:[[{transcript:r.text,confidence:1}]]})}
+      else if(r.error==='no-speech'||r.error==='aborted'){if(window.ntToast)window.ntToast('Didn’t catch that. Tap Say it and try again.')}
+      else if(r.error==='not-allowed'){if(window.ntToast)window.ntToast('Allow microphone access to use Say it.')}
+      else if(s.onerror)s.onerror({error:r.error});
+      if(s.onend)s.onend();
+    };
+    var NativeSpeech=function(){};
+    NativeSpeech.prototype.start=function(){this._id='voice'+(++voiceN);voiceCur=this;window.ReactNativeWebView.postMessage(JSON.stringify({type:'voice',id:this._id,lang:speechLang()}))};
+    NativeSpeech.prototype.stop=NativeSpeech.prototype.abort=function(){window.ReactNativeWebView.postMessage(JSON.stringify({type:'voice',id:this._id||'voice',action:'stop'}))};
+    window.SpeechRecognition=window.webkitSpeechRecognition=NativeSpeech;
+  }else if(window.SpeechRecognition||window.webkitSpeechRecognition){
+    var RealSpeech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    window.SpeechRecognition=window.webkitSpeechRecognition=function(){var r=new RealSpeech(),go=r.start;r.start=function(){r.lang=speechLang();return go.apply(r,arguments)};return r};
+  }
   /* Report a usable screen, not WebView onLoadEnd. Two frames let React/DOM paint. */
   window.ntStartupReady=function(){
     if(!window.ReactNativeWebView)return;
@@ -711,12 +733,24 @@
     '@media (prefers-reduced-motion:reduce){.nt-aiw,.nt-aiw-txt.in{transition:none;animation:none}.nt-aiw-ring{animation-duration:2.4s}}';
     (document.head||document.documentElement).appendChild(st)})();
 
+  /* AI replies follow the language picked with the flag. Put first: the server keeps only 4000 chars of system. */
+  var AI_LANG={hi:'Hindi',gu:'Gujarati',es:'Spanish',fr:'French'};
+  function withReplyLanguage(opts){
+    var name=AI_LANG[window.ntLang&&window.ntLang()];
+    if(!name||!opts||typeof opts.body!=='string')return opts;
+    try{
+      var b=JSON.parse(opts.body),rule='Language: write every word the user will read in '+name+'. If the task asks for JSON or another fixed format, keep its structure, keys, numbers, units and any listed option values exactly as specified; only the free-text values (names, descriptions, tips, messages) are in '+name+'.';
+      b.system=rule+(typeof b.system==='string'&&b.system?'\n\n'+b.system:'');
+      return Object.assign({},opts,{body:JSON.stringify(b)});
+    }catch(e){return opts}
+  }
   /* ---------- AI: send the app's Claude calls to the Supabase "ai" function ---------- */
   window.fetch=async function(url,opts){
     var u=typeof url==='string'?url:(url&&url.url)||'';
     if(u.indexOf('api.anthropic.com')===-1)return realFetch(url,opts);
     if(lsGet('ntaiok')!=='1'&&!(await aiNotice()))return new Response(JSON.stringify({type:'error',error:{type:'daily_limit',message:'AI features are off until you agree to the AI notice.'}}),{status:429,headers:{'Content-Type':'application/json'}});
     var t;try{t=await token()}catch(e){return new Response(JSON.stringify({error:{message:'Please log in again to use the coach'}}),{status:401,headers:{'Content-Type':'application/json'}})}
+    opts=withReplyLanguage(opts);
     var res;aiShow(aiTask(opts&&opts.body));
     try{res=await realFetch(SB_URL+'/functions/v1/ai-feature-test',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+t},body:opts&&opts.body,signal:opts&&opts.signal})}
     finally{aiHide()}

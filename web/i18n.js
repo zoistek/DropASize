@@ -53,6 +53,7 @@
     walk(document.body);paint();
   }
   window.ntSetLang=setLang;
+  window.ntLang=function(){return lang}; // used by gate.js for AI replies and voice input
   /* Flag button, fixed top-right, outside the React tree. */
   var box;
   function paint(){
