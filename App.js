@@ -12,12 +12,12 @@ import appHtml from './web/appHtml';
 import * as SplashScreen from 'expo-splash-screen';
 import { readDailySteps } from './native/healthSteps';
 import Purchases from 'react-native-purchases';
-import { createTestBilling } from './native/revenueCat';
+import { createBilling } from './native/revenueCat';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Asset } from 'expo-media-library';
 import { saveGalleryImage } from './native/saveImage';
 import { listen } from './native/voice';
-const testBilling = createTestBilling(Purchases, { allowTestStore: __DEV__ });
+const testBilling = createBilling(Purchases, { allowTestStore: __DEV__ });
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 

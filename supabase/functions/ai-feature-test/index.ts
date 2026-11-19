@@ -6,13 +6,25 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 // secret key from the Vault, and returns the answer in the format the app expects.
 
 const KIND_WORDS: Record<string, string> = {
-  chat: "Coach messages", shopping_list: "shopping lists", shop: "Shop builds",
+  chat: "Coach messages", food_log: "food logs", shopping_list: "shopping lists", shop: "Shop builds",
   recipe: "recipe builds", makeover: "recipe makeovers", checkin: "check-in feedbacks",
   insights: "weekly insights", mindset: "mindset notes", exercise: "exercise guides",
   food_estimate: "food estimates", food_photo: "food photo scans", step_scan: "step scans",
   equipment_scan: "equipment scans", other: "other AI builds",
 };
-const LIMITS: Record<string, number> = Object.fromEntries(Object.keys(KIND_WORDS).map(k => [k, k === "chat" ? 20 : 5]));
+// Daily allowances. Free accounts only get coach chat and food logging (typed, voice and photo share one "food_log" count);
+// every other AI feature is Premium only. Premium accounts get 50 a day of each.
+const FREE_LIMITS: Record<string, number> = { chat: 20, food_log: 20 };
+const PREMIUM_LIMIT = 50;
+const FREE_CHAT_MAX_CHARS = 600;
+const limitFor = (counter: string, premium: boolean) => premium ? PREMIUM_LIMIT : (FREE_LIMITS[counter] ?? 0);
+// Typed food, voice and photo food logs count against the same allowance.
+const counterOf = (kind: string) => kind === "food_estimate" || kind === "food_photo" ? "food_log" : kind;
+async function isPremium(admin: any, uid: string): Promise<boolean | null> {
+  const { data, error } = await admin.rpc("is_premium", { p_user: uid });
+  if (error) { console.error("is_premium failed", error.message); return null; }
+  return data === true;
+}
 const MAX_TOKENS_CAP = 2500;
 const PREFERRED_MODELS = [
   "gpt-6-luna", "gpt-5.6-luna", "gpt-5.5-mini", "gpt-5.4-mini", "gpt-5.1-mini",
@@ -33,7 +45,7 @@ const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Expose-Headers": "x-ai-kind, x-ai-remaining, x-ai-limit",
+  "Access-Control-Expose-Headers": "x-ai-kind, x-ai-remaining, x-ai-limit, x-ai-premium",
 };
 function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", ...extra } });
@@ -171,6 +183,14 @@ Deno.serve(async (req: Request) => {
   if (!key) return err("AI is not available right now", 500);
 
   const kind = kindOf(body.messages);
+  const counter = counterOf(kind);
+  const premium = await isPremium(admin, user.id);
+  if (premium === null) return err("Please try again in a moment", 503);
+  const limit = limitFor(counter, premium);
+  const tier = { "x-ai-premium": premium ? "1" : "0" };
+  if (limit === 0) return json({ type: "error", error: { type: "premium_required", message: "This is a Premium feature. Go Premium to unlock it." } }, 402, tier);
+  if (!premium && kind === "chat" && latestUserText(body.messages).length > FREE_CHAT_MAX_CHARS)
+    return json({ type: "error", error: { type: "chat_too_long", message: `Free chats are short. Keep your message under ${FREE_CHAT_MAX_CHARS} characters, or go Premium for longer ones.` } }, 400, tier);
   if (kind === "chat") {
     const f = await flagged(key, latestUserText(body.messages));
     if (f.selfHarm) return reply(CRISIS, { "x-ai-kind": kind });
@@ -178,18 +198,19 @@ Deno.serve(async (req: Request) => {
   }
 
   // One atomic, server-side allowance per account; applies to coaches too.
-  const { data: used, error } = await admin.rpc("ai_feature_take", { p_user: user.id, p_kind: kind, p_limit: LIMITS[kind] });
+  const { data: used, error } = await admin.rpc("ai_feature_take", { p_user: user.id, p_kind: counter, p_limit: limit });
   if (error) { console.error("ai_take failed", error.message); return err("Please try again in a moment", 503); }
-  if (used === -1) return err(`You've used today's ${LIMITS[kind]} ${KIND_WORDS[kind]}. They reset at midnight (UK time).`, 429, "daily_limit");
+  if (used === -1) return json({ type: "error", error: { type: "daily_limit", message: `You've used today's ${limit} ${KIND_WORDS[counter]}. They reset at midnight (UK time).${premium ? "" : " Premium gives you 50 a day."}` } }, 429, tier);
   const limitHeaders: Record<string, string> =
-    { "x-ai-kind": kind, "x-ai-remaining": String(Math.max(0, LIMITS[kind] - used)), "x-ai-limit": String(LIMITS[kind]) };
-  const refund = async () => { await admin.rpc("ai_feature_refund", { p_user: user.id, p_kind: kind }); };
+    { "x-ai-kind": counter, "x-ai-remaining": String(Math.max(0, limit - used)), "x-ai-limit": String(limit), ...tier };
+  const refund = async () => { await admin.rpc("ai_feature_refund", { p_user: user.id, p_kind: counter }); };
 
   // Keep requests small: the first message (it carries the app's instructions) plus the recent chat only.
   let msgs: any[] = body.messages;
   if (kind === "chat" && msgs.length > 7) msgs = [msgs[0], ...msgs.slice(-6)];
   const messages: any[] = [{ role: "system", content: SAFETY }];
   if (typeof body.system === "string" && body.system) messages.push({ role: "system", content: body.system.slice(0, 4000) });
+  if (!premium && kind === "chat") messages.push({ role: "system", content: "Keep this answer short: under 120 words." });
   for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content) });
 
   const model = await pickModel(key);

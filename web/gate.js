@@ -210,7 +210,7 @@
     document.body.appendChild(d);requestAnimationFrame(function(){d.style.opacity='1'});
     setTimeout(function(){d.style.opacity='0';setTimeout(function(){d.remove()},450)},arguments[1]&&arguments[1].label?12000:3800);
   };
-  var KIND={chat:'Coach messages',shopping_list:'shopping lists',shop:'Shop builds',recipe:'recipe builds',makeover:'recipe makeovers',checkin:'check-in feedbacks',insights:'weekly insights',mindset:'mindset notes',exercise:'exercise guides',food_estimate:'food estimates',food_photo:'food photo scans',step_scan:'step scans',equipment_scan:'equipment scans',other:'other AI builds'};
+  var KIND={chat:'Coach messages',shopping_list:'shopping lists',shop:'Shop builds',recipe:'recipe builds',makeover:'recipe makeovers',checkin:'check-in feedbacks',insights:'weekly insights',mindset:'mindset notes',exercise:'exercise guides',food_log:'food logs',food_estimate:'food estimates',food_photo:'food photo scans',step_scan:'step scans',equipment_scan:'equipment scans',other:'other AI builds'};
 
   /* ---------- reminders: phone notifications in the app, browser notifications on the web ---------- */
   var webTimers={};
@@ -598,13 +598,16 @@
     if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'private-reset',id:'logout'}));
     reloadApp();
   };
+  /* The server bans the account for a moment before removing it, so the background check must not read that as "banned". */
+  var deleting=false;
   window.ntDeleteServerData=async function(){
     dirty={};saveDirty();
     if(!session||!session.user)return;
-    var r=await realFetch(SB_URL+'/functions/v1/delete-account',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(await token())},body:'{}'});
-    if(!r.ok)throw new Error('Delete failed');
+    deleting=true;
+    var r;try{r=await realFetch(SB_URL+'/functions/v1/delete-account',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(await token())},body:'{}'})}catch(e){deleting=false;throw e}
+    if(!r.ok){deleting=false;throw new Error('Delete failed')}
     // the account no longer exists: forget it on this device and return to the login screen
-    setTimeout(function(){saveSession(null);try{localStorage.clear()}catch(e){}reloadApp()},1200);
+    setTimeout(gone,1200);
   };
 
 
@@ -615,7 +618,7 @@
     try{await window.ntDeleteServerData();await window.ntAlert('Your account and data have been deleted.')}catch(e){await window.ntAlert('Couldn\u2019t delete your account. Check your connection and try again.')}
   };
   /* Deleted somewhere else (the web page, or by the coach)? Sign out here too. Only a missing account counts, not an expired login. */
-  function gone(){saveSession(null);try{localStorage.clear()}catch(e){}reloadApp()}
+  function gone(){saveSession(null);try{localStorage.clear();lsSet('ntdeletednotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
   function banned(){saveSession(null);try{localStorage.clear();lsSet('ntbannotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
   async function accountStatus(){
     var r=await realFetch(SB_URL+'/rest/v1/rpc/account_status',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
@@ -626,7 +629,7 @@
     return r.json();
   }
   async function checkStillExists(){
-    if(!session||!session.access_token)return;
+    if(!session||!session.access_token||deleting)return;
     try{var status=await accountStatus();if(status==='banned'){banned();return}if(status==='deleted'){gone();return}var r=await realFetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,Authorization:'Bearer '+session.access_token}});
       if(r.status===401||r.status===403||r.status===404){var t=await r.text();if(/not exist|not found|user_not_found/i.test(t))gone()}}catch(e){}
   }
@@ -634,15 +637,17 @@
   window.addEventListener('focus',checkStillExists);
   setInterval(checkStillExists,30000);
 
-  /* Test Store bridge. Client results are previews, never backend access grants. */
+  /* Google Play subscription bridge (RevenueCat). The app only shows what Google Play says; the server decides access from RevenueCat's webhook, never from this result. */
   var billingPending={},billingSequence=0;
   window.ntBillingResult=function(result){var pending=result&&billingPending[result.id];if(!pending)return;delete billingPending[result.id];clearTimeout(pending.timeout);if(!session||session.user.id!==result.userId){pending.reject(new Error('Your account changed. Please reopen Premium.'));return}if(result.error)pending.reject(new Error(result.error));else pending.resolve(result)};
   window.ntBillingRequest=function(action){return new Promise(function(resolve,reject){
     if(!session||!session.user)return reject(new Error('Please sign in first.'));
-    if(!window.ReactNativeWebView)return reject(new Error('Test purchases are available in the Android test build. This website is a design preview.'));
+    if(!window.ReactNativeWebView)return reject(new Error('Subscriptions are available in the DropASize Android app.'));
     var id='billing-'+(++billingSequence);billingPending[id]={resolve:resolve,reject:reject,timeout:setTimeout(function(){delete billingPending[id];reject(new Error('The purchase check timed out. Please try again.'))},180000)};
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'revenuecat',id:id,userId:session.user.id,action:action}));
   })};
+  /* Right after a purchase the server hears about it from RevenueCat a moment later: wait for that before unlocking. */
+  window.ntPremiumSynced=async function(){for(var i=0;i<15;i++){try{if((await rest('POST','rpc/my_premium',{}))===true)return true}catch(e){}await new Promise(function(r){setTimeout(r,2000)})}return false};
   /* ---------- AI: one-time notice, reporting ---------- */
   var AI_CSS='.nt-ai-notice{position:fixed;inset:0;z-index:9995;background:rgba(14,53,29,.3);display:flex;align-items:flex-end;justify-content:center;padding:12px}.nt-ai-card{background:#fff;border-radius:26px;padding:20px;max-width:460px;width:100%;font:14px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;color:#0F2418;box-shadow:0 30px 60px -30px rgba(0,0,0,.4)}.nt-ai-card b{font-size:17px}.nt-ai-card p{margin:10px 0;color:#3D4A42}.nt-ai-card a{color:#0E351D;font-weight:600}.nt-ai-btns{display:grid;grid-template-columns:1fr 1.6fr;gap:8px;margin-top:14px}.nt-ai-btns button{border:0;border-radius:999px;padding:13px;font:700 14px "Plus Jakarta Sans",sans-serif;cursor:pointer;background:#F1F5EE;color:#0E351D}.nt-ai-btns [data-a=yes]{background:#5DBC01';
   function aiNotice(){
@@ -757,7 +762,9 @@
     try{
       var left=res.headers.get('x-ai-remaining'),kind=res.headers.get('x-ai-kind');
       if(left!==null&&Number(left)<=5)window.ntToast(Number(left)===0?'That was your last of today\u2019s '+KIND[kind]+'. More tomorrow.':left+' '+KIND[kind]+' left today');
-      if(res.status===429){var j=await res.clone().json();if(j&&j.error&&j.error.type==='daily_limit')window.ntToast(j.error.message)}
+      if(res.status===429||res.status===402){var j=await res.clone().json(),et=j&&j.error&&j.error.type;
+        if(et==='premium_required'){window.ntToast(j.error.message);if(window.ntOpenPaywall)window.ntOpenPaywall()}
+        else if(et==='daily_limit'){if(res.headers.get('x-ai-premium')==='0'&&window.ntOpenPaywall)window.ntToast(j.error.message,{label:'Premium',run:window.ntOpenPaywall});else window.ntToast(j.error.message)}}
     }catch(e){}
     return res;
   };
@@ -1167,6 +1174,7 @@
     }
     try{var pendingSignup=JSON.parse(lsGet(QUIZ_PENDING)||'null');if(pendingSignup&&pendingSignup.email&&pendingSignup.data){showSignupVerification(pendingSignup.email);return}}catch(e){}
     var wantLogin=lsGet('ntloginrequest')==='1';lsDel('ntloginrequest');try{wantLogin=wantLogin||sessionStorage.getItem('ntlogin')==='1';sessionStorage.removeItem('ntlogin')}catch(e){}
+    if(lsGet('ntdeletednotice')==='1'){lsDel('ntdeletednotice');showLogin('Your account and data have been deleted. You can create a new account any time.');return}
     if(lsGet('ntbannotice')==='1'){showLogin('Account banned. You can no longer use DropASize. Contact your coach if you have questions.');return}
     /* Logged out: everyone starts on the welcome screen (Lose weight. Start with your mind.), also after logging out.
        Only "Log in" / "I already have an account" open the login. A quiz in progress continues via Get my plan -> Next. */

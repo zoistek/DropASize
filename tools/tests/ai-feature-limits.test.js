@@ -1,10 +1,11 @@
-// node tools/tests/ai-limits.test.js — runs the deployed handler against mocked services.
+// node tools/tests/ai-feature-limits.test.js: runs the real handler against mocked services.
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),{stripTypeScriptTypes}=require('node:module');
 let source=fs.readFileSync(__dirname+'/../../supabase/functions/ai-feature-test/index.ts','utf8').replace(/^import .*;\n/gm,'');
 source=stripTypeScriptTypes(source);
-let handler,user='member-a',fail=false,apiCalls=0,active=true;
+let handler,user='member-a',fail=false,apiCalls=0,active=true,premiumDown=false;const premiumUsers=new Set();
 const counts=new Map(),mockClient={auth:{getUser:async()=>({data:{user:user?{id:user}:null}})},rpc:async(name,p)=>{
  if(name==='account_status')return {data:active?'active':'banned'};
+ if(name==='is_premium')return premiumDown?{error:{message:'db down'}}:{data:premiumUsers.has(p.p_user)};
  const key=user+':'+p.p_kind,n=counts.get(key)||0;
  if(name==='ai_feature_take'){if(n>=p.p_limit)return {data:-1};counts.set(key,n+1);return {data:n+1}}
  if(name==='ai_feature_refund'){counts.set(key,Math.max(0,n-1));return {data:null}}
@@ -15,24 +16,41 @@ const ctx={createClient:()=>mockClient,Deno:{env:{get:k=>({OPENAI_API_KEY:'test-
  if(fail)return Response.json({error:'offline'},{status:503});
  return Response.json({id:'answer',choices:[{message:{content:'{"heading":"Saved meal"}'},finish_reason:'stop'}]});
 }};vm.createContext(ctx);vm.runInContext(source,ctx);
-const build=prompt=>handler(new Request('https://test/ai-test',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:prompt}],max_tokens:1000})}));
+const build=prompt=>handler(new Request('https://test/ai',{method:'POST',body:JSON.stringify({messages:[{role:'user',content:prompt}],max_tokens:1000})}));
 (async()=>{
- const features={shopping_list:'[DropASize:shopping_list] Make list',shop:'[DropASize:shop] Takeaway',recipe:'Create ONE simple high-protein home recipe',makeover:'You are a nutrition coach. Here is the current recipe',checkin:'You are a warm, supportive weight-loss coach',insights:'You are a warm UK weight-loss coach',mindset:'You are a warm, wise weight-loss mindset coach',exercise:'Teach a woman how to do the exercise',food_estimate:'You are a nutrition coach in the UK. A client just ate',food_photo:'This is a photo of food or a meal',step_scan:'This is a photo or screenshot of a fitness tracker',equipment_scan:"This is a photo of someone's home workout equipment",other:'An unknown new feature'};
- for(const [kind,prompt] of Object.entries(features)){
-   const results=await Promise.all(Array.from({length:5},()=>build(prompt)));
-   assert(results.every(r=>r.status===200),kind);assert(results.every(r=>r.headers.get('x-ai-kind')===kind),kind);
-   assert.equal((await build(prompt)).status,429,kind+' sixth request');
+ const premiumOnly={shopping_list:'[DropASize:shopping_list] Make list',shop:'[DropASize:shop] Takeaway',recipe:'Create ONE simple high-protein home recipe',makeover:'You are a nutrition coach. Here is the current recipe',checkin:'You are a warm, supportive weight-loss coach',insights:'You are a warm UK weight-loss coach',mindset:'You are a warm, wise weight-loss mindset coach',exercise:'Teach a woman how to do the exercise',step_scan:'This is a photo or screenshot of a fitness tracker',equipment_scan:"This is a photo of someone's home workout equipment",other:'An unknown new feature'};
+ const estimate='You are a nutrition coach in the UK. A client just ate',photo='This is a photo of food or a meal';
+ // FREE account
+ for(const [kind,prompt] of Object.entries(premiumOnly)){
+   const before=apiCalls,r=await build(prompt),j=await r.json();
+   assert.equal(r.status,402,kind+' is Premium only');assert.equal(j.error.type,'premium_required',kind);assert.equal(r.headers.get('x-ai-premium'),'0');
+   assert.equal(apiCalls,before,kind+' must not reach the AI provider');assert(!counts.has('member-a:'+kind),kind+' must not use up any allowance');
  }
+ // food logging: typed/voice estimates and photos share ONE allowance of 20
+ for(let n=0;n<12;n++){const r=await build(estimate);assert.equal(r.status,200);assert.equal(r.headers.get('x-ai-kind'),'food_log');assert.equal(r.headers.get('x-ai-limit'),'20')}
+ for(let n=0;n<8;n++){const r=await build(photo);assert.equal(r.status,200);assert.equal(r.headers.get('x-ai-kind'),'food_log')}
+ let r=await build(estimate),j=await r.json();assert.equal(r.status,429);assert.equal(j.error.type,'daily_limit');assert.equal(r.headers.get('x-ai-premium'),'0');assert(/Premium gives you 50/.test(j.error.message));assert.equal((await build(photo)).status,429,'photo counts too');
+ // coach chat: 20 a day, short messages only
  for(let n=0;n<20;n++)assert.equal((await build('Her message: help with lunch')).status,200);
  assert.equal((await build('Her message: another question')).status,429);
- // Shop modes all share a bucket, while the weekly shopping list has its own.
- assert.equal(ctx.kindOf([{content:'[DropASize:shop] My day'}]),'shop');
- assert.equal(ctx.kindOf([{content:'[DropASize:shop] Takeaway'}]),'shop');
- assert.equal(ctx.kindOf([{content:'[DropASize:shopping_list] Week list'}]),'shopping_list');
- user='member-b';assert.equal((await build(features.shop)).status,200);fail=true;assert.equal((await build(features.shop)).status,502);assert.equal(counts.get('member-b:shop'),1);fail=false;
- user='member-a';assert.equal((await build(features.shop)).status,429);
+ user='member-c';r=await build('Her message: '+'x'.repeat(700));j=await r.json();assert.equal(r.status,400);assert.equal(j.error.type,'chat_too_long');assert.equal(counts.get('member-c:chat')||0,0,'a refused long chat costs nothing');
+ // Shop modes still map to one bucket, the weekly shopping list to another
+ assert.equal(ctx.kindOf([{content:'[DropASize:shop] My day'}]),'shop');assert.equal(ctx.kindOf([{content:'[DropASize:shop] Takeaway'}]),'shop');assert.equal(ctx.kindOf([{content:'[DropASize:shopping_list] Week list'}]),'shopping_list');
+ // PREMIUM account: 50 of everything
+ user='member-p';premiumUsers.add('member-p');
+ for(const [kind,prompt] of Object.entries({...premiumOnly,food_log:estimate})){
+   const results=await Promise.all(Array.from({length:50},()=>build(prompt)));
+   assert(results.every(x=>x.status===200),kind);assert(results.every(x=>x.headers.get('x-ai-premium')==='1'));
+   assert.equal((await build(prompt)).status,429,kind+' 51st request');
+ }
+ for(let n=0;n<50;n++)assert.equal((await build('Her message: help with lunch')).status,200);assert.equal((await build('Her message: more')).status,429);
+ assert.equal((await build('Her message: '+'x'.repeat(700))).status===400,false,'Premium chats may be long');
+ // failures refund the right allowance
+ user='member-b';assert.equal((await build(estimate)).status,200);fail=true;assert.equal((await build(photo)).status,502);assert.equal(counts.get('member-b:food_log'),1,'a failed photo scan gives its food log back');fail=false;
+ // Premium lookup trouble: ask to retry, never silently downgrade or upgrade
+ premiumDown=true;assert.equal((await build(estimate)).status,503);premiumDown=false;
  active=false;const callsBeforeBan=apiCalls;assert.equal((await build('blocked request')).status,403);assert.equal(apiCalls,callsBeforeBan);active=true;
  user=null;assert.equal((await build('no login')).status,401);
  const gate=fs.readFileSync(__dirname+'/../../web/gate.js','utf8');assert(gate.includes("SB_URL+'/functions/v1/ai-feature-test'"));
- console.log('Feature limits passed: 13 independent 5-build allowances, 20 messages, shared Shop bucket, concurrency, account isolation, refunds and authentication');
+ console.log('Feature limits passed: Premium-only features locked for free accounts, 20 shared food logs, 20 short chats, 50 of everything for Premium, refunds, retry on lookup trouble, authentication');
 })().catch(e=>{console.error(e);process.exitCode=1});
