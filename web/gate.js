@@ -62,6 +62,8 @@
   function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+  /* Log out / delete / ban wipe this phone's data, but keep the note of when the Premium popup was last shown, so it stays once a day. */
+  function wipeLocal(){var keep=lsGet('ntpaywall');try{localStorage.clear()}catch(e){}if(keep)lsSet('ntpaywall',keep)}
 
   /* ---------- auth ---------- */
   var session=null;
@@ -594,7 +596,7 @@
   window.ntSignOut=async function(){
     try{await flush()}catch(e){}
     try{if(session)await authCall('logout',{},await token())}catch(e){}
-    saveSession(null);dirty={};try{localStorage.clear()}catch(e){}
+    saveSession(null);dirty={};wipeLocal();
     if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'private-reset',id:'logout'}));
     reloadApp();
   };
@@ -618,8 +620,8 @@
     try{await window.ntDeleteServerData();await window.ntAlert('Your account and data have been deleted.')}catch(e){await window.ntAlert('Couldn\u2019t delete your account. Check your connection and try again.')}
   };
   /* Deleted somewhere else (the web page, or by the coach)? Sign out here too. Only a missing account counts, not an expired login. */
-  function gone(){saveSession(null);try{localStorage.clear();lsSet('ntdeletednotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
-  function banned(){saveSession(null);try{localStorage.clear();lsSet('ntbannotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
+  function gone(){saveSession(null);try{wipeLocal();lsSet('ntdeletednotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
+  function banned(){saveSession(null);try{wipeLocal();lsSet('ntbannotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
   async function accountStatus(){
     var r=await realFetch(SB_URL+'/rest/v1/rpc/account_status',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
     if(!r.ok){
@@ -786,8 +788,22 @@
       localStorage.setItem('nt:daily-target',JSON.stringify(window.ntTargetFill(t)));
     }catch(e){}
   }
+  /* Premium popup: after sign-up, log in, or the first app open of the day. At most once a day per account,
+     never for Premium members, only in the Android app (subscriptions are sold there). */
+  function paywallDue(map,uid,today){return !!uid&&(map||{})[uid]!==today}
+  async function dailyPaywall(){
+    if(!session||!session.user||!window.ReactNativeWebView)return;
+    var uid=session.user.id,today=locDay(new Date()),map={};
+    try{map=JSON.parse(lsGet('ntpaywall')||'{}')||{}}catch(e){map={}}
+    if(!paywallDue(map,uid,today))return;
+    var premium=false;try{premium=(await rest('POST','rpc/my_premium',{}))===true}catch(e){}
+    if(premium)return;
+    var mark={};mark[uid]=today;lsSet('ntpaywall',JSON.stringify(mark));
+    if(window.ntOpenPaywall)window.ntOpenPaywall({welcome:true});
+  }
   function startApp(){
     fixTarget();
+    setTimeout(dailyPaywall,1500);
     /* The app still contains its old on-phone login screen (from before cloud accounts). It opens when the
        local flag nt:session is "out", e.g. after an interrupted log out followed by an offline start.
        This layer is the only login now, so a real login always means "in". */

@@ -13,11 +13,12 @@ const KIND_WORDS: Record<string, string> = {
   equipment_scan: "equipment scans", other: "other AI builds",
 };
 // Daily allowances. Free accounts only get coach chat and food logging (typed, voice and photo share one "food_log" count);
-// every other AI feature is Premium only. Premium accounts get 50 a day of each.
-const FREE_LIMITS: Record<string, number> = { chat: 20, food_log: 20 };
-const PREMIUM_LIMIT = 50;
+// every other AI feature is Premium only. Premium: 50 coach messages, 50 food logs, 20 recipes (and recipe makeovers), 50 of anything else.
+const FREE_LIMITS: Record<string, number> = { chat: 10, food_log: 10 };
+const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20 };
+const PREMIUM_DEFAULT = 50;
 const FREE_CHAT_MAX_CHARS = 600;
-const limitFor = (counter: string, premium: boolean) => premium ? PREMIUM_LIMIT : (FREE_LIMITS[counter] ?? 0);
+const limitFor = (counter: string, premium: boolean) => premium ? (PREMIUM_LIMITS[counter] ?? PREMIUM_DEFAULT) : (FREE_LIMITS[counter] ?? 0);
 // Typed food, voice and photo food logs count against the same allowance.
 const counterOf = (kind: string) => kind === "food_estimate" || kind === "food_photo" ? "food_log" : kind;
 async function isPremium(admin: any, uid: string): Promise<boolean | null> {
@@ -188,9 +189,9 @@ Deno.serve(async (req: Request) => {
   if (premium === null) return err("Please try again in a moment", 503);
   const limit = limitFor(counter, premium);
   const tier = { "x-ai-premium": premium ? "1" : "0" };
-  if (limit === 0) return json({ type: "error", error: { type: "premium_required", message: "This is a Premium feature. Go Premium to unlock it." } }, 402, tier);
+  if (limit === 0) return json({ type: "error", error: { type: "premium_required", message: "Upgrade to Premium to use this feature." } }, 402, tier);
   if (!premium && kind === "chat" && latestUserText(body.messages).length > FREE_CHAT_MAX_CHARS)
-    return json({ type: "error", error: { type: "chat_too_long", message: `Free chats are short. Keep your message under ${FREE_CHAT_MAX_CHARS} characters, or go Premium for longer ones.` } }, 400, tier);
+    return json({ type: "error", error: { type: "chat_too_long", message: `Free chats are short. Keep your message under ${FREE_CHAT_MAX_CHARS} characters, or upgrade to Premium for longer ones.` } }, 400, tier);
   if (kind === "chat") {
     const f = await flagged(key, latestUserText(body.messages));
     if (f.selfHarm) return reply(CRISIS, { "x-ai-kind": kind });
@@ -200,7 +201,7 @@ Deno.serve(async (req: Request) => {
   // One atomic, server-side allowance per account; applies to coaches too.
   const { data: used, error } = await admin.rpc("ai_feature_take", { p_user: user.id, p_kind: counter, p_limit: limit });
   if (error) { console.error("ai_take failed", error.message); return err("Please try again in a moment", 503); }
-  if (used === -1) return json({ type: "error", error: { type: "daily_limit", message: `You've used today's ${limit} ${KIND_WORDS[counter]}. They reset at midnight (UK time).${premium ? "" : " Premium gives you 50 a day."}` } }, 429, tier);
+  if (used === -1) return json({ type: "error", error: { type: "daily_limit", message: `You've used today's ${limit} ${KIND_WORDS[counter]}. They reset at midnight (UK time).${premium ? "" : ` Upgrade to Premium for ${limitFor(counter, true)} a day.`}` } }, 429, tier);
   const limitHeaders: Record<string, string> =
     { "x-ai-kind": counter, "x-ai-remaining": String(Math.max(0, limit - used)), "x-ai-limit": String(limit), ...tier };
   const refund = async () => { await admin.rpc("ai_feature_refund", { p_user: user.id, p_kind: counter }); };

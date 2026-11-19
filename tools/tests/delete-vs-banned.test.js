@@ -8,6 +8,7 @@ function make(status){
     session:{access_token:'t',user:{id:'u'}},SB_URL:'https://x',SB_KEY:'k',dirty:{},saveDirty(){},saveSession(){},token:async()=>'t',
     lsSet:(k,v)=>store[k]=v,lsDel:k=>delete store[k],lsGet:k=>store[k]??null,reloadApp:()=>log.reloads++,Error,JSON,
     localStorage:{clear(){for(const k in store)delete store[k]}},
+    wipeLocal(){const keep=store.ntpaywall;for(const k in store)delete store[k];if(keep)store.ntpaywall=keep},
     realFetch:async url=>{if(url.includes('/functions/v1/delete-account')){await new Promise(r=>release=r);return {ok:true}}
       if(url.includes('account_status'))return {ok:true,json:async()=>status};return {status:200,text:async()=>''}}};
   vm.createContext(ctx);vm.runInContext(code,ctx);

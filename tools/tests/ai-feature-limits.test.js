@@ -23,25 +23,26 @@ const build=prompt=>handler(new Request('https://test/ai',{method:'POST',body:JS
  // FREE account
  for(const [kind,prompt] of Object.entries(premiumOnly)){
    const before=apiCalls,r=await build(prompt),j=await r.json();
-   assert.equal(r.status,402,kind+' is Premium only');assert.equal(j.error.type,'premium_required',kind);assert.equal(r.headers.get('x-ai-premium'),'0');
+   assert.equal(r.status,402,kind+' is Premium only');assert.equal(j.error.type,'premium_required',kind);assert(/Upgrade to Premium/.test(j.error.message),'tells a free account to upgrade');assert.equal(r.headers.get('x-ai-premium'),'0');
    assert.equal(apiCalls,before,kind+' must not reach the AI provider');assert(!counts.has('member-a:'+kind),kind+' must not use up any allowance');
  }
- // food logging: typed/voice estimates and photos share ONE allowance of 20
- for(let n=0;n<12;n++){const r=await build(estimate);assert.equal(r.status,200);assert.equal(r.headers.get('x-ai-kind'),'food_log');assert.equal(r.headers.get('x-ai-limit'),'20')}
- for(let n=0;n<8;n++){const r=await build(photo);assert.equal(r.status,200);assert.equal(r.headers.get('x-ai-kind'),'food_log')}
- let r=await build(estimate),j=await r.json();assert.equal(r.status,429);assert.equal(j.error.type,'daily_limit');assert.equal(r.headers.get('x-ai-premium'),'0');assert(/Premium gives you 50/.test(j.error.message));assert.equal((await build(photo)).status,429,'photo counts too');
- // coach chat: 20 a day, short messages only
- for(let n=0;n<20;n++)assert.equal((await build('Her message: help with lunch')).status,200);
+ // food logging: typed/voice estimates and photos share ONE allowance of 10
+ for(let n=0;n<6;n++){const r=await build(estimate);assert.equal(r.status,200);assert.equal(r.headers.get('x-ai-kind'),'food_log');assert.equal(r.headers.get('x-ai-limit'),'10')}
+ for(let n=0;n<4;n++){const r=await build(photo);assert.equal(r.status,200);assert.equal(r.headers.get('x-ai-kind'),'food_log')}
+ let r=await build(estimate),j=await r.json();assert.equal(r.status,429);assert.equal(j.error.type,'daily_limit');assert.equal(r.headers.get('x-ai-premium'),'0');assert(/Upgrade to Premium for 50 a day/.test(j.error.message));assert.equal((await build(photo)).status,429,'photo counts too');
+ // coach chat: 10 a day, short messages only
+ for(let n=0;n<10;n++)assert.equal((await build('Her message: help with lunch')).status,200);
  assert.equal((await build('Her message: another question')).status,429);
  user='member-c';r=await build('Her message: '+'x'.repeat(700));j=await r.json();assert.equal(r.status,400);assert.equal(j.error.type,'chat_too_long');assert.equal(counts.get('member-c:chat')||0,0,'a refused long chat costs nothing');
  // Shop modes still map to one bucket, the weekly shopping list to another
  assert.equal(ctx.kindOf([{content:'[DropASize:shop] My day'}]),'shop');assert.equal(ctx.kindOf([{content:'[DropASize:shop] Takeaway'}]),'shop');assert.equal(ctx.kindOf([{content:'[DropASize:shopping_list] Week list'}]),'shopping_list');
- // PREMIUM account: 50 of everything
+ // PREMIUM account: 20 recipes and 20 makeovers, 50 coach messages, 50 food logs, 50 of everything else
  user='member-p';premiumUsers.add('member-p');
+ const allowance={recipe:20,makeover:20};
  for(const [kind,prompt] of Object.entries({...premiumOnly,food_log:estimate})){
-   const results=await Promise.all(Array.from({length:50},()=>build(prompt)));
+   const n=allowance[kind]||50,results=await Promise.all(Array.from({length:n},()=>build(prompt)));
    assert(results.every(x=>x.status===200),kind);assert(results.every(x=>x.headers.get('x-ai-premium')==='1'));
-   assert.equal((await build(prompt)).status,429,kind+' 51st request');
+   assert.equal((await build(prompt)).status,429,kind+' request '+(n+1));
  }
  for(let n=0;n<50;n++)assert.equal((await build('Her message: help with lunch')).status,200);assert.equal((await build('Her message: more')).status,429);
  assert.equal((await build('Her message: '+'x'.repeat(700))).status===400,false,'Premium chats may be long');
@@ -52,5 +53,5 @@ const build=prompt=>handler(new Request('https://test/ai',{method:'POST',body:JS
  active=false;const callsBeforeBan=apiCalls;assert.equal((await build('blocked request')).status,403);assert.equal(apiCalls,callsBeforeBan);active=true;
  user=null;assert.equal((await build('no login')).status,401);
  const gate=fs.readFileSync(__dirname+'/../../web/gate.js','utf8');assert(gate.includes("SB_URL+'/functions/v1/ai-feature-test'"));
- console.log('Feature limits passed: Premium-only features locked for free accounts, 20 shared food logs, 20 short chats, 50 of everything for Premium, refunds, retry on lookup trouble, authentication');
+ console.log('Feature limits passed: free = 10 food logs + 10 short chats and "upgrade" for everything else; Premium = 50 chats, 50 food logs, 20 recipes, 50 of the rest; refunds, retry on lookup trouble, authentication');
 })().catch(e=>{console.error(e);process.exitCode=1});

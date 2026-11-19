@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 (async()=>{
  const gate=fs.readFileSync('web/gate.js','utf8'),app=fs.readFileSync('App.js','utf8');
- let source=gate.slice(gate.indexOf('  window.ntSignOut=async function(){'),gate.indexOf('  window.ntDeleteServerData='));
+ let source=gate.slice(gate.indexOf('  function lsGet(k)'),gate.indexOf('  /* ---------- auth'))+gate.slice(gate.indexOf('  window.ntSignOut=async function(){'),gate.indexOf('  window.ntDeleteServerData='));
  for(const offline of [false,true]){
   let cleared=false,signedOut=false,reloaded=false,sent=[];
   const ctx={window:{ReactNativeWebView:{postMessage:s=>sent.push(JSON.parse(s))}},session:{access_token:'mock'},dirty:{profile:true},flush:async()=>{},token:async()=> 'mock',authCall:async()=>{if(offline)throw Error('offline')},saveSession:x=>{signedOut=x===null},localStorage:{clear:()=>cleared=true},reloadApp:()=>{reloaded=true},JSON};vm.createContext(ctx);vm.runInContext(source,ctx);await ctx.window.ntSignOut();assert(cleared&&signedOut&&reloaded);assert.equal(Object.keys(ctx.dirty).length,0);assert.deepEqual(sent,[{type:'private-reset',id:'logout'}]);

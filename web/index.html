@@ -857,6 +857,8 @@ html,body,#root{max-width:100%;overflow-x:hidden}
   function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
   function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+  /* Log out / delete / ban wipe this phone's data, but keep the note of when the Premium popup was last shown, so it stays once a day. */
+  function wipeLocal(){var keep=lsGet('ntpaywall');try{localStorage.clear()}catch(e){}if(keep)lsSet('ntpaywall',keep)}
 
   /* ---------- auth ---------- */
   var session=null;
@@ -1389,7 +1391,7 @@ html,body,#root{max-width:100%;overflow-x:hidden}
   window.ntSignOut=async function(){
     try{await flush()}catch(e){}
     try{if(session)await authCall('logout',{},await token())}catch(e){}
-    saveSession(null);dirty={};try{localStorage.clear()}catch(e){}
+    saveSession(null);dirty={};wipeLocal();
     if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'private-reset',id:'logout'}));
     reloadApp();
   };
@@ -1413,8 +1415,8 @@ html,body,#root{max-width:100%;overflow-x:hidden}
     try{await window.ntDeleteServerData();await window.ntAlert('Your account and data have been deleted.')}catch(e){await window.ntAlert('Couldn\u2019t delete your account. Check your connection and try again.')}
   };
   /* Deleted somewhere else (the web page, or by the coach)? Sign out here too. Only a missing account counts, not an expired login. */
-  function gone(){saveSession(null);try{localStorage.clear();lsSet('ntdeletednotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
-  function banned(){saveSession(null);try{localStorage.clear();lsSet('ntbannotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
+  function gone(){saveSession(null);try{wipeLocal();lsSet('ntdeletednotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
+  function banned(){saveSession(null);try{wipeLocal();lsSet('ntbannotice','1');lsSet('ntloginrequest','1')}catch(e){}reloadApp()}
   async function accountStatus(){
     var r=await realFetch(SB_URL+'/rest/v1/rpc/account_status',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
     if(!r.ok){
@@ -1581,8 +1583,22 @@ html,body,#root{max-width:100%;overflow-x:hidden}
       localStorage.setItem('nt:daily-target',JSON.stringify(window.ntTargetFill(t)));
     }catch(e){}
   }
+  /* Premium popup: after sign-up, log in, or the first app open of the day. At most once a day per account,
+     never for Premium members, only in the Android app (subscriptions are sold there). */
+  function paywallDue(map,uid,today){return !!uid&&(map||{})[uid]!==today}
+  async function dailyPaywall(){
+    if(!session||!session.user||!window.ReactNativeWebView)return;
+    var uid=session.user.id,today=locDay(new Date()),map={};
+    try{map=JSON.parse(lsGet('ntpaywall')||'{}')||{}}catch(e){map={}}
+    if(!paywallDue(map,uid,today))return;
+    var premium=false;try{premium=(await rest('POST','rpc/my_premium',{}))===true}catch(e){}
+    if(premium)return;
+    var mark={};mark[uid]=today;lsSet('ntpaywall',JSON.stringify(mark));
+    if(window.ntOpenPaywall)window.ntOpenPaywall({welcome:true});
+  }
   function startApp(){
     fixTarget();
+    setTimeout(dailyPaywall,1500);
     /* The app still contains its old on-phone login screen (from before cloud accounts). It opens when the
        local flag nt:session is "out", e.g. after an interrupted log out followed by an offline start.
        This layer is the only login now, so a real login always means "in". */
@@ -2924,13 +2940,13 @@ function NtPremiumCard(props){
   }
   React.useEffect(()=>{if(inApp)run('status')},[]);
   const on=!!(info&&info.premium),ends=info&&info.expiresAt?new Date(info.expiresAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-  const list=['AI recipes, meal plans and shopping lists','Weekly insights and check-in feedback','Mindset notes, exercise guides and photo scans','50 food logs, 50 coach messages and 50 of every AI feature, every day'];
+  const list=['50 coach messages and 50 AI food logs a day','20 AI recipes a day, plus meal plans and shopping lists','Weekly insights and check-in feedback','Mindset notes, exercise guides and photo scans'];
   const btn={width:'100%',border:0,borderRadius:999,padding:'14px 16px',background:'#5DBC01',color:'#0E351D',font:'700 15px '+fam,cursor:'pointer'};
   return h('section',{style:{marginTop:16,padding:18,borderRadius:20,background:'#EEF8E3',color:'#0E351D',minWidth:0,fontFamily:fam}},
     h('div',{style:{fontSize:19,fontWeight:800}},'DropASize Premium'),
     on?h('p',{style:{fontSize:14,lineHeight:1.5,margin:'8px 0 4px'}},'Premium is active',ends?' · renews or ends on '+ends:'','. Thank you!'):
       h(React.Fragment,null,
-        h('p',{style:{fontSize:13.5,lineHeight:1.5,margin:'8px 0'}},'Free: 20 food logs and 20 short coach chats a day. Premium unlocks the rest of the AI features and higher daily limits.'),
+        h('p',{style:{fontSize:13.5,lineHeight:1.5,margin:'8px 0'}},'Free plan: 10 AI food logs and 10 short coach chats a day. Premium unlocks every other AI feature.'),
         h('ul',{style:{margin:'0 0 10px',paddingLeft:20,fontSize:13.5,lineHeight:1.6}},list.map(x=>h('li',{key:x},x))),
         inApp?h('p',{style:{fontSize:16,fontWeight:800,margin:'6px 0 10px'}},info&&info.price?info.price+' / month':(busy?'Loading price…':'')):h('p',{style:{fontSize:13,fontWeight:700}},'Subscriptions are available in the DropASize Android app.')),
     error&&h('p',{role:'alert',style:{fontSize:13,color:'#9A3422',overflowWrap:'anywhere',margin:'8px 0'}},error),
@@ -2938,19 +2954,20 @@ function NtPremiumCard(props){
     inApp&&!on&&h('div',{style:{display:'grid',gap:6}},
       h('button',{type:'button',disabled:busy||(info&&info.available===false),onClick:()=>run('purchase'),style:Object.assign({},btn,{opacity:busy?.6:1})},busy?'Please wait…':'Subscribe'),
       h('button',{type:'button',disabled:busy,onClick:()=>run('restore'),style:{border:0,background:'transparent',padding:10,color:'#0E351D',fontWeight:700,cursor:'pointer',fontFamily:fam}},'Restore purchase')),
+    props.onSkip&&!on&&h('button',{type:'button',onClick:props.onSkip,style:{width:'100%',border:'1.5px solid #CFE3C0',borderRadius:999,padding:'12px 16px',background:'#fff',color:'#0E351D',font:'700 14px '+fam,cursor:'pointer',marginTop:6}},'Continue with the free plan'),
     on&&h('a',{href:'https://play.google.com/store/account/subscriptions?sku=dropasize_premium&package=com.zoistek.nourishthrive',target:'_blank',rel:'noopener',style:{display:'inline-block',marginTop:8,color:'#0E351D',fontWeight:700,fontSize:13.5}},'Manage subscription in Google Play'),
     h('p',{style:{fontSize:11.5,lineHeight:1.5,color:'#4E6B5D',margin:'10px 0 0'}},'Renews every month until you cancel it in Google Play (Payments & subscriptions). Charged to your Google Play account. See our ',h('a',{href:'https://zoistek.com/dropasize-privacy/',target:'_blank',rel:'noopener',style:{color:'#0E351D',fontWeight:700}},'privacy policy'),'.'));
 }
 /* Opens the paywall as a popup from anywhere: window.ntOpenPaywall(). Used when a free account taps a Premium AI feature. */
-window.ntOpenPaywall=function(){window.dispatchEvent(new Event('nt-paywall'))};
+window.ntOpenPaywall=function(o){window.__ntPaywall=o||{};window.dispatchEvent(new Event('nt-paywall'))};
 function NtPaywallHost(){
-  const h=React.createElement,[open,setOpen]=React.useState(false);
-  React.useEffect(()=>{const f=()=>setOpen(true);window.addEventListener('nt-paywall',f);return()=>window.removeEventListener('nt-paywall',f)},[]);
+  const h=React.createElement,[open,setOpen]=React.useState(null);
+  React.useEffect(()=>{const f=()=>{setOpen(window.__ntPaywall||{});window.__ntPaywall=null};window.addEventListener('nt-paywall',f);if(window.__ntPaywall)f();return()=>window.removeEventListener('nt-paywall',f)},[]);
   if(!open)return null;
-  return h('div',{role:'dialog','aria-modal':'true','aria-label':'DropASize Premium',onClick:()=>setOpen(false),style:{position:'fixed',top:0,right:0,bottom:0,left:0,zIndex:9000,background:'rgba(14,53,29,.45)',display:'flex',alignItems:'flex-end',justifyContent:'center',padding:12}},
+  return h('div',{role:'dialog','aria-modal':'true','aria-label':'DropASize Premium',onClick:()=>setOpen(null),style:{position:'fixed',top:0,right:0,bottom:0,left:0,zIndex:9000,background:'rgba(14,53,29,.45)',display:'flex',alignItems:'flex-end',justifyContent:'center',padding:12}},
     h('div',{onClick:ev=>ev.stopPropagation(),style:{background:'#fff',borderRadius:24,padding:'8px 14px 14px',width:'100%',maxWidth:460,maxHeight:'90vh',overflowY:'auto'}},
-      h('div',{style:{display:'flex',justifyContent:'flex-end'}},h('button',{type:'button',onClick:()=>setOpen(false),'aria-label':'Close',style:{width:34,height:34,borderRadius:999,border:'none',background:'#F4F6F2',color:'#5A635D',fontSize:16,cursor:'pointer',marginTop:6}},'✕')),
-      h(NtPremiumCard,{onDone:()=>setOpen(false)})));
+      h('div',{style:{display:'flex',justifyContent:'flex-end'}},h('button',{type:'button',onClick:()=>setOpen(null),'aria-label':'Close',style:{width:34,height:34,borderRadius:999,border:'none',background:'#F4F6F2',color:'#5A635D',fontSize:16,cursor:'pointer',marginTop:6}},'✕')),
+      open.welcome&&h('div',{style:{fontSize:13.5,fontWeight:700,color:'#2F7308',margin:'2px 4px 0'}},'Welcome! Try Premium, or keep going on the free plan.'),h(NtPremiumCard,{onDone:()=>setOpen(null),onSkip:()=>setOpen(null)})));
 }
 /* Account sheet: opens from the profile button on every page. */
 function NtAccountSheet(props){
