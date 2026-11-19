@@ -1,6 +1,10 @@
 /* DropASize languages: flag picker + on-screen translation from web/i18n/*.json (inlined by build.js as NT_LANG_DICT).
    Only text node values and a few attributes are changed, never elements, so React keeps working. */
 (function(){
+  /* Switched off for now: no flag button, no translation, app stays in English. Set to true to bring it back
+     (build.js only inlines the dictionaries when this is true). */
+  var NT_LANG_ON=false;
+  if(!NT_LANG_ON){window.ntLang=function(){return 'en'};return}
   var DICT=window.NT_LANG_DICT||{};
   /* SVG flags: emoji flags don't render on Windows. */
   function svg(b){return '<svg viewBox="0 0 30 20" width="26" height="18" aria-hidden="true" style="border-radius:3px;vertical-align:middle;box-shadow:0 0 0 1px rgba(0,0,0,.12)">'+b+'</svg>'}

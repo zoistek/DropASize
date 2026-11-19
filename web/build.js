@@ -25,7 +25,8 @@ inject(['/* DropASize custom coach workout:'],'coachWorkout.js');
 inject(['/* DropASize dialogs:'], 'dialogs.js');
 if(!html.includes('/* DropASize languages:'))html=html.replace('<title>DropASize</title>','<title>DropASize</title>\n<script>\n/* DropASize languages: */\n</script>');
 { // inline the translation dictionaries in front of the language layer
-  const dict={};for(const l of ['hi','gu','es','fr']){const f=path.join(dir,'i18n',l+'.json');if(fs.existsSync(f))dict[l]=JSON.parse(fs.readFileSync(f,'utf8').replace(/^﻿/,''))}
+  const on=/var NT_LANG_ON=true;/.test(fs.readFileSync(path.join(dir,'i18n.js'),'utf8'));
+  const dict={};if(on)for(const l of ['hi','gu','es','fr']){const f=path.join(dir,'i18n',l+'.json');if(fs.existsSync(f))dict[l]=JSON.parse(fs.readFileSync(f,'utf8').replace(/^﻿/,''))}
   const start=html.indexOf('/* DropASize languages:'),end=html.indexOf('\n</script>',start);
   const code=fs.readFileSync(path.join(dir,'i18n.js'),'utf8').replace(/\s+$/,'');
   html=html.slice(0,start)+code.replace('var DICT=window.NT_LANG_DICT||{};','var DICT='+JSON.stringify(dict).replace(/<\//g,'<\\/')+';')+html.slice(end);
