@@ -1419,8 +1419,8 @@ async function recipesView(){
 
 /* ---------- Calls ---------- */
 /* ---------- admins (main admin only; the server checks this too, see tools/supabase/admins.sql) ---------- */
-var MAIN_ADMIN='omiadip308@gmail.com';
-function isMainAdmin(){return !!(session&&session.user&&String(session.user.email||'').toLowerCase()===MAIN_ADMIN)}
+var MAIN_ADMINS=['omiadip308@gmail.com','dipakj49@gmail.com','info@zoistek.com'];
+function isMainAdmin(){return !!(session&&session.user&&MAIN_ADMINS.indexOf(String(session.user.email||'').toLowerCase())>=0)}
 async function adminsView(){
   if(!isMainAdmin()){go('members');return}
   shell('<div class="card"><h2>Admins</h2><p class="mut" style="margin:4px 0 14px">Admins can use this coach panel and the coach tools in the app. Only you, the main admin, can add or remove them. They need an app account first. Adding someone doesn\u2019t send an email; use \u201cSend password email\u201d if they don\u2019t have a password yet.</p>'+
