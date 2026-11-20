@@ -957,21 +957,22 @@
       '<h1 class="ntl-brand"><picture><source media="(min-width:640px)" srcset="'+NT_LOGO_LIGHT+'"><img src="'+NT_LOGO+'" alt="DropASize"></picture></h1><p id="ntl-sub"></p>'+
       '<div class="ntl-shell"><div class="ntl-core"><label for="ntl-e">Email</label><input id="ntl-e" type="email" autocomplete="email" autocapitalize="none">'+
       '<div id="ntl-pw"><label for="ntl-p">Password</label><input id="ntl-p" type="password" autocomplete="current-password"></div>'+
+      '<div id="ntl-cd" style="display:none"><label for="ntl-c">Code from the email</label><input id="ntl-c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></div>'+
       '<button class="go" type="submit" id="ntl-go"></button>'+
       '<button class="lnk" type="button" id="ntl-sw"></button>'+
       '<div class="or" id="ntl-or">or</div><button class="ggl" type="button" id="ntl-g">'+G_ICON+'Continue with Google</button>'+
       '<div id="ntl-msg"></div></div></div>'+
       '<button class="lnk" type="button" id="ntl-fg">Forgot password?</button>'+
       '<p class="ntl-legal">By creating an account you agree to our <a href="'+PRIVACY_URL+'" target="_blank" rel="noopener">privacy policy</a>. DropASize gives general wellness information, not medical advice.</p></form>';
-    var f=root.querySelector('form'),e=root.querySelector('#ntl-e'),p=root.querySelector('#ntl-p'),go=root.querySelector('#ntl-go'),sw=root.querySelector('#ntl-sw'),fg=root.querySelector('#ntl-fg'),msg=root.querySelector('#ntl-msg'),sub=root.querySelector('#ntl-sub'),pw=root.querySelector('#ntl-pw');
+    var f=root.querySelector('form'),e=root.querySelector('#ntl-e'),p=root.querySelector('#ntl-p'),go=root.querySelector('#ntl-go'),sw=root.querySelector('#ntl-sw'),fg=root.querySelector('#ntl-fg'),msg=root.querySelector('#ntl-msg'),sub=root.querySelector('#ntl-sub'),pw=root.querySelector('#ntl-pw'),cd=root.querySelector('#ntl-cd'),c=root.querySelector('#ntl-c');
     function say(t,ok){msg.innerHTML=t?'<div class="msg '+(ok?'ok':'err')+'"></div>':'';if(t)msg.firstChild.textContent=t}
     function render(){
-      sub.textContent=mode==='in'?'Welcome back. Log in to your coach.':mode==='up'?'Create your account. Your progress is saved safely online.':'Enter your email and we will send you a link to reset your password.';
-      go.textContent=mode==='in'?'Log in':mode==='up'?'Create account':'Send reset link';
+      sub.textContent=mode==='in'?'Welcome back. Log in to your coach.':mode==='up'?'Create your account. Your progress is saved safely online.':mode==='code'?'We emailed you a code. Type it below to choose a new password.':'Enter your email and we will send you a code to reset your password.';
+      go.textContent=mode==='in'?'Log in':mode==='up'?'Create account':mode==='code'?'Continue':'Send code';
       sw.textContent=mode==='in'?'New here? Take the 60-second quiz':'I already have an account';
-      pw.style.display=mode==='reset'?'none':'block';fg.style.display=mode==='in'?'block':'none';
+      pw.style.display=mode==='reset'||mode==='code'?'none':'block';cd.style.display=mode==='code'?'block':'none';fg.style.display=mode==='in'||mode==='code'?'block':'none';fg.textContent=mode==='code'?'Send a new code':'Forgot password?';
       p.autocomplete=mode==='up'?'new-password':'current-password';
-      gb.style.display=orl.style.display=mode==='reset'?'none':'';
+      gb.style.display=orl.style.display=mode==='reset'||mode==='code'?'none':'';
     }
     var gb=root.querySelector('#ntl-g'),orl=root.querySelector('#ntl-or');
     gb.onclick=function(){say('');gb.disabled=true;googleStart();setTimeout(function(){gb.disabled=false},4000)};
@@ -982,10 +983,13 @@
       ev.preventDefault();say('');
       var em=e.value.trim().toLowerCase(),pwd=p.value;
       if(em.indexOf('@')<1){say('Please enter a valid email address.');return}
-      if(mode!=='reset'&&pwd.length<6){say('Password needs at least 6 characters.');return}
+      if((mode==='in'||mode==='up')&&pwd.length<6){say('Password needs at least 6 characters.');return}
+      var code=c.value.replace(/\D/g,'');if(mode==='code'&&code.length<6){say('Enter the code from the email.');return}
       go.disabled=true;var label=go.textContent;go.textContent='Please wait…';
       try{
-        if(mode==='reset'){await authCall('recover?redirect_to='+encodeURIComponent(SITE_URL),{email:em});say('Done. Check your email for the reset link.',true)}
+        /* Reset happens inside the app: the email has a one-time code, never a link to a website. */
+        if(mode==='reset'){await authCall('recover',{email:em});mode='code';render();say('Code sent to '+em+'. Check your inbox and spam folder.',true);c.focus()}
+        else if(mode==='code'){var rv=await authCall('verify',{email:em,token:code,type:'recovery'});if(!rv.access_token)throw new Error('That code is wrong or has expired. Tap \u201cSend a new code\u201d.');saveSession(rv);showNewPassword();return}
         else if(mode==='up'){
           var d=await authCall('signup',{email:em,password:pwd});
           if(d.access_token){saveSession(d);await enter(d.user,pwd);return}
@@ -996,7 +1000,7 @@
         }
       }catch(err){
         var m=String(err&&err.message||'');
-        say(/invalid login/i.test(m)?'Wrong email or password.':/not confirmed/i.test(m)?'Please confirm your email first. Check your inbox for our link.':/already registered|already exists/i.test(m)?'This email already has an account. Log in instead.':/Failed to fetch|network/i.test(m)?'No internet connection. Check it and try again.':m);
+        say(mode==='code'&&/expired|invalid|otp|token/i.test(m)?'That code is wrong or has expired. Tap \u201cSend a new code\u201d.':/rate limit|security purposes|seconds/i.test(m)?'Please wait a minute before asking for another code.':/invalid login/i.test(m)?'Wrong email or password.':/not confirmed/i.test(m)?'Please confirm your email first. Check your inbox for our link.':/already registered|already exists/i.test(m)?'This email already has an account. Log in instead.':/Failed to fetch|network/i.test(m)?'No internet connection. Check it and try again.':m);
       }
       go.disabled=false;go.textContent=label;
     };
