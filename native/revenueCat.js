@@ -15,8 +15,16 @@ export function createBilling(Purchases, { allowTestStore = false } = {}) {
     let info;
     if (action === 'purchase') {
       if (!pkg) throw new Error('Premium is not available right now. Please try again later.');
-      info = (await Purchases.purchasePackage(pkg)).customerInfo;
-    } else info = action === 'restore' ? await Purchases.restorePurchases() : await Purchases.getCustomerInfo();
+      try { info = (await Purchases.purchasePackage(pkg)).customerInfo; }
+      catch (e) {
+        // One Play subscription = one DropASize account. Never move it to another login.
+        if (['6', '7'].includes(String(e && e.code))) throw new Error('This Google Play account already has Premium on another DropASize account. Sign in to that account to use it.');
+        throw e;
+      }
+    } else if (action === 'restore') {
+      try { info = await Purchases.restorePurchases(); }
+      catch (e) { if (String(e && e.code) === '7') throw new Error('This Google Play account already has Premium on another DropASize account. Sign in to that account to use it.'); throw e; }
+    } else info = await Purchases.getCustomerInfo();
     const active = info.entitlements.active.premium;
     return { userId, testMode: !!allowTestStore, premium: !!active, expiresAt: active && active.expirationDate || null, price: pkg && pkg.product.priceString || null, available: !!pkg };
   }

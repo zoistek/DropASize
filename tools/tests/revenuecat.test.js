@@ -9,6 +9,8 @@ const fs=require('fs'),assert=require('assert');
  const bought=await billing({userId,action:'purchase'});assert(bought.premium&&!bought.testMode);assert.equal(bought.price,'£9.99');assert((await billing({userId,action:'restore'})).premium);
  const next='3b056204-bd1e-464b-89f2-392411896b23';assert.equal((await billing({userId:next,action:'status'})).premium,false);assert.equal(calls.filter(x=>x[0]==='configure').length,1);assert.equal(calls.at(-1)[0],'login');
  await assert.rejects(billing({userId:'',action:'purchase'}),/Sign in/);await assert.rejects(billing({userId,action:'bad'}),/Unknown/);
+ const buy=sdk.purchasePackage;sdk.purchasePackage=async()=>{throw Object.assign(new Error('already owned'),{code:'6'})};await assert.rejects(billing({userId,action:'purchase'}),/another DropASize account/);sdk.purchasePackage=buy;
+ const rest=sdk.restorePurchases;sdk.restorePurchases=async()=>{throw Object.assign(new Error('in use'),{code:'7'})};await assert.rejects(billing({userId,action:'restore'}),/another DropASize account/);sdk.restorePurchases=rest;
  sdk.getOfferings=async()=>({current:null});await assert.rejects(billing({userId,action:'purchase'}),/not available/);
  // Development builds may use the Test Store.
  calls.length=0;sdk.getOfferings=async()=>({current:{monthly:pkg}});await createBilling(sdk,{allowTestStore:true})({userId,action:'status'});assert.equal(calls[0][1].apiKey,TEST_API_KEY);
