@@ -1,6 +1,6 @@
 #!/bin/sh
 # Vercel build for the DropASize site (https://dropasize-app.vercel.app, follows the test branch): same files GitHub Pages publishes (see .github/workflows/test-site.yml).
-#   /          -> the web app (web/index.html)
+#   /          -> a small 'get the app on Google Play' page (web/landing.html); it also hands coach Google logins to /admin/. The app itself is not on the web.
 #   /admin/    -> the coach panel (web/admin.html)
 #   /...       -> web/pages (delete-account page, privacy redirect, exercise images, training catalog)
 #   /voice/    -> voice guide recordings
@@ -8,7 +8,7 @@
 set -e
 rm -rf public
 mkdir -p public/admin
-cp web/index.html public/index.html
+cp web/landing.html public/index.html
 cp web/admin.html public/admin/index.html
 cp -r web/pages/. public/
 if [ -d web/voice ]; then

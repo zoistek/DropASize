@@ -25,7 +25,7 @@ jobs:
       - name: Publish to gh-pages
         run: |
           mkdir /tmp/site
-          cp web/index.html /tmp/site/index.html
+          cp web/landing.html /tmp/site/index.html
           mkdir -p /tmp/site/admin
           cp web/admin.html /tmp/site/admin/index.html
           cp -r web/pages/. /tmp/site/
