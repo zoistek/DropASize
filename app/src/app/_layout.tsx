@@ -52,6 +52,7 @@ function Gate() {
       </Stack.Protected>
       <Stack.Protected guard={!signedOut && hasProfile === true}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );

@@ -2,3 +2,12 @@
 export const SUPABASE_URL = 'https://jzctsfvowmuowfxaiayy.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_xFpvirgEov2F2nwaoTpeUw_SV_fbYgC';
 export const PRIVACY_URL = 'https://zoistek.com/dropasize-privacy/';
+// Apple's standard licence agreement until DropASize publishes its own terms.
+export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+
+// The AI server function. Switch to 'ai-feature-next' to test the new server build before it replaces ai-feature-test.
+export const AI_FUNCTION = 'ai-feature-test';
+
+// RevenueCat public iOS SDK key (safe to ship). Empty until the Apple account and App Store product exist;
+// while empty, purchases are unavailable and the paywall can never open.
+export const REVENUECAT_IOS_KEY = '';

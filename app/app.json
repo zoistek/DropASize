@@ -10,7 +10,9 @@
     "ios": {
       "bundleIdentifier": "com.zoistek.dropasize",
       "supportsTablet": false,
-      "config": { "usesNonExemptEncryption": false }
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.zoistek.dropasize",
@@ -34,10 +36,30 @@
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF",
-          "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#000000" }
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#000000"
+          }
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "DropASize uses the microphone only while you tap Say It, to turn your words into a food log.",
+          "speechRecognitionPermission": "DropASize turns what you say into a food log."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DropASize uses the photo you choose to estimate the calories in your meal.",
+          "cameraPermission": "DropASize uses the camera to photograph your meal and estimate its calories.",
+          "microphonePermission": false
         }
       ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }

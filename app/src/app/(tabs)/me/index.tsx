@@ -1,4 +1,6 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import { usePaywallEnabled } from '@/lib/appConfig';
 import * as WebBrowser from 'expo-web-browser';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
@@ -12,6 +14,7 @@ export default function Me() {
   const { t } = useTranslation();
   const { session } = useAuth();
   const profile = useKey<{ name?: string }>('profile');
+  const paywall = usePaywallEnabled();
 
   const signOut = () =>
     Alert.alert(t('me.signOutConfirm'), undefined, [
@@ -25,6 +28,11 @@ export default function Me() {
         <Row label={t('onboarding.name')} value={profile.data?.name ?? '–'} />
         <Row label={t('auth.email')} value={session?.user.email ?? ''} />
       </Section>
+      {paywall ? (
+        <Section>
+          <Row label={t('paywall.title')} chevron onPress={() => router.push('/paywall')} />
+        </Section>
+      ) : null}
       <Section title={t('me.about')}>
         <Row label={t('me.privacy')} chevron onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} />
         <Row label={t('me.disclaimer')} chevron onPress={() => Alert.alert(t('me.disclaimer'), t('me.disclaimerBody'))} />
