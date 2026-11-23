@@ -1,0 +1,51 @@
+# Confirmed account with NO profile yet goes through onboarding and gets a plan.
+# Before each run, remove the test account's profile:  delete from user_data where user_id = '<test uid>';
+# Run: maestro test -e EMAIL=test@example.com -e PASSWORD=secret .maestro/onboarding.yaml
+appId: com.zoistek.dropasize
+---
+- launchApp:
+    clearState: true
+- tapOn: "I Already Have an Account"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Log In"
+- assertVisible: "Welcome"
+- inputText: "Maestro"
+- tapOn: "Continue"
+- tapOn: "Woman"
+- tapOn: "Continue"
+- tapOn: "Age"
+- inputText: "35"
+- tapOn: "Continue"
+- tapOn: "cm"
+- inputText: "165"
+- tapOn: "Continue"
+- tapOn: "Weight now (kg)"
+- inputText: "80"
+- tapOn: "Goal weight (kg)"
+- inputText: "40"
+- hideKeyboard
+- tapOn: "Continue"
+- assertVisible: "That goal is below a healthy weight.*"
+- tapOn: "Goal weight (kg)"
+- eraseText: 5
+- inputText: "65"
+- hideKeyboard
+- tapOn: "Continue"
+- tapOn: "Continue" # activity: default
+- tapOn: "Continue" # style: default
+- tapOn: "Continue" # diet: default
+- tapOn: "Continue"
+- assertVisible: "Please tick the four required boxes.*"
+- tapOn: "I'm 18 or over"
+- tapOn: "I understand DropASize.*"
+- tapOn: "I agree to DropASize.*"
+- tapOn: "I've read and agree.*"
+- tapOn: "Continue"
+- assertVisible: "1606 kcal"
+- tapOn: "Start My Plan"
+- assertVisible: "Daily Target"
+- assertVisible: "1606 kcal"
