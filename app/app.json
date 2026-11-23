@@ -52,11 +52,12 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "DropASize uses the photo you choose to estimate the calories in your meal.",
-          "cameraPermission": "DropASize uses the camera to photograph your meal and estimate its calories.",
+          "photosPermission": "DropASize uses the photos you choose to estimate the calories in a meal or to save your progress photos.",
+          "cameraPermission": "DropASize uses the camera to photograph a meal for a calorie estimate or to take your progress photos.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true

@@ -13,6 +13,12 @@ export function localDay(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// "Mon, 23 Nov 2026" for a YYYY-MM-DD day; falls back to Android's stored display text.
+export const niceDate = (iso: string | undefined, fallback: string | undefined, lang: string) =>
+  iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)
+    ? new Date(`${iso}T12:00:00`).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+    : fallback ?? '';
+
 // Parses user-typed numbers; accepts a comma decimal ("72,5"). NaN when not a number.
 export function num(s: string): number {
   const t = s.trim().replace(',', '.');

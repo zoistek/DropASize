@@ -123,13 +123,15 @@ export function Choice<T extends string>({
   options,
   value,
   onChange,
+  title,
 }: {
   options: { value: T; label: string; detail?: string }[];
   value: T | '';
   onChange: (v: T) => void;
+  title?: string;
 }) {
   return (
-    <Section>
+    <Section title={title}>
       {options.map((o) => (
         <Row key={o.value} label={o.label} detail={o.detail} checked={value === o.value} onPress={() => onChange(o.value)} />
       ))}

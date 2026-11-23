@@ -8,9 +8,14 @@ export async function addItems(uid: string, day: string, items: FoodItem[]): Pro
   // Best effort, as on Android: a failure here must not lose the logged food.
   await Promise.allSettled([
     updateKey<FoodItem[]>(uid, 'food-library', (cur) => addToLibrary(Array.isArray(cur) ? cur : [], items)),
-    updateKey<Record<string, boolean>>(uid, 'active-days', (cur) => ({ ...(cur ?? {}), [day]: true })),
+    markActive(uid, day),
   ]);
   return log;
+}
+
+// Streak day, as Android's $e(): written once per day.
+export function markActive(uid: string, day: string) {
+  return updateKey<Record<string, boolean>>(uid, 'active-days', (cur) => ({ ...(cur ?? {}), [day]: true }));
 }
 
 // Removes exactly one entry. Matched by content, not position, so an item added meanwhile on
