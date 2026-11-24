@@ -17,7 +17,12 @@ export default function Onboarding() {
   const c = useColors();
   const { session, markProfileDone } = useAuth();
   const [i, setI] = useState(0);
-  const [d, setD] = useState<Draft>(initialDraft);
+  // Apple / Google may already have given us a first name.
+  const [d, setD] = useState<Draft>(() => {
+    const meta = (session?.user.user_metadata ?? {}) as { given_name?: string; full_name?: string; name?: string };
+    const first = meta.given_name || (meta.full_name || meta.name || '').split(' ')[0] || '';
+    return { ...initialDraft, name: first.slice(0, 40) };
+  });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const step = STEPS[i] ?? 'name';

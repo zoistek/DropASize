@@ -43,6 +43,6 @@ describe('decode (Android stores JSON strings)', () => {
 
 describe('capabilities', () => {
   it('hides every native-only feature in Expo Go', () => {
-    for (const c of ['healthkit', 'push', 'widget', 'appleSignIn', 'googleSignIn', 'purchases'] as const) expect(can(c)).toBe(false);
+    for (const c of ['healthkit', 'push', 'widget', 'appleSignIn', 'googleSignIn', 'purchases', 'speech'] as const) expect(can(c)).toBe(false);
   });
 });

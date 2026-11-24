@@ -1,11 +1,25 @@
+import { router } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { can } from '@/lib/capabilities';
 import { useColors } from '@/ui';
 
 // System tab bar (UITabBarController on iOS, Material bottom navigation on Android).
 export default function TabsLayout() {
   const { t } = useTranslation();
   const c = useColors();
+
+  // Tapping a reminder opens the matching screen (only our own in-app paths are accepted).
+  useEffect(() => {
+    if (!can('push')) return;
+    const N = require('expo-notifications') as typeof import('expo-notifications');
+    const sub = N.addNotificationResponseReceivedListener((r) => {
+      const url = r.notification.request.content.data?.url;
+      if (typeof url === 'string' && /^\/(food\/add|progress\/checkin|progress\/habits)$/.test(url)) router.push(url as never);
+    });
+    return () => sub.remove();
+  }, []);
   return (
     <NativeTabs tintColor={c.tint}>
       <NativeTabs.Trigger name="today">

@@ -5,6 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TextInputProps,
@@ -116,6 +117,23 @@ export function Row({
     >
       {body}
     </Pressable>
+  );
+}
+
+export function SwitchRow({ label, detail, value, onChange, disabled }: { label: string; detail?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={s.row}>
+      <View style={{ flex: 1 }}>
+        <Txt>{label}</Txt>
+        {detail ? (
+          <Txt variant="footnote" color="secondary" style={{ marginTop: 2 }}>
+            {detail}
+          </Txt>
+        ) : null}
+      </View>
+      <Switch value={value} onValueChange={(v) => (haptic.tap(), onChange(v))} disabled={disabled} trackColor={{ true: c.tint, false: undefined }} accessibilityLabel={label} />
+    </View>
   );
 }
 

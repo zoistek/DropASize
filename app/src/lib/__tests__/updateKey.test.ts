@@ -61,6 +61,15 @@ it('never overwrites a change made meanwhile on another phone', async () => {
   expect(JSON.parse(mockDb.get('u/k')!.value)).toEqual([1, 2, 3]);
 });
 
+it('skips the write when nothing changed', async () => {
+  mockDb.set('u/k', { value: '{"2026-11-23":true}', updated_at: '7' });
+  let writes = 0;
+  mockHooks.beforeUpdate = () => void writes++;
+  await updateKey<Record<string, boolean>>('u', 'k', (cur) => ({ ...(cur ?? {}), '2026-11-23': true }));
+  expect(writes).toBe(0);
+  expect(mockDb.get('u/k')!.updated_at).toBe('7');
+});
+
 it('gives up after repeated conflicts instead of clobbering', async () => {
   mockDb.set('u/k', { value: '[]', updated_at: '0' });
   mockHooks.beforeUpdate = () => mockDb.set('u/k', { value: '[9]', updated_at: String(Math.random()) });

@@ -49,6 +49,7 @@ export async function updateKey<T>(userId: string, key: string, change: (current
     if (error) throw error;
     const next = change(decode<T>(data?.value));
     const value = JSON.stringify(next);
+    if (data && value === JSON.stringify(decode<T>(data.value))) return next; // nothing changed: no write
     if (data) {
       const res = await supabase
         .from('user_data')

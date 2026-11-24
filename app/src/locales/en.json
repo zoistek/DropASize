@@ -34,6 +34,7 @@
     "codeSent": "We sent a code to {{email}}. Check your inbox and spam folder.",
     "codeResent": "A new code is on its way.",
     "resend": "Send a New Code",
+    "google": "Continue with Google",
     "savePassword": "Save Password"
   },
   "errors": {
@@ -317,7 +318,42 @@
     "hello": "Hi {{name}} · {{date}}",
     "calories": "Calories",
     "macros": "Macros",
-    "ofGoal": "{{a}} / {{b}} {{unit}}"
+    "ofGoal": "{{a}} / {{b}} {{unit}}",
+    "move": "Movement",
+    "steps": "Steps",
+    "workouts": "Workouts",
+    "workoutLine_one": "{{count}} · {{minutes}} min",
+    "workoutLine_other": "{{count}} · {{minutes}} min"
+  },
+  "health": {
+    "title": "Apple Health",
+    "detail": "Steps, weight and workouts",
+    "footer": "DropASize reads steps, weight and workouts and saves your check-in weight. Health data is never used for ads or shared.",
+    "connected": "Apple Health Connected",
+    "connectedBody": "To change what DropASize can read, open the Health app › Sharing › Apps › DropASize.",
+    "unavailable": "Apple Health isn't available on this device.",
+    "source": "From Apple Health."
+  },
+  "reminders": {
+    "title": "Reminders",
+    "channel": "Reminders",
+    "on": "Remind me",
+    "time": "Time",
+    "food": "Log Food",
+    "foodHint": "A daily nudge to log your meal.",
+    "foodTitle": "Time to log your meal",
+    "foodBody": "Snap your plate. It takes 30 seconds.",
+    "checkin": "Weekly Check-in",
+    "checkinHint": "Once a week, on the day you choose.",
+    "checkinTitle": "Your weekly check-in",
+    "checkinBody": "How did this week go? It takes a minute.",
+    "habits": "Water & Habits",
+    "habitsHint": "A daily reminder to drink water and tick your habits.",
+    "habitsTitle": "Water and habits",
+    "habitsBody": "Have you had your water today?",
+    "denied": "Notifications Are Off",
+    "deniedBody": "Allow notifications for DropASize in Settings to get reminders.",
+    "openSettings": "Open Settings"
   },
   "me": {
     "account": "Account",
@@ -327,6 +363,14 @@
     "disclaimerBody": "DropASize gives general wellness information, not medical advice. Talk to your GP before big changes to your diet or exercise, especially if you are pregnant, have a medical condition or take medication.",
     "version": "Version",
     "signOut": "Sign Out",
-    "signOutConfirm": "Sign out of DropASize?"
+    "signOutConfirm": "Sign out of DropASize?",
+    "settings": "Settings",
+    "deleteTitle": "Delete Account",
+    "deleteBody": "This permanently deletes your account and all your data: food logs, check-ins, habits, photos and coach chats. This can't be undone.",
+    "deleteSubscription": "If you subscribe to Premium, cancel it in Settings › Apple ID › Subscriptions. Deleting your account doesn't cancel it.",
+    "deleteConfirm": "Delete",
+    "deleteFailed": "Couldn't delete your account. Check your connection and try again.",
+    "deleteFooter": "Deletes your account and data on all your devices, including the Android app.",
+    "deleting": "Deleting…"
   }
 }

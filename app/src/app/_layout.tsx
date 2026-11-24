@@ -6,9 +6,11 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { setUpNotifications } from '@/lib/reminders';
 import { Actions, Button, EmptyState, useColors } from '@/ui';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+setUpNotifications();
 
 export default function Root() {
   return (

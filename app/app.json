@@ -10,8 +10,12 @@
     "ios": {
       "bundleIdentifier": "com.zoistek.dropasize",
       "supportsTablet": false,
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.com.zoistek.dropasize"]
       }
     },
     "android": {
@@ -22,7 +26,9 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "allowBackup": false
+      "allowBackup": false,
+      "permissions": ["android.permission.POST_NOTIFICATIONS", "android.permission.RECORD_AUDIO", "android.permission.CAMERA"],
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "plugins": [
       "expo-router",
@@ -53,11 +59,24 @@
         "expo-image-picker",
         {
           "photosPermission": "DropASize uses the photos you choose to estimate the calories in a meal or to save your progress photos.",
-          "cameraPermission": "DropASize uses the camera to photograph a meal for a calorie estimate or to take your progress photos.",
-          "microphonePermission": false
+          "cameraPermission": "DropASize uses the camera to photograph a meal for a calorie estimate or to take your progress photos."
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "DropASize reads your steps, weight and workouts to show your progress and keep your plan accurate. Your health data is never used for advertising or shared.",
+          "NSHealthUpdateUsageDescription": "DropASize saves the weight you enter in a check-in to Apple Health.",
+          "background": false
+        }
+      ],
+      "expo-apple-authentication",
+      [
+        "expo-notifications",
+        { "color": "#3A7D00" }
+      ],
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true

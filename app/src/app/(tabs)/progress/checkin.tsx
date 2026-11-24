@@ -1,5 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { latestWeightKg, saveWeightKg } from '@/lib/health';
+import { loadPrefs } from '@/lib/prefs';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/lib/auth';
 import { markActive } from '@/lib/foodLog';
@@ -35,7 +37,18 @@ export default function CheckInScreen() {
   }));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [health, setHealth] = useState(false);
   const set = (p: Partial<CheckInForm>) => (setErr(null), setF((x) => ({ ...x, ...p })));
+
+  // With Apple Health on: a new check-in starts from the latest weight in Health, and the saved weight goes back to it.
+  useEffect(() => {
+    loadPrefs().then(async (p) => {
+      setHealth(p.health);
+      if (!p.health || orig) return;
+      const kg = await latestWeightKg().catch(() => null);
+      if (kg) setF((x) => (x.weight ? x : { ...x, weight: String(kg) }));
+    });
+  }, [orig]);
 
   async function write(change: (cur: CheckIn[] | null) => CheckIn[]) {
     setBusy(true);
@@ -53,6 +66,7 @@ export default function CheckInScreen() {
   function save() {
     const kg = num(f.weight);
     if (checkWeight(kg)) return (haptic.error(), setErr(t('errors.weight')));
+    if (health && (!orig || orig.weight !== kg)) saveWeightKg(kg).catch(() => {});
     if (orig) return write((cur) => replaceEntry(cur, orig, editCheckIn(orig, f, kg)));
     const ci = newCheckIn(f, kg);
     write((cur) => [...(Array.isArray(cur) ? cur : []), ci]).then(() => markActive(uid, localDay()).catch(() => {}));
