@@ -6,7 +6,7 @@ export const PRIVACY_URL = 'https://zoistek.com/dropasize-privacy/';
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 // The AI server function. Switch to 'ai-feature-next' to test the new server build before it replaces ai-feature-test.
-export const AI_FUNCTION = 'ai-feature-test';
+export const AI_FUNCTION = 'ai-feature-next';
 
 // RevenueCat public iOS SDK key (safe to ship). Empty until the Apple account and App Store product exist;
 // while empty, purchases are unavailable and the paywall can never open.
