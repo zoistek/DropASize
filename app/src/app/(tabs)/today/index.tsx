@@ -9,6 +9,7 @@ import { streak } from '@/lib/tracking';
 import { localDay } from '@/lib/units';
 import { updateKey } from '@/lib/userData';
 import { useKey } from '@/lib/useKey';
+import { usePending } from '@/lib/usePending';
 import { updateWidget } from '@/lib/widget';
 import { Actions, Button, ErrorText, Row, Screen, Section, Txt } from '@/ui';
 import { space } from '@/ui/theme';
@@ -29,6 +30,7 @@ export default function Today() {
   const log = useKey<FoodItem[]>(foodLogKey(day));
   const active = useKey<Record<string, boolean>>('active-days');
   const [move, setMove] = useState<{ steps: number; count: number; minutes: number } | null>(null);
+  const unsent = usePending();
 
   // Apple Health (if switched on): today's steps and workouts. Steps are shared with Android through
   // steps-log, keeping the higher number so neither phone's count is lost.
@@ -61,6 +63,11 @@ export default function Today() {
       <Txt color="secondary" style={{ marginHorizontal: space.xl }}>
         {profile.data?.name ? t('today.hello', { name: profile.data.name, date }) : date}
       </Txt>
+      {unsent ? (
+        <Txt variant="footnote" color="secondary" accessibilityLiveRegion="polite" style={{ marginHorizontal: space.xl, marginTop: space.xs }}>
+          {t('today.unsent', { count: unsent })}
+        </Txt>
+      ) : null}
       {target.failed ? (
         <>
           <ErrorText>{t('errors.network')}</ErrorText>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, TextInput, View } from 'react-native';
 import { askAI } from '@/lib/ai';
+import { track } from '@/lib/analytics';
 import { usePaywallEnabled } from '@/lib/appConfig';
 import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/capabilities';
@@ -30,6 +31,7 @@ export default function AddFood() {
   const [items, setItems] = useState<FoodItem[] | null>(null);
   const [picked, setPicked] = useState<boolean[]>([]);
   const [left, setLeft] = useState<number | null>(null);
+  const [source, setSource] = useState<'text' | 'photo' | 'voice'>('text');
 
   async function run(content: Parameters<typeof askAI>[0][0]['content']) {
     setErr(null);
@@ -53,6 +55,7 @@ export default function AddFood() {
   const estimate = () => {
     const food = text.trim().slice(0, 500);
     if (!food) return setErr({ text: t('food.typeFirst'), upgrade: false });
+    if (source === 'photo') setSource('text');
     run(textPrompt(placeOf(locale.data?.country), food));
   };
 
@@ -61,6 +64,7 @@ export default function AddFood() {
     try {
       const b64 = await pickFoodPhoto(source);
       if (!b64) return;
+      setSource('photo');
       run([
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
         { type: 'text', text: PHOTO_PROMPT },
@@ -75,6 +79,7 @@ export default function AddFood() {
     setBusy('voice');
     try {
       setText(await listenOnce());
+      setSource('voice');
     } catch (e) {
       setErr({ text: t((e as Error).message === 'not-allowed' ? 'food.micDenied' : 'food.noSpeech'), upgrade: false });
     } finally {
@@ -89,6 +94,7 @@ export default function AddFood() {
     try {
       await addItems(uid, day, chosen);
       haptic.success();
+      track('food_logged', { method: source });
       router.back();
     } catch {
       haptic.error();
@@ -162,7 +168,7 @@ export default function AddFood() {
       <Section footer={left != null ? t('ai.left', { count: left }) : t('food.typeHint')}>
         <TextInput
           value={text}
-          onChangeText={setText}
+          onChangeText={(v) => (setText(v), setSource('text'))}
           placeholder={t('food.placeholder')}
           placeholderTextColor={c.tertiary}
           accessibilityLabel={t('food.whatAte')}

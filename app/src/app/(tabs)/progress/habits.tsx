@@ -2,10 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, View } from 'react-native';
+import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { HABITS, habitDays, HabitDay, HabitHistory, WATER_GOAL } from '@/lib/tracking';
 import { localDay, niceDate } from '@/lib/units';
-import { getKey, updateKey } from '@/lib/userData';
+import { Op, save } from '@/lib/outbox';
+import { getKey } from '@/lib/userData';
 import { Actions, Button, ErrorText, haptic, Row, Screen, Section, Txt, useColors } from '@/ui';
 import { confirm, sheet } from '@/ui/extra';
 import { space } from '@/ui/theme';
@@ -29,17 +31,21 @@ export default function Habits() {
   }, [uid]);
   useFocusEffect(load);
 
-  const write = (change: (cur: HabitHistory) => HabitHistory) =>
-    updateKey<HabitHistory>(uid, 'habits-history', (cur) => change(cur && typeof cur === 'object' ? cur : {})).then(
-      (v) => setHist(v),
+  // Through the offline queue; each change is applied to the latest data, so Android edits to other days survive.
+  const write = (o: Op) =>
+    save<HabitHistory>(uid, o).then(
+      ({ value }) => {
+        setHist(value && typeof value === 'object' ? value : {});
+        if (o.op === 'deleteField') track('habit_deleted');
+        if (o.op === 'set') track('habits_cleared');
+      },
       () => (haptic.error(), Alert.alert(t('errors.saveFailedShort'))),
     );
 
-  // Optimistic, then saved with compare-and-swap (merges with Android edits to other days).
   const setToday = (patch: HabitDay) => {
     haptic.tap();
-    setHist((h) => ({ ...(h ?? {}), [today]: { ...(h?.[today] ?? {}), ...patch } }));
-    write((cur) => ({ ...cur, [today]: { ...(cur[today] ?? {}), ...patch } }));
+    setHist((h) => ({ ...(h ?? {}), [today]: { ...(h?.[today] ?? {}), ...patch } })); // optimistic
+    write({ key: 'habits-history', op: 'mergeField', field: today, patch: patch as Record<string, unknown> });
   };
 
   const day = hist?.[today] ?? {};
@@ -47,7 +53,7 @@ export default function Habits() {
   const rows = habitDays(hist ?? null);
 
   const del = (d: string) =>
-    sheet(niceDate(d, d, i18n.language), [{ label: t('food.delete'), destructive: true, onPress: () => write((cur) => { const n = { ...cur }; delete n[d]; return n; }) }], t('common.cancel'));
+    sheet(niceDate(d, d, i18n.language), [{ label: t('food.delete'), destructive: true, onPress: () => write({ key: 'habits-history', op: 'deleteField', field: d }) }], t('common.cancel'));
 
   const stepBtn = (label: string, a11y: string, onPress: () => void, disabled: boolean) => (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y} hitSlop={8}
@@ -95,13 +101,14 @@ export default function Habits() {
               t('track.glasses', { n: Number(v.water) || 0, goal: WATER_GOAL }),
               ...HABITS.filter((h) => v[h]).map((h) => t(`habit.${h}Short`)),
             ].join(' · ')}
+            hint={t('a11y.deleteHint')}
             onPress={() => del(d)}
           />
         ))}
       </Section>
       {rows.length ? (
         <Actions>
-          <Button kind="plain" title={t('track.clearAll')} onPress={() => confirm(t('track.clearHabits'), t('track.clearAll'), t('common.cancel'), () => write(() => ({})))} />
+          <Button kind="plain" title={t('track.clearAll')} onPress={() => confirm(t('track.clearHabits'), t('track.clearAll'), t('common.cancel'), () => write({ key: 'habits-history', op: 'set', value: {} }))} />
         </Actions>
       ) : null}
     </Screen>

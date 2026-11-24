@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { track } from '@/lib/analytics';
 import { authErrorKey } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { checkEmail, checkPassword } from '@/lib/validate';
@@ -21,7 +22,7 @@ export default function SignIn() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: em, password });
     setBusy(false);
-    if (!error) return haptic.success(); // the root layout moves on once the session exists
+    if (!error) return (haptic.success(), track('sign_in_completed', { method: 'email' })); // the root layout moves on once the session exists
     haptic.error();
     if (error.code === 'email_not_confirmed') {
       // Same as Android: confirm the email with a code before the first login.

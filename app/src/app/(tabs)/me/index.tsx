@@ -4,15 +4,14 @@ import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
-import { deleteAccount } from '@/lib/account';
+import { deleteAccount, signOutHere, unsentChanges } from '@/lib/account';
+import { setAnalytics, track } from '@/lib/analytics';
 import { usePaywallEnabled } from '@/lib/appConfig';
 import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/capabilities';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { connectHealth, healthAvailable } from '@/lib/health';
 import { loadPrefs, Prefs, savePrefs } from '@/lib/prefs';
-import { cancelAllReminders } from '@/lib/reminders';
-import { supabase } from '@/lib/supabase';
 import { useKey } from '@/lib/useKey';
 import { haptic, Row, Screen, Section, SwitchRow } from '@/ui';
 
@@ -25,11 +24,13 @@ export default function Me() {
   const [deleting, setDeleting] = useState(false);
   useFocusEffect(useCallback(() => void loadPrefs().then(setPrefs), []));
 
-  const signOut = () =>
-    Alert.alert(t('me.signOutConfirm'), undefined, [
+  const signOut = async () => {
+    const unsent = session ? await unsentChanges(session.user.id) : 0;
+    Alert.alert(t('me.signOutConfirm'), unsent ? t('me.unsent', { count: unsent }) : undefined, [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('me.signOut'), style: 'destructive', onPress: () => void cancelAllReminders().finally(() => supabase.auth.signOut()) },
+      { text: t('me.signOut'), style: 'destructive', onPress: () => void signOutHere() },
     ]);
+  };
 
   async function toggleHealth(on: boolean) {
     if (!prefs) return;
@@ -38,7 +39,15 @@ export default function Me() {
     const next = { ...prefs, health: on };
     setPrefs(next);
     await savePrefs(next);
-    if (on) Alert.alert(t('health.connected'), t('health.connectedBody'));
+    if (on) (track('health_connected'), Alert.alert(t('health.connected'), t('health.connectedBody')));
+  }
+
+  async function toggleAnalytics(on: boolean) {
+    if (!prefs) return;
+    const next = { ...prefs, analytics: on };
+    setPrefs(next);
+    setAnalytics(on);
+    await savePrefs(next);
   }
 
   const confirmDelete = () =>
@@ -50,6 +59,7 @@ export default function Me() {
         onPress: async () => {
           setDeleting(true);
           try {
+            track('account_deleted');
             await deleteAccount();
             haptic.success(); // the root layout returns to the welcome screen
           } catch {
@@ -76,6 +86,11 @@ export default function Me() {
         <Section title={t('me.settings')} footer={healthAvailable() ? t('health.footer') : undefined}>
           {can('push') ? <Row label={t('reminders.title')} chevron onPress={() => router.push('/me/reminders')} /> : null}
           {healthAvailable() && prefs ? <SwitchRow label={t('health.title')} detail={t('health.detail')} value={prefs.health} onChange={toggleHealth} /> : null}
+        </Section>
+      ) : null}
+      {prefs ? (
+        <Section title={t('me.privacyTitle')} footer={t('me.analyticsFooter')}>
+          <SwitchRow label={t('me.analytics')} value={prefs.analytics} onChange={toggleAnalytics} />
         </Section>
       ) : null}
       <Section title={t('me.about')}>

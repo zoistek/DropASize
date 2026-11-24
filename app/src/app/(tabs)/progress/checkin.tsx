@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { latestWeightKg, saveWeightKg } from '@/lib/health';
 import { loadPrefs } from '@/lib/prefs';
 import { useTranslation } from 'react-i18next';
+import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { markActive } from '@/lib/foodLog';
-import { CheckIn, CheckInForm, CI_DEFAULTS, CI_OPTIONS, editCheckIn, newCheckIn, replaceEntry } from '@/lib/tracking';
+import { Op, save } from '@/lib/outbox';
+import { CheckIn, CheckInForm, CI_DEFAULTS, CI_OPTIONS, editCheckIn, newCheckIn } from '@/lib/tracking';
 import { localDay, num } from '@/lib/units';
-import { updateKey } from '@/lib/userData';
 import { checkWeight } from '@/lib/validate';
 import { Actions, Button, Choice, ErrorText, Field, haptic, Screen, Section } from '@/ui';
 import { confirm } from '@/ui/extra';
@@ -50,29 +51,34 @@ export default function CheckInScreen() {
     });
   }, [orig]);
 
-  async function write(change: (cur: CheckIn[] | null) => CheckIn[]) {
+  // Goes through the offline queue: with no signal the check-in is kept and sent later.
+  async function write(o: Op) {
     setBusy(true);
     try {
-      await updateKey<CheckIn[]>(uid, 'checkins', change);
+      await save(uid, o);
       haptic.success();
+      track(o.op === 'append' ? 'checkin_saved' : o.op === 'replace' && o.next === null ? 'checkin_deleted' : 'checkin_edited');
       router.back();
+      return true;
     } catch {
       haptic.error();
       setErr(t('errors.saveFailedShort'));
       setBusy(false);
+      return false;
     }
   }
 
-  function save() {
+  function submit() {
     const kg = num(f.weight);
     if (checkWeight(kg)) return (haptic.error(), setErr(t('errors.weight')));
     if (health && (!orig || orig.weight !== kg)) saveWeightKg(kg).catch(() => {});
-    if (orig) return write((cur) => replaceEntry(cur, orig, editCheckIn(orig, f, kg)));
-    const ci = newCheckIn(f, kg);
-    write((cur) => [...(Array.isArray(cur) ? cur : []), ci]).then(() => markActive(uid, localDay()).catch(() => {}));
+    if (orig) return write({ key: 'checkins', op: 'replace', orig, next: editCheckIn(orig, f, kg) });
+    write({ key: 'checkins', op: 'append', items: [newCheckIn(f, kg)] }).then((ok) => {
+      if (ok) markActive(uid, localDay()).catch(() => {});
+    });
   }
 
-  const del = () => orig && confirm(t('track.deleteCheckin'), t('food.delete'), t('common.cancel'), () => write((cur) => replaceEntry(cur, orig, null)));
+  const del = () => orig && confirm(t('track.deleteCheckin'), t('food.delete'), t('common.cancel'), () => write({ key: 'checkins', op: 'replace', orig, next: null }));
 
   // Stored values stay Android's English strings; labels are translated by position.
   const pick = (k: keyof typeof CI_OPTIONS, title: string) => (
@@ -96,7 +102,7 @@ export default function CheckInScreen() {
       </Section>
       <ErrorText>{err}</ErrorText>
       <Actions>
-        <Button title={t('track.save')} onPress={save} loading={busy} />
+        <Button title={t('track.save')} onPress={submit} loading={busy} />
         {orig ? <Button kind="plain" title={t('track.deleteCheckin')} onPress={del} disabled={busy} /> : null}
       </Actions>
     </Screen>

@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
+import { track } from '@/lib/analytics';
 import { usePaywallEnabled } from '@/lib/appConfig';
 import { useAuth } from '@/lib/auth';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
@@ -23,6 +24,7 @@ export default function Paywall() {
 
   useEffect(() => {
     if (!enabled) return;
+    track('paywall_viewed');
     monthlyOffer(uid).then(setOffer, () => setOffer(null));
   }, [enabled, uid]);
 
@@ -43,8 +45,15 @@ export default function Paywall() {
     try {
       if (kind === 'buy') {
         if (!offer) return;
-        await done(await buy(uid, offer.pkg), false);
-      } else await done(await restore(uid), true);
+        track('purchase_started');
+        const ok = await buy(uid, offer.pkg);
+        if (ok) track('purchase_completed');
+        await done(ok, false);
+      } else {
+        const ok = await restore(uid);
+        if (ok) track('purchase_restored');
+        await done(ok, true);
+      }
     } catch {
       haptic.error();
       setErr(t('paywall.failed'));

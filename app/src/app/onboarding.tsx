@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { PRIVACY_URL } from '@/lib/config';
 import { CONSENTS, Draft, initialDraft, stepError, STEPS, toMetric } from '@/lib/onboarding';
@@ -102,6 +103,7 @@ export default function Onboarding() {
         });
       }
       haptic.success();
+      track('onboarding_completed');
       markProfileDone();
     } catch {
       haptic.error();

@@ -2,6 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Platform, View } from 'react-native';
+import { track } from '@/lib/analytics';
 import { loadPrefs, Prefs, Reminder, savePrefs } from '@/lib/prefs';
 import { applyReminders, askPermission } from '@/lib/reminders';
 import { Row, Screen, Section, SwitchRow, Txt, useColors } from '@/ui';
@@ -28,6 +29,7 @@ export default function Reminders() {
     const next: Prefs = { ...prefs, reminders: { ...prefs.reminders, [kind]: { ...prefs.reminders[kind], ...patch } } };
     setPrefs(next);
     await savePrefs(next);
+    if (patch.on !== undefined) track('reminder_toggled', { type: kind, on: patch.on });
     await applyReminders(next, t).catch(() => Alert.alert(t('errors.generic')));
   }
 

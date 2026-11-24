@@ -78,6 +78,7 @@ export function Row({
   destructive,
   checked,
   chevron,
+  hint,
 }: {
   label: string;
   value?: string;
@@ -86,6 +87,7 @@ export function Row({
   destructive?: boolean;
   checked?: boolean;
   chevron?: boolean;
+  hint?: string; // VoiceOver: what a double-tap does, when it isn't obvious (e.g. "Shows delete options")
 }) {
   const c = useColors();
   const body = (
@@ -111,7 +113,8 @@ export function Row({
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel={[label, detail].filter(Boolean).join(', ')}
+      accessibilityLabel={[label, value, detail].filter(Boolean).join(', ')}
+      accessibilityHint={hint}
       accessibilityState={checked === undefined ? undefined : { selected: checked }}
       style={({ pressed }) => (pressed ? { backgroundColor: c.fill } : undefined)}
     >

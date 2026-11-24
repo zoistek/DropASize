@@ -1,11 +1,11 @@
-import { router, Stack, useFocusEffect } from 'expo-router';
+﻿import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { CheckIn } from '@/lib/tracking';
 import { niceDate } from '@/lib/units';
-import { updateKey } from '@/lib/userData';
+import { save } from '@/lib/outbox';
 import { useKey } from '@/lib/useKey';
 import { Actions, Button, EmptyState, haptic, Row, Screen, Section, Txt, useColors } from '@/ui';
 import { confirm } from '@/ui/extra';
@@ -20,7 +20,7 @@ export default function CheckIns() {
 
   const clearAll = () =>
     confirm(t('track.clearCheckins'), t('track.clearAll'), t('common.cancel'), () =>
-      updateKey<CheckIn[]>(uid, 'checkins', () => []).then(
+      save(uid, { key: 'checkins', op: 'set', value: [] }).then(
         () => (haptic.success(), list.reload()),
         () => Alert.alert(t('errors.saveFailedShort')),
       ),

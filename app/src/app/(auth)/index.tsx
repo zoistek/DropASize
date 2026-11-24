@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { track } from '@/lib/analytics';
 import { authErrorKey } from '@/lib/auth';
 import { can } from '@/lib/capabilities';
 import { PRIVACY_URL } from '@/lib/config';
@@ -22,8 +23,9 @@ export default function Welcome() {
   async function social(kind: 'apple' | 'google') {
     setErr(null);
     setBusy(kind);
+    track('sign_in_started', { method: kind });
     try {
-      if (await (kind === 'apple' ? signInWithApple() : signInWithGoogle())) haptic.success();
+      if (await (kind === 'apple' ? signInWithApple() : signInWithGoogle())) (haptic.success(), track('sign_in_completed', { method: kind }));
     } catch (e) {
       haptic.error();
       setErr(t(authErrorKey(e)));

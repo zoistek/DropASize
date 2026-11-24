@@ -1,5 +1,7 @@
 import type { AuthError, Session } from '@supabase/supabase-js';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { flush } from './outbox';
 import { supabase } from './supabase';
 import { hasKey } from './userData';
 
@@ -42,6 +44,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       live = false;
     };
   }, [uid, check]);
+
+  // Send any changes saved while offline: at sign-in/launch and whenever the app comes back to the foreground.
+  useEffect(() => {
+    if (!uid) return;
+    void flush(uid);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && void flush(uid));
+    return () => sub.remove();
+  }, [uid]);
 
   const recheckProfile = useCallback(() => setCheck((n) => n + 1), []);
   const markProfileDone = useCallback(() => setHasProfile(true), []);

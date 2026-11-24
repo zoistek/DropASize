@@ -3,12 +3,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Platform, Pressable, View } from 'react-native';
+import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
 import { markActive } from '@/lib/foodLog';
 import { pickProgressPhoto } from '@/lib/photo';
-import { addPhotoSet, BodyPart, BODY_PARTS, CheckIn, currentWeight, measureCheck, PhotoSet, photoDate, Pose, POSES } from '@/lib/tracking';
+import { save } from '@/lib/outbox';
+import { BodyPart, BODY_PARTS, CheckIn, currentWeight, measureCheck, PhotoSet, photoDate, Pose, POSES } from '@/lib/tracking';
 import { localDay, niceDate } from '@/lib/units';
-import { getKey, updateKey } from '@/lib/userData';
+import { getKey } from '@/lib/userData';
 import { Actions, Button, ErrorText, Field, haptic, Row, Screen, Section, Txt, useColors } from '@/ui';
 import { Segmented, sheet } from '@/ui/extra';
 import { radius, space } from '@/ui/theme';
@@ -56,7 +58,7 @@ export default function NewPhotoSet() {
     setUnit(u);
   }
 
-  async function save() {
+  async function submit() {
     const d = photoDate(date, today);
     if ('error' in d) return setErr(t(d.error.key));
     const mc = measureCheck(m, unit);
@@ -66,9 +68,11 @@ export default function NewPhotoSet() {
     try {
       const [checkins, profile] = await Promise.all([getKey<CheckIn[]>(uid, 'checkins'), getKey<{ weight?: string }>(uid, 'profile')]);
       const set: PhotoSet = { id: Date.now(), date: d.date, poses, m: mc.cm, weight: currentWeight(checkins, profile?.weight) };
-      await updateKey<PhotoSet[]>(uid, 'progress-photos', (cur) => addPhotoSet(cur, set));
+      await save(uid, { key: 'progress-photos', op: 'addPhotoSet', set });
       markActive(uid, today).catch(() => {});
       haptic.success();
+      if (Object.keys(poses).length) track('photo_added');
+      if (Object.keys(mc.cm).length) track('measurement_saved', { unit });
       router.back();
     } catch {
       haptic.error();
@@ -106,7 +110,7 @@ export default function NewPhotoSet() {
       </Section>
       <ErrorText>{err}</ErrorText>
       <Actions>
-        <Button title={t('track.save')} onPress={save} loading={busy} />
+        <Button title={t('track.save')} onPress={submit} loading={busy} />
       </Actions>
     </Screen>
   );

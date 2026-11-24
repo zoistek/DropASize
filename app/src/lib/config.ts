@@ -11,3 +11,7 @@ export const AI_FUNCTION = 'ai-feature-test';
 // RevenueCat public iOS SDK key (safe to ship). Empty until the Apple account and App Store product exist;
 // while empty, purchases are unavailable and the paywall can never open.
 export const REVENUECAT_IOS_KEY = '';
+
+// Crash reporting and analytics. Empty = switched off. Both are public client keys (safe to ship).
+export const SENTRY_DSN = '';
+export const POSTHOG_KEY = '';

@@ -15,7 +15,9 @@
         "usesNonExemptEncryption": false
       },
       "entitlements": {
-        "com.apple.security.application-groups": ["group.com.zoistek.dropasize"]
+        "com.apple.security.application-groups": [
+          "group.com.zoistek.dropasize"
+        ]
       }
     },
     "android": {
@@ -27,8 +29,14 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "allowBackup": false,
-      "permissions": ["android.permission.POST_NOTIFICATIONS", "android.permission.RECORD_AUDIO", "android.permission.CAMERA"],
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -74,9 +82,12 @@
       "expo-apple-authentication",
       [
         "expo-notifications",
-        { "color": "#3A7D00" }
+        {
+          "color": "#3A7D00"
+        }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true

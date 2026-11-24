@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { askAI } from '@/lib/ai';
+import { track } from '@/lib/analytics';
 import { usePaywallEnabled } from '@/lib/appConfig';
 import { useAuth } from '@/lib/auth';
 import { appendChat, ChatMsg, chatRequest, coachContext, SUGGESTIONS } from '@/lib/coach';
@@ -76,6 +77,7 @@ export default function Coach() {
       setLeft(r.remaining);
       setMsgs([...history, reply]);
       haptic.success();
+      track('coach_message_sent');
       await updateKey<ChatMsg[]>(uid, 'coach-chat', (cur) => appendChat(cur, [mine, reply])).catch(() => {});
     } catch (e) {
       haptic.error();

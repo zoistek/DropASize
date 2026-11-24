@@ -1,4 +1,7 @@
 {
+  "a11y": {
+    "deleteHint": "Shows the option to delete."
+  },
   "common": {
     "continue": "Continue",
     "back": "Back",
@@ -59,7 +62,9 @@
     "generic": "Something went wrong. Please try again.",
     "offlineTitle": "You're Offline",
     "saveFailed": "Couldn't save your plan. Check your connection and try again.",
-    "saveFailedShort": "Couldn't save. Check your connection and try again."
+    "saveFailedShort": "Couldn't save. Check your connection and try again.",
+    "crashTitle": "Something Went Wrong",
+    "crashBody": "Sorry, this screen hit a problem. Your data is safe."
   },
   "ai": {
     "dailyLimit": "You've used today's AI allowance for this. It resets at midnight (UK time).",
@@ -319,6 +324,8 @@
     "calories": "Calories",
     "macros": "Macros",
     "ofGoal": "{{a}} / {{b}} {{unit}}",
+    "unsent_one": "Offline: {{count}} change will sync when you're back online.",
+    "unsent_other": "Offline: {{count}} changes will sync when you're back online.",
     "move": "Movement",
     "steps": "Steps",
     "workouts": "Workouts",
@@ -364,7 +371,12 @@
     "version": "Version",
     "signOut": "Sign Out",
     "signOutConfirm": "Sign out of DropASize?",
+    "unsent_one": "{{count}} change made offline hasn't synced yet and will be lost.",
+    "unsent_other": "{{count}} changes made offline haven't synced yet and will be lost.",
     "settings": "Settings",
+    "privacyTitle": "Privacy",
+    "analytics": "Share Anonymous Usage Data",
+    "analyticsFooter": "Helps us improve the app. Never includes your name, email, food, weight or messages.",
     "deleteTitle": "Delete Account",
     "deleteBody": "This permanently deletes your account and all your data: food logs, check-ins, habits, photos and coach chats. This can't be undone.",
     "deleteSubscription": "If you subscribe to Premium, cancel it in Settings › Apple ID › Subscriptions. Deleting your account doesn't cancel it.",

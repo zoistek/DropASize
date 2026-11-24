@@ -5,7 +5,7 @@ import { Alert, Image, Pressable, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { BODY_PARTS, PhotoSet, Pose, POSES } from '@/lib/tracking';
 import { niceDate } from '@/lib/units';
-import { updateKey } from '@/lib/userData';
+import { save } from '@/lib/outbox';
 import { useKey } from '@/lib/useKey';
 import { Actions, Button, EmptyState, haptic, Row, Screen, Section, Txt, useColors } from '@/ui';
 import { Segmented, sheet } from '@/ui/extra';
@@ -29,7 +29,7 @@ export default function Photos() {
         label: t('food.delete'),
         destructive: true,
         onPress: () =>
-          updateKey<PhotoSet[]>(uid, 'progress-photos', (cur) => (Array.isArray(cur) ? cur.filter((x) => x.id !== s.id) : [])).then(
+          save(uid, { key: 'progress-photos', op: 'removeId', id: s.id }).then(
             () => (haptic.success(), sets.reload()),
             () => Alert.alert(t('errors.saveFailedShort')),
           ),
@@ -96,6 +96,7 @@ export default function Photos() {
                     t('track.photoCount', { count: POSES.filter((p) => s.poses[p]).length }),
                     ...BODY_PARTS.filter((b) => s.m[b]).map((b) => `${t(`body.${b}`)} ${s.m[b]} cm`),
                   ].filter(Boolean).join(' · ')}
+                  hint={t('a11y.deleteHint')}
                   onPress={() => del(s)}
                 />
               ))}

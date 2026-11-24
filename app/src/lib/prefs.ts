@@ -9,11 +9,14 @@ export interface Reminder {
 }
 export interface Prefs {
   health: boolean;
+  analytics: boolean; // anonymous usage stats; on by default, can be switched off in Me
+
   reminders: { food: Reminder; checkin: Reminder; habits: Reminder };
 }
 
 export const DEFAULT_PREFS: Prefs = {
   health: false,
+  analytics: true,
   reminders: {
     food: { on: false, hour: 12, minute: 30 },
     checkin: { on: false, hour: 9, minute: 0, weekday: 1 },
@@ -28,6 +31,7 @@ export function mergePrefs(raw: unknown): Prefs {
   const r = (p.reminders ?? {}) as Partial<Prefs['reminders']>;
   return {
     health: p.health === true,
+    analytics: p.analytics !== false,
     reminders: {
       food: { ...DEFAULT_PREFS.reminders.food, ...r.food },
       checkin: { ...DEFAULT_PREFS.reminders.checkin, ...r.checkin },

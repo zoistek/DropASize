@@ -114,7 +114,7 @@ export default function Food() {
               return (
                 <Section key={slot} title={`${t(`slot.${slot}`)} · ${t('units.kcal', { n: totals(items).kcal })}`}>
                   {items.map((it, i) => (
-                    <Row key={`${it.name}-${i}`} label={it.name} value={t('units.kcal', { n: it.kcal })} detail={t('food.macroLine', { p: it.p, c: it.c, f: it.f })} onPress={() => del(it)} />
+                    <Row key={`${it.name}-${i}`} label={it.name} value={t('units.kcal', { n: it.kcal })} detail={t('food.macroLine', { p: it.p, c: it.c, f: it.f })} hint={t('a11y.deleteHint')} onPress={() => del(it)} />
                   ))}
                 </Section>
               );

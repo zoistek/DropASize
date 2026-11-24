@@ -1,4 +1,17 @@
+import { clearCache } from './cache';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { flush } from './outbox';
+
+// Signing out: try to send offline changes first; returns how many would be lost if we go ahead now.
+export async function unsentChanges(uid: string): Promise<number> {
+  return Math.max(0, await flush(uid));
+}
+
+export async function signOutHere(): Promise<void> {
+  await cancelAllReminders().catch(() => {});
+  clearCache();
+  await supabase.auth.signOut();
+}
 import { clearPrefs } from './prefs';
 import { cancelAllReminders } from './reminders';
 import { supabase } from './supabase';
@@ -17,5 +30,6 @@ export async function deleteAccount(fetchImpl: typeof fetch = fetch): Promise<vo
   if (!res.ok) throw new Error(`delete_failed_${res.status}`);
   // The account no longer exists on the server: clear this phone only.
   await Promise.allSettled([cancelAllReminders(), clearPrefs()]);
+  clearCache();
   await supabase.auth.signOut({ scope: 'local' });
 }
