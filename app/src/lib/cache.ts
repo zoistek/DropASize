@@ -24,6 +24,12 @@ export async function writeCache(uid: string, name: string, value: unknown): Pro
   }
 }
 
+// For the offline queue: "no file" means empty, but a file that can't be read must never be treated as empty.
+export async function readCacheStrict<T>(uid: string, name: string): Promise<T | null> {
+  const f = fileFor(uid, name);
+  return f.exists ? (JSON.parse(await f.text()) as T) : null;
+}
+
 // For the offline queue: a failure here must be reported, or a "saved" change could silently vanish.
 export async function writeCacheStrict(uid: string, name: string, value: unknown): Promise<void> {
   dir(uid).create({ intermediates: true, idempotent: true });

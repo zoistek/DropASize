@@ -28,8 +28,9 @@ export default function SignIn() {
     haptic.error();
     if (error.code === 'email_not_confirmed') {
       // Same as Android: confirm the email with a code before the first login.
-      await supabase.auth.resend({ type: 'signup', email: em });
-      return router.push({ pathname: '/verify', params: { email: em, mode: 'signup' } });
+      const r = await supabase.auth.resend({ type: 'signup', email: em }).catch((e: unknown) => ({ error: e }));
+      // Still open the code screen (a code sent earlier works too), but say why no new one may arrive.
+      return router.push({ pathname: '/verify', params: { email: em, mode: 'signup', resend: r.error ? 'failed' : '' } });
     }
     setErr(t(authErrorKey(error)));
   }

@@ -1,4 +1,5 @@
 import { readCache, writeCache } from './cache';
+import { withPending } from './outbox';
 import { supabase } from './supabase';
 
 // Member data lives in public.user_data(user_id, key, value). The Android app stores every value as a
@@ -23,7 +24,7 @@ export async function getKey<T>(userId: string, key: string): Promise<T | null> 
   try {
     const { data, error } = await supabase.from('user_data').select('value').eq('user_id', userId).eq('key', key).maybeSingle();
     if (error) throw error;
-    const value = decode<T>(data?.value);
+    const value = await withPending(userId, key, decode<T>(data?.value)); // include changes not sent yet
     void writeCache(userId, key, value);
     return value;
   } catch (e) {

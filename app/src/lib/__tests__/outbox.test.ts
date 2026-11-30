@@ -3,8 +3,13 @@ const mockServer = new Map<string, unknown>();
 let mockOnline = true;
 let mockDiskFull = false;
 let mockConflict = false;
+let mockUnreadable = false;
 jest.mock('../cache', () => ({
   readCache: async (uid: string, k: string) => (mockFiles.has(`${uid}/${k}`) ? mockFiles.get(`${uid}/${k}`) : null),
+  readCacheStrict: async (uid: string, k: string) => {
+    if (mockUnreadable) throw new Error('read failed');
+    return mockFiles.has(`${uid}/${k}`) ? mockFiles.get(`${uid}/${k}`) : null;
+  },
   writeCache: async (uid: string, k: string, v: unknown) => void mockFiles.set(`${uid}/${k}`, v),
   writeCacheStrict: async (uid: string, k: string, v: unknown) => {
     if (mockDiskFull) throw new Error('disk full');
@@ -24,7 +29,7 @@ jest.mock('../userData', () => ({
   },
 }));
 
-import { applyOp, flush, pending, save, setActiveUser } from '../outbox';
+import { applyOp, flush, pending, save, setActiveUser, withPending } from '../outbox';
 
 beforeEach(() => {
   mockFiles.clear();
@@ -32,6 +37,7 @@ beforeEach(() => {
   mockOnline = true;
   mockDiskFull = false;
   mockConflict = false;
+  mockUnreadable = false;
   setActiveUser('u');
 });
 
@@ -143,5 +149,41 @@ describe('queue safety (review fixes)', () => {
     expect(mockServer.get('u/a')).toBe(1);
     expect(mockServer.get('u/b')).toBe(2);
     expect(await pending('u')).toEqual([]);
+  });
+});
+
+describe('queue safety (round 2)', () => {
+  it('an unreadable queue is never replaced by a new one', async () => {
+    mockOnline = false;
+    await save('u', { key: 'k', op: 'set', value: 1 });
+    mockUnreadable = true;
+    await expect(save('u', { key: 'k2', op: 'set', value: 2 })).rejects.toThrow();
+    mockUnreadable = false;
+    expect(await pending('u')).toHaveLength(1);
+  });
+
+  it('screens see changes that are still waiting to be sent', async () => {
+    mockOnline = false;
+    await save('u', { key: 'log', op: 'append', items: ['b'] });
+    expect(await withPending('u', 'log', ['a'])).toEqual(['a', 'b']);
+    expect(await withPending('u', 'other', ['x'])).toEqual(['x']);
+  });
+
+  it('after a partial replay the phone copy still includes what is left', async () => {
+    mockOnline = false;
+    await save('u', { key: 'log', op: 'append', items: ['A'] });
+    await save('u', { key: 'stop', op: 'set', value: 1 });
+    await save('u', { key: 'log', op: 'append', items: ['B'] });
+    mockOnline = true;
+    let calls = 0;
+    const real = jest.requireMock('../userData').updateKey;
+    jest.requireMock('../userData').updateKey = async (...a: Parameters<typeof real>) => {
+      if (++calls > 1) throw new TypeError('Network request failed');
+      return real(...a);
+    };
+    await flush('u');
+    jest.requireMock('../userData').updateKey = real;
+    expect(mockServer.get('u/log')).toEqual(['A']);
+    expect(mockFiles.get('u/log')).toEqual(['A', 'B']);
   });
 });

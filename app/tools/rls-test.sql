@@ -8,6 +8,7 @@
 do $$
 declare me uuid := (select id from public.profiles where role is distinct from 'coach' order by created_at limit 1); r text := ''; n bigint;
 begin
+  if me is null then raise exception 'INCONCLUSIVE: no member profile to test with'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', me::text, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   select count(*) into n from public.user_data where user_id <> me; r := r || 'others_user_data=' || n || '; ';
@@ -28,6 +29,8 @@ declare
   other uuid := (select id from public.profiles where role is distinct from 'coach' order by created_at offset 1 limit 1);
   r text := ''; n int;
 begin
+  -- Needs two different members, or the "0 rows" results would prove nothing.
+  if me is null or other is null or me = other then raise exception 'INCONCLUSIVE: need two member profiles to test with'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', me::text, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   begin insert into public.user_data(user_id, key, value) values (other, 'rls-test', '"x"'); r := r || 'insert_other_user_data=ALLOWED; '; exception when others then r := r || 'insert_other_user_data=blocked; '; end;

@@ -39,7 +39,7 @@ export default function AddFood() {
     try {
       const r = await askAI([{ role: 'user', content }]);
       setLeft(r.remaining);
-      const found = itemsFromAnswer(r.text, slot);
+      const found = itemsFromAnswer(r.text, slot, t('food.unnamed'));
       if (!found.length) throw new Error('none');
       setItems(found);
       setPicked(found.map(() => true));

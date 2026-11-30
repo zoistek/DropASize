@@ -88,7 +88,7 @@ export default function Coach() {
     } catch (e) {
       haptic.error();
       setMsgs(msgs); // take the unsent message back out and return it to the box
-      setInput(text);
+      setInput((cur) => cur || text); // unless she has already typed something new
       setErr(aiErrorInfo(t, e));
     } finally {
       sending.current = false;
@@ -103,9 +103,13 @@ export default function Coach() {
       {
         text: t('coach.clear'),
         style: 'destructive',
-        onPress: () =>
-          !sending.current &&
-          save(uid, { key: 'coach-chat', op: 'set', value: [] }).then(() => setMsgs([]), () => Alert.alert(t('errors.saveFailedShort'))),
+        onPress: () => {
+          if (sending.current) return;
+          sending.current = true; // no sends or reloads until the clear is saved
+          save(uid, { key: 'coach-chat', op: 'set', value: [] })
+            .then(() => setMsgs([]), () => Alert.alert(t('errors.saveFailedShort')))
+            .finally(() => (sending.current = false));
+        },
       },
     ]);
 

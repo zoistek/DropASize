@@ -1,4 +1,4 @@
-import { readCache, writeCache, writeCacheStrict } from './cache';
+import { readCache, readCacheStrict, writeCache, writeCacheStrict } from './cache';
 import { addPhotoSet, PhotoSet, replaceEntry } from './tracking';
 import { decode, isOffline, updateKey } from './userData';
 
@@ -35,8 +35,6 @@ export function applyOp(cur: unknown, o: Op): unknown {
     case 'setField':
       return { ...(cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as Record<string, unknown>) : {}), [o.field]: o.value };
     case 'addPhotoSet':
-      // Already there (a replay after the app closed mid-send): don't add it twice.
-      if (Array.isArray(cur) && cur.some((x) => (x as { id?: unknown })?.id === o.set.id)) return cur;
       return addPhotoSet(Array.isArray(cur) ? (cur as PhotoSet[]) : null, o.set);
     case 'replace':
       return replaceEntry(Array.isArray(cur) ? cur : null, o.orig, o.next);
@@ -67,7 +65,18 @@ const retryable = (e: unknown) =>
   isOffline(e) || /^conflict$|jwt|PGRST301/i.test(String((e as Error)?.message ?? e)) || (e as { code?: string })?.code === 'PGRST301';
 
 export async function pending(uid: string): Promise<Op[]> {
-  return (await readCache<Op[]>(uid, QUEUE)) ?? [];
+  return (await readCacheStrict<Op[]>(uid, QUEUE)) ?? [];
+}
+
+// A server value with this member's not-yet-sent changes for that key applied, so screens never "lose" them.
+export async function withPending<T>(uid: string, key: string, value: T | null): Promise<T | null> {
+  try {
+    let v: unknown = value;
+    for (const o of await pending(uid)) if (o.key === key) v = applyOp(v, o);
+    return v as T | null;
+  } catch {
+    return value;
+  }
 }
 
 // Sends queued changes in order until one can't go yet. A change the server refuses outright is dropped
@@ -76,13 +85,16 @@ async function drain(uid: string): Promise<number> {
   let q = await pending(uid);
   while (q.length && activeUid === uid) {
     const o = q[0]!;
+    let sent: unknown;
     try {
-      await updateKey<unknown>(uid, o.key, (cur) => applyOp(cur, o));
+      sent = await updateKey<unknown>(uid, o.key, (cur) => applyOp(cur, o));
     } catch (e) {
       if (retryable(e)) break;
     }
     q = q.slice(1);
     await writeCacheStrict(uid, QUEUE, q);
+    // The phone copy = what the server now has + the changes still waiting for that key.
+    if (sent !== undefined) await writeCache(uid, o.key, q.reduce<unknown>((v, x) => (x.key === o.key ? applyOp(v, x) : v), sent));
   }
   notify(q.length);
   return q.length;
@@ -100,8 +112,8 @@ export function save<T>(uid: string, o: Op): Promise<{ value: T; queued: boolean
         if (!retryable(e)) throw e;
       }
     }
-    await writeCacheStrict(uid, QUEUE, [...before, o]); // throws if it can't be kept: the caller shows "not saved"
     const local = applyOp(decode(await readCache(uid, o.key)), o) as T;
+    await writeCacheStrict(uid, QUEUE, [...before, o]); // throws if it can't be kept: the caller shows "not saved"
     await writeCache(uid, o.key, local);
     const left = before.length ? await drain(uid).catch(() => -1) : (notify(before.length + 1), before.length + 1);
     return { value: left === 0 ? (((await readCache<T>(uid, o.key)) ?? local) as T) : local, queued: left !== 0 };

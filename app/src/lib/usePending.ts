@@ -10,7 +10,7 @@ export function usePending(): number {
     if (!uid) return;
     let heard = false; // a live count beats the (possibly older) first read
     const off = onPending((c) => ((heard = true), setN(c)));
-    pending(uid).then((q) => !heard && setN(q.length));
+    pending(uid).then((q) => !heard && setN(q.length), () => {});
     return off;
   }, [uid]);
   return n;

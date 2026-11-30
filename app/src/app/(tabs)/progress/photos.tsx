@@ -8,7 +8,7 @@ import { niceDate } from '@/lib/units';
 import { save } from '@/lib/outbox';
 import { useKey } from '@/lib/useKey';
 import { Actions, Button, EmptyState, haptic, Row, Screen, Section, Txt, useColors } from '@/ui';
-import { Segmented, sheet } from '@/ui/extra';
+import { LoadFailed, Segmented, sheet } from '@/ui/extra';
 import { radius, space } from '@/ui/theme';
 
 export default function Photos() {
@@ -54,6 +54,8 @@ export default function Photos() {
 
   const dKg = first?.weight && last?.weight ? Math.round((first.weight - last.weight) * 10) / 10 : 0;
   const dWaist = first?.m.waist && last?.m.waist ? Math.round((first.m.waist - last.m.waist) * 10) / 10 : 0;
+
+  if (sets.failed) return <LoadFailed onRetry={sets.reload} />;
 
   return (
     <>

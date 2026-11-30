@@ -5,6 +5,7 @@ import { ActionSheetIOS, Alert, Platform, Pressable, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { FoodItem, foodLogKey, SLOTS, totals } from '@/lib/food';
 import { removeItem } from '@/lib/foodLog';
+import { onPending } from '@/lib/outbox';
 import { localDay } from '@/lib/units';
 import { getKey } from '@/lib/userData';
 import { useKey } from '@/lib/useKey';
@@ -40,6 +41,7 @@ export default function Food() {
   }, [uid, day]);
   const goTo = (d: string) => (setLog(undefined), setDay(d)); // no old rows to tap while the new day loads
   useFocusEffect(load); // also reloads after the Add sheet closes
+  useEffect(() => onPending(() => load()), [load]); // and when offline changes finish sending
 
   const del = (item: FoodItem) => {
     const go = () =>

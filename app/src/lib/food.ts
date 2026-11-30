@@ -86,10 +86,10 @@ export function parseAiJson<T>(text: string): T {
 
 const n1 = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * 10) / 10 : 0); // also rejects Infinity
 // Android's rvItem(): every number made safe, kcal whole, macros to 1 decimal.
-export function toItem(raw: Record<string, unknown>, slot: Slot): FoodItem {
+export function toItem(raw: Record<string, unknown>, slot: Slot, unnamed = 'Food item'): FoodItem {
   return {
     slot,
-    name: String(raw.name || '').trim().slice(0, 120) || 'Food item',
+    name: String(raw.name || '').trim().slice(0, 120) || unnamed,
     kcal: Math.max(0, Math.round(n1(raw.kcal))),
     p: Math.max(0, n1(raw.p)),
     c: Math.max(0, n1(raw.c)),
@@ -100,10 +100,10 @@ export function toItem(raw: Record<string, unknown>, slot: Slot): FoodItem {
   };
 }
 
-export function itemsFromAnswer(text: string, slot: Slot): FoodItem[] {
+export function itemsFromAnswer(text: string, slot: Slot, unnamed?: string): FoodItem[] {
   const j = parseAiJson<{ found?: boolean; items?: unknown }>(text);
   if (j.found === false || !Array.isArray(j.items)) return [];
-  return j.items.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').slice(0, 20).map((x) => toItem(x, slot));
+  return j.items.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').slice(0, 20).map((x) => toItem(x, slot, unnamed));
 }
 
 export function totals(log: FoodItem[] | null | undefined) {

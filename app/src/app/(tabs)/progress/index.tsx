@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { CheckIn, kgDown, streak, weightSeries } from '@/lib/tracking';
 import { useKey } from '@/lib/useKey';
 import { Row, Screen, Section } from '@/ui';
-import { Sparkline } from '@/ui/extra';
+import { LoadFailed, Sparkline } from '@/ui/extra';
 
 export default function Progress() {
   const { t } = useTranslation();
@@ -22,6 +22,9 @@ export default function Progress() {
   const days = streak(active.data ?? null);
   const kg = (n: number | null) => (n ? t('units.kg', { n }) : '–');
   const values = [...(start ? [start] : []), ...series.map((p) => p.kg)];
+
+  if (profile.failed || checkins.failed || active.failed)
+    return <LoadFailed onRetry={() => (profile.reload(), checkins.reload(), active.reload())} />;
 
   return (
     <Screen>

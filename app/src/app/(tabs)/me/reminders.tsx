@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Platform, View } from 'react-native';
 import { track } from '@/lib/analytics';
-import { loadPrefs, Prefs, Reminder, savePrefs } from '@/lib/prefs';
+import { loadPrefsForEdit, Prefs, Reminder, savePrefs } from '@/lib/prefs';
 import { applyReminders, askPermission } from '@/lib/reminders';
-import { Row, Screen, Section, SwitchRow, Txt, useColors } from '@/ui';
+import { ErrorText, Row, Screen, Section, SwitchRow, Txt, useColors } from '@/ui';
 import { Segmented } from '@/ui/extra';
 import { space } from '@/ui/theme';
 
@@ -16,7 +16,8 @@ export default function Reminders() {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
-  useEffect(() => void loadPrefs().then(setPrefs), []);
+  const [readFailed, setReadFailed] = useState(false);
+  useEffect(() => void loadPrefsForEdit().then(setPrefs, () => setReadFailed(true)), []);
 
   async function update(kind: Kind, patch: Partial<Reminder>) {
     if (!prefs) return;
@@ -33,7 +34,7 @@ export default function Reminders() {
     await applyReminders(next, t).catch(() => Alert.alert(t('errors.generic')));
   }
 
-  if (!prefs) return <Screen>{null}</Screen>;
+  if (!prefs) return <Screen>{readFailed ? <ErrorText>{t('errors.generic')}</ErrorText> : null}</Screen>;
 
   const timeOf = (r: Reminder) => new Date(2000, 0, 1, r.hour, r.minute);
   const label = (r: Reminder) => timeOf(r).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });

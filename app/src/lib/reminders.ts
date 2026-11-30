@@ -26,14 +26,22 @@ export async function askPermission(): Promise<boolean> {
   return (await n.requestPermissionsAsync()).granted;
 }
 
-// Replaces our scheduled reminders with exactly what the settings say.
-export async function applyReminders(prefs: Prefs, t: TFunction): Promise<void> {
+// Replaces our scheduled reminders with exactly what the settings say. Calls run one after another,
+// so quick changes always end with the last saved setting. Failures are reported, not hidden.
+let queue: Promise<unknown> = Promise.resolve();
+export function applyReminders(prefs: Prefs, t: TFunction): Promise<void> {
+  const run = queue.then(() => applyNow(prefs, t), () => applyNow(prefs, t));
+  queue = run.catch(() => {});
+  return run;
+}
+
+async function applyNow(prefs: Prefs, t: TFunction): Promise<void> {
   if (!can('push')) return;
   const n = mod();
   if (Platform.OS === 'android')
     await n.setNotificationChannelAsync('reminders', { name: t('reminders.channel'), importance: n.AndroidImportance.DEFAULT });
   for (const k of KINDS) {
-    await n.cancelScheduledNotificationAsync(id(k)).catch(() => {});
+    await n.cancelScheduledNotificationAsync(id(k)); // resolves when there is nothing to cancel
     const r = prefs.reminders[k];
     if (!r.on) continue;
     const trigger =

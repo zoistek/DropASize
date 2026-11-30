@@ -42,10 +42,16 @@ export function mergePrefs(raw: unknown): Prefs {
 
 export async function loadPrefs(): Promise<Prefs> {
   try {
-    return mergePrefs(JSON.parse((await SecureStore.getItemAsync(KEY)) ?? '{}'));
+    return await loadPrefsForEdit();
   } catch {
     return DEFAULT_PREFS;
   }
+}
+
+// For settings screens that save the whole object: a failed read throws, so defaults can never be saved
+// over the member's real settings. (Nothing stored yet = defaults.)
+export async function loadPrefsForEdit(): Promise<Prefs> {
+  return mergePrefs(JSON.parse((await SecureStore.getItemAsync(KEY)) ?? '{}'));
 }
 
 export const savePrefs = (p: Prefs) => SecureStore.setItemAsync(KEY, JSON.stringify(p));

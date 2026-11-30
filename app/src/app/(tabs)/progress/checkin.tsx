@@ -52,17 +52,20 @@ export default function CheckInScreen() {
   }, [orig]);
 
   // Goes through the offline queue: with no signal the check-in is kept and sent later.
-  async function write(o: Op) {
+  // kg: the weight being saved (sent to Apple Health only after the save succeeds).
+  async function write(o: Op, kg?: number) {
     setBusy(true);
     try {
       await save(uid, o);
+      // Apple Health only gets the weight once the check-in is really saved (no duplicates on retry).
+      if (kg !== undefined && health && (!orig || orig.weight !== kg)) saveWeightKg(kg).catch(() => {});
       haptic.success();
       track(o.op === 'append' ? 'checkin_saved' : o.op === 'replace' && o.next === null ? 'checkin_deleted' : 'checkin_edited');
       router.back();
       return true;
-    } catch {
+    } catch (e) {
       haptic.error();
-      setErr(t('errors.saveFailedShort'));
+      setErr(t((e as Error)?.message === 'changed_elsewhere' ? 'errors.changedElsewhere' : 'errors.saveFailedShort'));
       setBusy(false);
       return false;
     }
@@ -71,9 +74,8 @@ export default function CheckInScreen() {
   function submit() {
     const kg = num(f.weight);
     if (checkWeight(kg)) return (haptic.error(), setErr(t('errors.weight')));
-    if (health && (!orig || orig.weight !== kg)) saveWeightKg(kg).catch(() => {});
-    if (orig) return write({ key: 'checkins', op: 'replace', orig, next: editCheckIn(orig, f, kg) });
-    write({ key: 'checkins', op: 'append', items: [newCheckIn(f, kg)] }).then((ok) => {
+    if (orig) return write({ key: 'checkins', op: 'replace', orig, next: editCheckIn(orig, f, kg) }, kg);
+    write({ key: 'checkins', op: 'append', items: [newCheckIn(f, kg)] }, kg).then((ok) => {
       if (ok) markActive(uid, localDay()).catch(() => {});
     });
   }

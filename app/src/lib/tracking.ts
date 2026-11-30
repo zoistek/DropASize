@@ -53,7 +53,10 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export function replaceEntry<T>(list: T[] | null, orig: T, next: T | null): T[] {
   const out = Array.isArray(list) ? [...list] : [];
   const i = out.findIndex((x) => same(x, orig));
-  if (i < 0) return out; // already deleted elsewhere: nothing to do
+  if (i < 0) {
+    if (next === null) return out; // already deleted elsewhere: nothing to do
+    throw new Error('changed_elsewhere'); // edited on another phone meanwhile: never silently drop this edit
+  }
   if (next === null) out.splice(i, 1);
   else out[i] = next;
   return out;
@@ -129,6 +132,8 @@ export interface PhotoSet {
 
 // Sorted by date; at most 14 sets, always keeping the very first one (the "before").
 export function addPhotoSet(list: PhotoSet[] | null, set: PhotoSet): PhotoSet[] {
+  // Already there (a resend after a lost reply): unchanged, so the 14-set cap can't evict another set.
+  if (Array.isArray(list) && list.some((x) => x?.id === set.id)) return list;
   let out = [...(Array.isArray(list) ? list : []), set].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id));
   while (out.length > 14) out = [out[0]!, ...out.slice(2)];
   return out;

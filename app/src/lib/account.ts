@@ -13,12 +13,14 @@ export function signOutHere(): Promise<void> {
   return locked(async () => {
     setActiveUser(null);
     await cancelAllReminders().catch(() => {});
+    clearWidget();
     clearCache();
     await supabase.auth.signOut();
   });
 }
 import { clearPrefs } from './prefs';
 import { cancelAllReminders } from './reminders';
+import { clearWidget } from './widget';
 import { supabase } from './supabase';
 
 // In-app account deletion (App Store rule 5.1.1(v)). The existing server function deletes the login and,
@@ -37,6 +39,7 @@ export async function deleteAccount(fetchImpl: typeof fetch = fetch): Promise<vo
   await locked(async () => {
     setActiveUser(null);
     await Promise.allSettled([cancelAllReminders(), clearPrefs()]);
+    clearWidget();
     clearCache();
     await supabase.auth.signOut({ scope: 'local' });
   });

@@ -67,7 +67,15 @@ export default function Paywall() {
       <Stack.Screen options={{ headerShown: true, title: t('paywall.title'), presentation: 'modal' }} />
       <Screen>
         {!enabled || offer === null ? (
-          <EmptyState title={t('paywall.title')} message={t('paywall.unavailable')} />
+          <>
+            <EmptyState title={t('paywall.title')} message={t('paywall.unavailable')} />
+            {enabled ? (
+              // Prices didn't load, but an existing subscriber can still restore.
+              <Actions>
+                <Button kind="plain" title={t('paywall.restore')} onPress={() => act('restore')} loading={busy === 'restore'} disabled={!!busy} />
+              </Actions>
+            ) : null}
+          </>
         ) : (
           <>
             <Txt color="secondary" style={{ marginHorizontal: space.xl, marginTop: space.l }}>

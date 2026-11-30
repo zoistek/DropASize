@@ -48,6 +48,7 @@ export default function Today() {
   useFocusEffect(useCallback(() => (log.reload(), active.reload(), void loadHealth()), [log.reload, active.reload, loadHealth]));
 
   const date = new Date().toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' });
+  const logReady = log.data !== undefined; // undefined = not loaded (or failed): never shown as "nothing eaten"
   const eaten = totals(Array.isArray(log.data) ? log.data : []);
   const goal = target.data;
   const left = (goal?.calories ?? 0) - eaten.kcal;
@@ -55,8 +56,8 @@ export default function Today() {
   const pair = (a: number, b: number | undefined, unit: 'kcal' | 'g') => (b ? t('today.ofGoal', { a, b, unit }) : '–');
 
   useEffect(() => {
-    if (goal?.calories) updateWidget({ kcalLeft: left, steps: move?.steps ?? 0, streak: days });
-  }, [goal?.calories, left, move?.steps, days]);
+    if (goal?.calories && logReady) updateWidget({ kcalLeft: left, steps: move?.steps ?? 0, streak: days });
+  }, [goal?.calories, logReady, left, move?.steps, days]);
 
   return (
     <Screen>
@@ -68,18 +69,18 @@ export default function Today() {
           {t('today.unsent', { count: unsent })}
         </Txt>
       ) : null}
-      {target.failed ? (
+      {target.failed || log.failed ? (
         <>
           <ErrorText>{t('errors.network')}</ErrorText>
           <Actions>
-            <Button kind="plain" title={t('common.tryAgain')} onPress={target.reload} />
+            <Button kind="plain" title={t('common.tryAgain')} onPress={() => (target.reload(), log.reload())} />
           </Actions>
         </>
       ) : (
         <>
           <Section title={t('today.calories')}>
-            <Row label={t('food.eaten')} value={pair(eaten.kcal, goal?.calories, 'kcal')} />
-            {goal?.calories ? <Row label={left >= 0 ? t('food.left') : t('food.over')} value={t('units.kcal', { n: Math.abs(left) })} /> : null}
+            <Row label={t('food.eaten')} value={logReady ? pair(eaten.kcal, goal?.calories, 'kcal') : '…'} />
+            {goal?.calories && logReady ? <Row label={left >= 0 ? t('food.left') : t('food.over')} value={t('units.kcal', { n: Math.abs(left) })} /> : null}
           </Section>
           <Section title={t('today.macros')}>
             <Row label={t('plan.protein')} value={pair(eaten.p, goal?.protein, 'g')} />

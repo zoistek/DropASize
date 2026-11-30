@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { can } from '@/lib/capabilities';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config';
 import { connectHealth, healthAvailable } from '@/lib/health';
-import { loadPrefs, Prefs, savePrefs } from '@/lib/prefs';
+import { loadPrefsForEdit, Prefs, savePrefs } from '@/lib/prefs';
 import { useKey } from '@/lib/useKey';
 import { haptic, Row, Screen, Section, SwitchRow } from '@/ui';
 
@@ -22,7 +22,7 @@ export default function Me() {
   const paywall = usePaywallEnabled();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
   const [deleting, setDeleting] = useState(false);
-  useFocusEffect(useCallback(() => void loadPrefs().then(setPrefs), []));
+  useFocusEffect(useCallback(() => void loadPrefsForEdit().then(setPrefs, () => setPrefs(null)), []));
 
   const signOut = async () => {
     const unsent = session ? await unsentChanges(session.user.id) : 0;

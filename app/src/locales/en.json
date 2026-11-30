@@ -39,7 +39,8 @@
     "resend": "Send a New Code",
     "google": "Continue with Google",
     "savePassword": "Save Password",
-    "codeSentSignup": "If {{email}} is new, we've sent it a code. Already have an account? Go back and log in."
+    "codeSentSignup": "If {{email}} is new, we've sent it a code. Already have an account? Go back and log in.",
+    "resendFailed": "We couldn't send a new code just now. Use the last code we sent, or try Resend in a minute."
   },
   "errors": {
     "email": "Please enter a valid email address.",
@@ -65,7 +66,8 @@
     "saveFailed": "Couldn't save your plan. Check your connection and try again.",
     "saveFailedShort": "Couldn't save. Check your connection and try again.",
     "crashTitle": "Something Went Wrong",
-    "crashBody": "Sorry, this screen hit a problem. Your data is safe."
+    "crashBody": "Sorry, this screen hit a problem. Your data is safe.",
+    "changedElsewhere": "This check-in was changed on another device. Go back to see the latest version."
   },
   "ai": {
     "dailyLimit": "You've used today's AI allowance for this. It resets at midnight (UK time).",
@@ -118,7 +120,8 @@
     "estimateNote": "Calories are estimates. Untick anything that's wrong.",
     "addN_one": "Add {{count}} Item · {{kcal}} kcal",
     "addN_other": "Add {{count}} Items · {{kcal}} kcal",
-    "startOver": "Start Over"
+    "startOver": "Start Over",
+    "unnamed": "Food item"
   },
   "coach": {
     "welcome": "Hi, I'm your coach",

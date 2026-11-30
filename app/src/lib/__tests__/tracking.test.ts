@@ -101,3 +101,10 @@ describe('progress', () => {
     expect(habitDays({ '2026-11-01': { water: 3 }, '2026-11-02': { move: true }, '2026-11-03': {}, junk: { water: 9 } }).map((d) => d.day)).toEqual(['2026-11-02', '2026-11-01']);
   });
 });
+
+describe('review fixes (round 2)', () => {
+  const a = { iso: '2026-01-01', weight: 80 } as never;
+  it('an edit to a check-in changed on another phone is refused, not silently dropped', () => {
+    expect(() => replaceEntry([], a, { ...(a as object), weight: 79 } as never)).toThrow('changed_elsewhere');
+  });
+});

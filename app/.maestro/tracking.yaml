@@ -17,16 +17,17 @@ appId: com.zoistek.dropasize
 - hideKeyboard
 - tapOn: "Up and down"
 - tapOn: "Save"
-- assertVisible: "72.4 kg · up and down"
-- tapOn: "72.4 kg · up and down"
-- tapOn: "Great"
+- assertVisible: "72.4 kg · Up and down"
+- tapOn: "72.4 kg · Up and down"
+- tapOn: "Brilliant.*"
 - tapOn: "Save"
-- tapOn: "72.4 kg · up and down"
+- assertVisible: "72.4 kg · Brilliant.*"
+- tapOn: "72.4 kg · Brilliant.*"
 - tapOn: "Delete Check-in"
 - tapOn:
     text: "Delete"
     index: 1
-- assertNotVisible: "72.4 kg · up and down"
+- assertNotVisible: "72.4 kg · Brilliant.*"
 - back
 - tapOn: "Habits"
 - tapOn: "One glass more"

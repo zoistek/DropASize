@@ -1,8 +1,22 @@
 import { useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
-import { haptic, Txt, useColors } from './index';
+import { useTranslation } from 'react-i18next';
+import { Actions, Button, ErrorText, haptic, Screen, Txt, useColors } from './index';
 import { space } from './theme';
+
+// A screen whose data couldn't load (and has no copy on the phone): say so, never show it as empty.
+export function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Screen>
+      <ErrorText>{t('errors.network')}</ErrorText>
+      <Actions>
+        <Button kind="plain" title={t('common.tryAgain')} onPress={onRetry} />
+      </Actions>
+    </Screen>
+  );
+}
 
 // iOS-style segmented control.
 export function Segmented<T extends string>({ items, value, onChange }: { items: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
