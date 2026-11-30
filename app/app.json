@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.zoistek.dropasize",
+      "appleTeamId": "W9ZAM2NPAB",
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "config": {
