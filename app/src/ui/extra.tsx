@@ -35,10 +35,9 @@ export function sheet(title: string, actions: { label: string; destructive?: boo
       (i) => actions[i]?.onPress(),
     );
   } else {
-    Alert.alert(title, undefined, [
-      { text: cancel, style: 'cancel' },
-      ...actions.map((a) => ({ text: a.label, style: a.destructive ? ('destructive' as const) : ('default' as const), onPress: a.onPress })),
-    ]);
+    // Android alerts show at most 3 buttons: with 3 actions, tapping outside cancels instead of a Cancel button.
+    const btns = actions.map((a) => ({ text: a.label, style: a.destructive ? ('destructive' as const) : ('default' as const), onPress: a.onPress }));
+    Alert.alert(title, undefined, btns.length >= 3 ? btns : [{ text: cancel, style: 'cancel' }, ...btns], { cancelable: true });
   }
 }
 

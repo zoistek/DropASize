@@ -163,12 +163,12 @@ export default function Onboarding() {
       body = (
         <>
           {segmented([
-            ['cm', d.heightUnit === 'cm', () => set({ heightUnit: 'cm' })],
-            ['ft / in', d.heightUnit === 'ft', () => set({ heightUnit: 'ft' })],
+            [t('units.cm'), d.heightUnit === 'cm', () => set({ heightUnit: 'cm' })],
+            [t('units.ftIn'), d.heightUnit === 'ft', () => set({ heightUnit: 'ft' })],
           ])}
           <Section>
-            {d.heightUnit === 'cm' ? numField('cm', d.heightCm, 'heightCm') : numField('ft', d.ft, 'ft')}
-            {d.heightUnit === 'ft' ? numField('in', d.inch, 'inch') : null}
+            {d.heightUnit === 'cm' ? numField(t('units.cm'), d.heightCm, 'heightCm') : numField(t('units.ft'), d.ft, 'ft')}
+            {d.heightUnit === 'ft' ? numField(t('units.in'), d.inch, 'inch') : null}
           </Section>
         </>
       );
@@ -177,8 +177,8 @@ export default function Onboarding() {
       body = (
         <>
           {segmented([
-            ['kg', d.weightUnit === 'kg', () => set({ weightUnit: 'kg' })],
-            ['lb', d.weightUnit === 'lb', () => set({ weightUnit: 'lb' })],
+            [t('units.kgShort'), d.weightUnit === 'kg', () => set({ weightUnit: 'kg' })],
+            [t('units.lb'), d.weightUnit === 'lb', () => set({ weightUnit: 'lb' })],
           ])}
           <Section footer={t('onboarding.goalHint')}>
             {numField(t('onboarding.weightNow', { unit: d.weightUnit }), d.weight, 'weight')}

@@ -6,10 +6,11 @@ import { askAI } from '@/lib/ai';
 import { track } from '@/lib/analytics';
 import { usePaywallEnabled } from '@/lib/appConfig';
 import { useAuth } from '@/lib/auth';
-import { appendChat, ChatMsg, chatRequest, coachContext, SUGGESTIONS } from '@/lib/coach';
+import { CHAT_MAX, ChatMsg, chatRequest, coachContext, SUGGESTIONS } from '@/lib/coach';
 import { FoodItem, foodLogKey, placeOf, totals } from '@/lib/food';
 import { localDay } from '@/lib/units';
-import { getKey, updateKey } from '@/lib/userData';
+import { save } from '@/lib/outbox';
+import { getKey } from '@/lib/userData';
 import { Button, ErrorText, haptic, Txt, useColors } from '@/ui';
 import { aiErrorInfo } from '@/ui/aiError';
 import { space, type } from '@/ui/theme';
@@ -31,11 +32,12 @@ export default function Coach() {
   const [left, setLeft] = useState<number | null>(null);
   const [offset, setOffset] = useState(0);
   const box = useRef<React.ComponentRef<typeof View>>(null);
+  const sending = useRef(false); // while a reply is on its way, a reload or clear must not touch the chat
 
   useFocusEffect(
     useCallback(() => {
       getKey<ChatMsg[]>(uid, 'coach-chat').then(
-        (v) => setMsgs(Array.isArray(v) ? v : []),
+        (v) => !sending.current && setMsgs(Array.isArray(v) ? v : []),
         () => setMsgs((m) => m ?? []),
       );
     }, [uid]),
@@ -43,7 +45,8 @@ export default function Coach() {
 
   async function send(raw?: string) {
     const text = (raw ?? input).trim().slice(0, 2000);
-    if (!text || busy) return;
+    if (!text || busy || sending.current || msgs === undefined) return; // history still loading: wait
+    sending.current = true;
     setErr(null);
     setInput('');
     const mine: ChatMsg = { role: 'user', content: text };
@@ -78,24 +81,31 @@ export default function Coach() {
       setMsgs([...history, reply]);
       haptic.success();
       track('coach_message_sent');
-      await updateKey<ChatMsg[]>(uid, 'coach-chat', (cur) => appendChat(cur, [mine, reply])).catch(() => {});
+      // Through the offline queue: with no signal it is kept and sent later; a real failure is shown.
+      await save(uid, { key: 'coach-chat', op: 'append', items: [mine, reply], max: CHAT_MAX }).catch(() =>
+        setErr({ text: t('errors.saveFailedShort'), upgrade: false }),
+      );
     } catch (e) {
       haptic.error();
       setMsgs(msgs); // take the unsent message back out and return it to the box
       setInput(text);
       setErr(aiErrorInfo(t, e));
     } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
 
   const clear = () =>
+    !sending.current &&
     Alert.alert(t('coach.clearConfirm'), undefined, [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('coach.clear'),
         style: 'destructive',
-        onPress: () => updateKey<ChatMsg[]>(uid, 'coach-chat', () => []).then(() => setMsgs([]), () => Alert.alert(t('errors.saveFailedShort'))),
+        onPress: () =>
+          !sending.current &&
+          save(uid, { key: 'coach-chat', op: 'set', value: [] }).then(() => setMsgs([]), () => Alert.alert(t('errors.saveFailedShort'))),
       },
     ]);
 
@@ -110,7 +120,7 @@ export default function Coach() {
       <Stack.Screen
         options={{
           headerRight: () =>
-            msgs && msgs.length ? (
+            msgs && msgs.length && !busy ? (
               <Pressable onPress={clear} accessibilityRole="button" hitSlop={12}>
                 <Txt style={{ color: c.tint }}>{t('coach.clear')}</Txt>
               </Pressable>
@@ -130,7 +140,7 @@ export default function Coach() {
               <View style={{ transform: [{ scaleY: -1 }], gap: space.s }}>
                 <Txt variant="title3">{t('coach.welcome')}</Txt>
                 <Txt color="secondary">{t('coach.welcomeBody')}</Txt>
-                {SUGGESTIONS.map((s) => (
+                {SUGGESTIONS.map((k) => t(`coach.suggest.${k}`)).map((s) => (
                   <Pressable
                     key={s}
                     onPress={() => send(s)}

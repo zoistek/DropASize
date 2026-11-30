@@ -20,8 +20,10 @@ export default function SignIn() {
     if (bad) return setErr(t(bad));
     setErr(null);
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: em, password });
-    setBusy(false);
+    const { error } = await supabase.auth
+      .signInWithPassword({ email: em, password })
+      .catch((e: unknown) => ({ error: e as { code?: string } })) // e.g. the phone couldn't store the login
+      .finally(() => setBusy(false));
     if (!error) return (haptic.success(), track('sign_in_completed', { method: 'email' })); // the root layout moves on once the session exists
     haptic.error();
     if (error.code === 'email_not_confirmed') {

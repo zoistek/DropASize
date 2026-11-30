@@ -1,16 +1,21 @@
 import { clearCache } from './cache';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
-import { flush } from './outbox';
+import { flush, locked, setActiveUser } from './outbox';
 
 // Signing out: try to send offline changes first; returns how many would be lost if we go ahead now.
+// Waits for any send already running, so the count is real.
 export async function unsentChanges(uid: string): Promise<number> {
-  return Math.max(0, await flush(uid));
+  return flush(uid);
 }
 
-export async function signOutHere(): Promise<void> {
-  await cancelAllReminders().catch(() => {});
-  clearCache();
-  await supabase.auth.signOut();
+// Runs in the queue's turn: no replay can write this member's data back to the phone after it is wiped.
+export function signOutHere(): Promise<void> {
+  return locked(async () => {
+    setActiveUser(null);
+    await cancelAllReminders().catch(() => {});
+    clearCache();
+    await supabase.auth.signOut();
+  });
 }
 import { clearPrefs } from './prefs';
 import { cancelAllReminders } from './reminders';
@@ -29,7 +34,10 @@ export async function deleteAccount(fetchImpl: typeof fetch = fetch): Promise<vo
   });
   if (!res.ok) throw new Error(`delete_failed_${res.status}`);
   // The account no longer exists on the server: clear this phone only.
-  await Promise.allSettled([cancelAllReminders(), clearPrefs()]);
-  clearCache();
-  await supabase.auth.signOut({ scope: 'local' });
+  await locked(async () => {
+    setActiveUser(null);
+    await Promise.allSettled([cancelAllReminders(), clearPrefs()]);
+    clearCache();
+    await supabase.auth.signOut({ scope: 'local' });
+  });
 }

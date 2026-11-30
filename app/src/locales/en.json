@@ -38,7 +38,8 @@
     "codeResent": "A new code is on its way.",
     "resend": "Send a New Code",
     "google": "Continue with Google",
-    "savePassword": "Save Password"
+    "savePassword": "Save Password",
+    "codeSentSignup": "If {{email}} is new, we've sent it a code. Already have an account? Go back and log in."
   },
   "errors": {
     "email": "Please enter a valid email address.",
@@ -130,7 +131,14 @@
     "you": "You",
     "fallback": "I'm here. Tell me a bit more?",
     "clear": "Clear",
-    "clearConfirm": "Clear the whole chat?"
+    "clearConfirm": "Clear the whole chat?",
+    "suggest": {
+      "dinner": "What should I have for dinner?",
+      "sweet": "I'm craving something sweet",
+      "overate": "I overate today, help",
+      "snacks": "Ideas for high-protein snacks",
+      "motivation": "I've got no motivation today"
+    }
   },
   "paywall": {
     "title": "DropASize Premium",
@@ -182,16 +190,40 @@
     "progressA11y": "Step {{n}} of {{total}}"
   },
   "activity": {
-    "mostly sitting": { "title": "Mostly sitting", "desc": "Desk or home, under 5k steps" },
-    "lightly active": { "title": "Lightly active", "desc": "1–2 workouts, 5–7k steps" },
-    "moderately active": { "title": "Moderately active", "desc": "3–5 workouts, 8–10k steps" },
-    "very active": { "title": "Very active", "desc": "Daily exercise, 12k+ steps" }
+    "mostly sitting": {
+      "title": "Mostly sitting",
+      "desc": "Desk or home, under 5k steps"
+    },
+    "lightly active": {
+      "title": "Lightly active",
+      "desc": "1–2 workouts, 5–7k steps"
+    },
+    "moderately active": {
+      "title": "Moderately active",
+      "desc": "3–5 workouts, 8–10k steps"
+    },
+    "very active": {
+      "title": "Very active",
+      "desc": "Daily exercise, 12k+ steps"
+    }
   },
   "style": {
-    "high protein": { "title": "High protein", "desc": "Keeps you full. Best for most people." },
-    "balanced": { "title": "Balanced", "desc": "An even mix of carbs and fat." },
-    "low carb": { "title": "Low carb", "desc": "Fewer carbs, more fat and protein." },
-    "high fat": { "title": "High fat", "desc": "Mostly fat and protein, very few carbs." }
+    "high protein": {
+      "title": "High protein",
+      "desc": "Keeps you full. Best for most people."
+    },
+    "balanced": {
+      "title": "Balanced",
+      "desc": "An even mix of carbs and fat."
+    },
+    "low carb": {
+      "title": "Low carb",
+      "desc": "Fewer carbs, more fat and protein."
+    },
+    "high fat": {
+      "title": "High fat",
+      "desc": "Mostly fat and protein, very few carbs."
+    }
   },
   "diet": {
     "no restrictions": "No restrictions",
@@ -230,7 +262,13 @@
   "units": {
     "kcal": "{{n}} kcal",
     "g": "{{n}} g",
-    "kg": "{{n}} kg"
+    "kg": "{{n}} kg",
+    "cm": "cm",
+    "ft": "ft",
+    "in": "in",
+    "ftIn": "ft / in",
+    "kgShort": "kg",
+    "lb": "lb"
   },
   "track": {
     "checkins": "Check-ins",
@@ -304,10 +342,28 @@
     "dateOld": "Please enter a realistic date."
   },
   "ci": {
-    "week": ["Brilliant — on track", "Pretty good", "Up and down", "Tough — I struggled"],
-    "energy": ["Low", "Okay", "Good", "Great"],
-    "sleep": ["Poor", "Okay", "Good"],
-    "cravings": ["Intense", "Manageable", "Barely any"]
+    "week": [
+      "Brilliant — on track",
+      "Pretty good",
+      "Up and down",
+      "Tough — I struggled"
+    ],
+    "energy": [
+      "Low",
+      "Okay",
+      "Good",
+      "Great"
+    ],
+    "sleep": [
+      "Poor",
+      "Okay",
+      "Good"
+    ],
+    "cravings": [
+      "Intense",
+      "Manageable",
+      "Barely any"
+    ]
   },
   "habit": {
     "move": "Moved my body",
@@ -317,8 +373,18 @@
     "breatheShort": "mindful",
     "kindShort": "kind"
   },
-  "pose": { "front": "Front", "side": "Side", "back": "Back" },
-  "body": { "waist": "Waist", "hips": "Hips", "chest": "Chest", "arm": "Arm", "thigh": "Thigh" },
+  "pose": {
+    "front": "Front",
+    "side": "Side",
+    "back": "Back"
+  },
+  "body": {
+    "waist": "Waist",
+    "hips": "Hips",
+    "chest": "Chest",
+    "arm": "Arm",
+    "thigh": "Thigh"
+  },
   "today": {
     "hello": "Hi {{name}} · {{date}}",
     "calories": "Calories",

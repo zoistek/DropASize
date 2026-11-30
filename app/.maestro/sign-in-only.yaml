@@ -3,6 +3,7 @@ appId: com.zoistek.dropasize
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - tapOn: "I Already Have an Account"
 - tapOn: "Email"
 - inputText: ${EMAIL}

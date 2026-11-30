@@ -88,7 +88,7 @@ export default function Verify() {
 
   return (
     <Screen>
-      <Section footer={note ?? t('auth.codeSent', { email })}>
+      <Section footer={note ?? t(mode === 'signup' ? 'auth.codeSentSignup' : 'auth.codeSent', { email })}>
         <Field
           label={t('auth.code')}
           value={code}

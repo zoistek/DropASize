@@ -13,7 +13,7 @@ export function aiErrorInfo(t: TFunction, e: unknown): { text: string; upgrade: 
     case 'premium_required':
       return { text: t('ai.premiumOnly'), upgrade: true };
     case 'too_long':
-      return { text: e.message || t('ai.tooLong'), upgrade: !e.premium };
+      return { text: t('ai.tooLong'), upgrade: !e.premium };
     default:
       return { text: t(`ai.${e.kind}`), upgrade: false };
   }

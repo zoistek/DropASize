@@ -24,6 +24,12 @@ export async function writeCache(uid: string, name: string, value: unknown): Pro
   }
 }
 
+// For the offline queue: a failure here must be reported, or a "saved" change could silently vanish.
+export async function writeCacheStrict(uid: string, name: string, value: unknown): Promise<void> {
+  dir(uid).create({ intermediates: true, idempotent: true });
+  await fileFor(uid, name).write(JSON.stringify(value));
+}
+
 // On sign-out / account deletion: nothing of the member stays on the phone.
 export function clearCache() {
   try {

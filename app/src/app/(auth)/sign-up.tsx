@@ -19,18 +19,16 @@ export default function SignUp() {
     if (bad) return setErr(t(bad));
     setErr(null);
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({ email: em, password });
-    setBusy(false);
+    const { data, error } = await supabase.auth
+      .signUp({ email: em, password })
+      .catch((e: unknown) => ({ data: { session: null }, error: e as { code?: string } }))
+      .finally(() => setBusy(false));
     if (error) {
       haptic.error();
       return setErr(t(authErrorKey(error)));
     }
     if (data.session) return haptic.success();
-    // Supabase hides "already registered" by returning a user with no identities.
-    if (data.user && data.user.identities?.length === 0) {
-      haptic.error();
-      return setErr(t('errors.exists'));
-    }
+    // New or already registered: the same next screen, so nobody can test which emails have accounts.
     router.push({ pathname: '/verify', params: { email: em, mode: 'signup' } });
   }
 

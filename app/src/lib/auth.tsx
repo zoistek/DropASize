@@ -1,7 +1,7 @@
 import type { AuthError, Session } from '@supabase/supabase-js';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { flush } from './outbox';
+import { flush, setActiveUser } from './outbox';
 import { supabase } from './supabase';
 import { hasKey } from './userData';
 
@@ -21,10 +21,13 @@ const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [hasProfile, setHasProfile] = useState<ProfileState>(undefined);
   const [resetting, setResetting] = useState(false);
   const [check, setCheck] = useState(0);
   const uid = session?.user.id;
+  // The answer is stored with who/which check it was for, so a new sign-in or recheck starts as "loading".
+  const k = `${uid}:${check}`;
+  const [prof, setProf] = useState<{ k: string; v: ProfileState } | undefined>(undefined);
+  const hasProfile = prof?.k === k ? prof.v : undefined;
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -33,20 +36,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setHasProfile(undefined);
     if (!uid) return;
     let live = true;
     hasKey(uid, 'profile').then(
-      (v) => live && setHasProfile(v),
-      () => live && setHasProfile('error'),
+      (v) => live && setProf({ k, v }),
+      () => live && setProf({ k, v: 'error' }),
     );
     return () => {
       live = false;
     };
-  }, [uid, check]);
+  }, [uid, k]);
 
   // Send any changes saved while offline: at sign-in/launch and whenever the app comes back to the foreground.
   useEffect(() => {
+    setActiveUser(uid ?? null);
     if (!uid) return;
     void flush(uid);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void flush(uid));
@@ -54,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [uid]);
 
   const recheckProfile = useCallback(() => setCheck((n) => n + 1), []);
-  const markProfileDone = useCallback(() => setHasProfile(true), []);
+  const markProfileDone = useCallback(() => setProf({ k, v: true }), [k]);
 
   return (
     <Ctx.Provider value={{ session, hasProfile, resetting, setResetting, recheckProfile, markProfileDone }}>{children}</Ctx.Provider>

@@ -5,6 +5,7 @@ appId: com.zoistek.dropasize
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - tapOn: "I Already Have an Account"
 - tapOn: "Email"
 - inputText: ${EMAIL}
@@ -47,5 +48,5 @@ appId: com.zoistek.dropasize
 - tapOn: "Continue"
 - assertVisible: "1606 kcal"
 - tapOn: "Start My Plan"
-- assertVisible: "Daily Target"
+- assertVisible: "Calories"
 - assertVisible: "1606 kcal"

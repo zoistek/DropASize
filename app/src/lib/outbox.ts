@@ -1,4 +1,4 @@
-import { readCache, writeCache } from './cache';
+import { readCache, writeCache, writeCacheStrict } from './cache';
 import { addPhotoSet, PhotoSet, replaceEntry } from './tracking';
 import { decode, isOffline, updateKey } from './userData';
 
@@ -7,7 +7,7 @@ import { decode, isOffline, updateKey } from './userData';
 // on another phone (or the Android app) is overwritten.
 
 export type Op =
-  | { key: string; op: 'append'; items: unknown[] }
+  | { key: string; op: 'append'; items: unknown[]; max?: number } // max: keep only the newest N
   | { key: string; op: 'set'; value: unknown }
   | { key: string; op: 'mergeField'; field: string; patch: Record<string, unknown> }
   | { key: string; op: 'deleteField'; field: string }
@@ -19,7 +19,7 @@ export type Op =
 export function applyOp(cur: unknown, o: Op): unknown {
   switch (o.op) {
     case 'append':
-      return [...(Array.isArray(cur) ? cur : []), ...o.items];
+      return [...(Array.isArray(cur) ? cur : []), ...o.items].slice(-(o.max ?? Infinity));
     case 'set':
       return o.value;
     case 'mergeField': {
@@ -35,6 +35,8 @@ export function applyOp(cur: unknown, o: Op): unknown {
     case 'setField':
       return { ...(cur && typeof cur === 'object' && !Array.isArray(cur) ? (cur as Record<string, unknown>) : {}), [o.field]: o.value };
     case 'addPhotoSet':
+      // Already there (a replay after the app closed mid-send): don't add it twice.
+      if (Array.isArray(cur) && cur.some((x) => (x as { id?: unknown })?.id === o.set.id)) return cur;
       return addPhotoSet(Array.isArray(cur) ? (cur as PhotoSet[]) : null, o.set);
     case 'replace':
       return replaceEntry(Array.isArray(cur) ? cur : null, o.orig, o.next);
@@ -48,47 +50,66 @@ let listeners: ((n: number) => void)[] = [];
 export const onPending = (fn: (n: number) => void) => ((listeners.push(fn)), () => void (listeners = listeners.filter((l) => l !== fn)));
 const notify = (n: number) => listeners.forEach((l) => l(n));
 
+// One queue job at a time (saves, replays, sign-out), so nothing can overtake or overwrite another.
+let chain: Promise<unknown> = Promise.resolve();
+export function locked<T>(fn: () => Promise<T>): Promise<T> {
+  const run = chain.then(fn, fn);
+  chain = run.catch(() => {});
+  return run;
+}
+
+// The signed-in member. Replays stop as soon as this changes, so a sign-out never drops or misroutes changes.
+let activeUid: string | null = null;
+export const setActiveUser = (uid: string | null) => void (activeUid = uid);
+
+// Worth trying again later: no connection, another phone kept winning the compare-and-swap, or the login expired.
+const retryable = (e: unknown) =>
+  isOffline(e) || /^conflict$|jwt|PGRST301/i.test(String((e as Error)?.message ?? e)) || (e as { code?: string })?.code === 'PGRST301';
+
 export async function pending(uid: string): Promise<Op[]> {
   return (await readCache<Op[]>(uid, QUEUE)) ?? [];
 }
 
-// Saves now if possible; offline, queues the change and updates the on-phone copy so the screen shows it.
-export async function save<T>(uid: string, o: Op): Promise<{ value: T; queued: boolean }> {
-  try {
-    const value = (await updateKey<unknown>(uid, o.key, (cur) => applyOp(cur, o))) as T;
-    return { value, queued: false };
-  } catch (e) {
-    if (!isOffline(e)) throw e;
-    const q = [...(await pending(uid)), o];
-    await writeCache(uid, QUEUE, q);
-    const local = applyOp(decode(await readCache(uid, o.key)), o) as T;
-    await writeCache(uid, o.key, local);
-    notify(q.length);
-    return { value: local, queued: true };
+// Sends queued changes in order until one can't go yet. A change the server refuses outright is dropped
+// so it can't block the queue forever.
+async function drain(uid: string): Promise<number> {
+  let q = await pending(uid);
+  while (q.length && activeUid === uid) {
+    const o = q[0]!;
+    try {
+      await updateKey<unknown>(uid, o.key, (cur) => applyOp(cur, o));
+    } catch (e) {
+      if (retryable(e)) break;
+    }
+    q = q.slice(1);
+    await writeCacheStrict(uid, QUEUE, q);
   }
+  notify(q.length);
+  return q.length;
 }
 
-let flushing = false;
-// Sends queued changes in order. Stops at the first network failure (keeps the rest for later);
-// a change the server refuses for another reason is dropped so it can't block the queue forever.
-export async function flush(uid: string): Promise<number> {
-  if (flushing || !uid) return -1;
-  flushing = true;
-  try {
-    let q = await pending(uid);
-    while (q.length) {
-      const o = q[0]!;
+// Saves now if possible; otherwise queues the change and updates the on-phone copy so the screen shows it.
+// While older changes are still queued, a new one waits behind them (same order as the member made them).
+export function save<T>(uid: string, o: Op): Promise<{ value: T; queued: boolean }> {
+  return locked(async () => {
+    const before = await pending(uid);
+    if (!before.length) {
       try {
-        await updateKey<unknown>(uid, o.key, (cur) => applyOp(cur, o));
+        return { value: (await updateKey<unknown>(uid, o.key, (cur) => applyOp(cur, o))) as T, queued: false };
       } catch (e) {
-        if (isOffline(e)) break;
+        if (!retryable(e)) throw e;
       }
-      q = q.slice(1);
-      await writeCache(uid, QUEUE, q);
     }
-    notify(q.length);
-    return q.length;
-  } finally {
-    flushing = false;
-  }
+    await writeCacheStrict(uid, QUEUE, [...before, o]); // throws if it can't be kept: the caller shows "not saved"
+    const local = applyOp(decode(await readCache(uid, o.key)), o) as T;
+    await writeCache(uid, o.key, local);
+    const left = before.length ? await drain(uid).catch(() => -1) : (notify(before.length + 1), before.length + 1);
+    return { value: left === 0 ? (((await readCache<T>(uid, o.key)) ?? local) as T) : local, queued: left !== 0 };
+  });
+}
+
+// Returns how many changes are still waiting.
+export function flush(uid: string): Promise<number> {
+  if (!uid) return Promise.resolve(0);
+  return locked(() => drain(uid));
 }

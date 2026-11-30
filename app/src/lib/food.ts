@@ -84,13 +84,13 @@ export function parseAiJson<T>(text: string): T {
   }
 }
 
-const n1 = (v: unknown) => (isNaN(Number(v)) ? 0 : Math.round(Number(v) * 10) / 10);
+const n1 = (v: unknown) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * 10) / 10 : 0); // also rejects Infinity
 // Android's rvItem(): every number made safe, kcal whole, macros to 1 decimal.
 export function toItem(raw: Record<string, unknown>, slot: Slot): FoodItem {
   return {
     slot,
     name: String(raw.name || '').trim().slice(0, 120) || 'Food item',
-    kcal: Math.max(0, Math.round(Number(raw.kcal) || 0)),
+    kcal: Math.max(0, Math.round(n1(raw.kcal))),
     p: Math.max(0, n1(raw.p)),
     c: Math.max(0, n1(raw.c)),
     f: Math.max(0, n1(raw.f)),

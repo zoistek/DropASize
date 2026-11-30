@@ -4,6 +4,7 @@ appId: com.zoistek.dropasize
 ---
 - launchApp:
     clearState: true
+    clearKeychain: true
 - tapOn: "I Already Have an Account"
 - tapOn: "Email"
 - inputText: ${EMAIL}
@@ -11,7 +12,7 @@ appId: com.zoistek.dropasize
 - inputText: ${PASSWORD}
 - hideKeyboard
 - tapOn: "Log In"
-- assertVisible: "Daily Target"
+- assertVisible: "Calories"
 - tapOn: "Me"
 - assertVisible: ${EMAIL}
 - tapOn: "Sign Out"

@@ -5,7 +5,17 @@ import { SENTRY_DSN } from './config';
 type Sentry = typeof import('@sentry/react-native');
 let sentry: Sentry | null = null;
 
-type Ev = { user?: unknown; request?: { url?: string; data?: unknown; query_string?: unknown; cookies?: unknown; headers?: unknown }; extra?: unknown; breadcrumbs?: { data?: Record<string, unknown> }[] };
+type Ev = {
+  user?: unknown;
+  request?: { url?: string; data?: unknown; query_string?: unknown; cookies?: unknown; headers?: unknown };
+  extra?: unknown;
+  message?: string;
+  exception?: { values?: { value?: string }[] };
+  breadcrumbs?: { message?: string; data?: Record<string, unknown> }[];
+};
+
+// Error text can quote what the member typed: hide emails and numbers (weights, kcal, codes).
+const redact = (s?: string) => s?.replace(/[^\s@]+@[^\s@]+/g, '[email]').replace(/\d+([.,]\d+)?/g, '#');
 
 export function scrubEvent<T extends Ev>(e: T): T {
   delete e.user;
@@ -17,7 +27,12 @@ export function scrubEvent<T extends Ev>(e: T): T {
     delete e.request.headers;
     if (e.request.url) e.request.url = e.request.url.split('?')[0];
   }
-  for (const b of e.breadcrumbs ?? []) if (b.data && typeof b.data.url === 'string') b.data = { url: b.data.url.split('?')[0], status_code: b.data.status_code };
+  e.message = redact(e.message);
+  for (const v of e.exception?.values ?? []) v.value = redact(v.value);
+  for (const b of e.breadcrumbs ?? []) {
+    b.message = redact(b.message);
+    if (b.data) b.data = typeof b.data.url === 'string' ? { url: b.data.url.split('?')[0], status_code: b.data.status_code } : undefined;
+  }
   return e;
 }
 

@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionSheetIOS, Alert, Platform, Pressable, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
@@ -27,19 +27,24 @@ export default function Food() {
   const [failed, setFailed] = useState(false);
   const target = useKey<{ calories?: number; protein?: number; carbs?: number; fat?: number }>('daily-target');
 
+  const shown = useRef(day); // results for any other day than the one on screen are ignored
+  useEffect(() => {
+    shown.current = day;
+  }, [day]);
   const load = useCallback(() => {
     setFailed(false);
     getKey<FoodItem[]>(uid, foodLogKey(day)).then(
-      (v) => setLog(Array.isArray(v) ? v : []),
-      () => setFailed(true),
+      (v) => shown.current === day && setLog(Array.isArray(v) ? v : []),
+      () => shown.current === day && setFailed(true),
     );
   }, [uid, day]);
+  const goTo = (d: string) => (setLog(undefined), setDay(d)); // no old rows to tap while the new day loads
   useFocusEffect(load); // also reloads after the Add sheet closes
 
   const del = (item: FoodItem) => {
     const go = () =>
       removeItem(uid, day, item).then(
-        (l) => (haptic.success(), setLog(l)),
+        (l) => (haptic.success(), shown.current === day && setLog(l)),
         () => (haptic.error(), Alert.alert(t('errors.saveFailedShort'))),
       );
     if (Platform.OS === 'ios') {
@@ -84,11 +89,11 @@ export default function Food() {
       />
       <Screen>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.l }}>
-          {navBtn('‹', t('food.prevDay'), () => setDay(shift(day, -1)))}
+          {navBtn('‹', t('food.prevDay'), () => goTo(shift(day, -1)))}
           <Txt variant="headline" style={{ minWidth: 140, textAlign: 'center' }} accessibilityRole="header">
             {label}
           </Txt>
-          {navBtn('›', t('food.nextDay'), () => setDay(shift(day, 1)), day >= today)}
+          {navBtn('›', t('food.nextDay'), () => goTo(shift(day, 1)), day >= today)}
         </View>
         {failed ? (
           <>

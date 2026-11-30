@@ -26,7 +26,7 @@ export default function AddFood() {
   const paywall = usePaywallEnabled();
   const [slot, setSlot] = useState<Slot>(slotFor(new Date().getHours()));
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState<null | 'ai' | 'save' | 'voice'>(null);
+  const [busy, setBusy] = useState<null | 'ai' | 'save' | 'voice' | 'photo'>(null);
   const [err, setErr] = useState<{ text: string; upgrade: boolean } | null>(null);
   const [items, setItems] = useState<FoodItem[] | null>(null);
   const [picked, setPicked] = useState<boolean[]>([]);
@@ -60,16 +60,19 @@ export default function AddFood() {
   };
 
   async function photo(source: 'camera' | 'library') {
+    if (busy) return;
     setErr(null);
+    setBusy('photo'); // the photo is still being shrunk after the picker closes: block other actions
     try {
       const b64 = await pickFoodPhoto(source);
-      if (!b64) return;
+      if (!b64) return setBusy(null);
       setSource('photo');
       run([
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
         { type: 'text', text: PHOTO_PROMPT },
       ]);
     } catch (e) {
+      setBusy(null);
       setErr({ text: t((e as Error).message === 'denied' ? 'food.photoDenied' : 'food.photoFailed'), upgrade: false });
     }
   }

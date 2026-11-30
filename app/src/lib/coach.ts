@@ -19,13 +19,8 @@ export interface CoachFacts {
   why?: string;
 }
 
-export const SUGGESTIONS = [
-  'What should I have for dinner?',
-  "I'm craving something sweet",
-  'I overate today, help',
-  'Ideas for high-protein snacks',
-  "I've got no motivation today",
-];
+// Translation keys (coach.suggest.*): shown on the empty chat and sent as her message when tapped.
+export const SUGGESTIONS = ['dinner', 'sweet', 'overate', 'snacks', 'motivation'] as const;
 
 export function coachContext(f: CoachFacts, now: Date): string {
   const b = f.target.calories - f.eatenKcal;
@@ -36,8 +31,12 @@ RULES: Reply in under 120 words, plain friendly UK English, no markdown headings
 }
 
 // Android: the oldest of the last 12 messages carries the context, as a user message.
+// The window always starts with one of her messages, so no coach reply is ever sent as hers.
 export function chatRequest(history: ChatMsg[], context: string): AiMessage[] {
-  return history.slice(-12).map((m, i) => (i === 0 ? { role: 'user', content: `${context}\n\nHer message: ${m.content}` } : { role: m.role, content: m.content }));
+  let win = history.slice(-12);
+  while (win.length > 1 && win[0]!.role !== 'user') win = win.slice(1);
+  return win.map((m, i) => (i === 0 ? { role: 'user', content: `${context}\n\nHer message: ${m.content}` } : { role: m.role, content: m.content }));
 }
 
-export const appendChat = (cur: ChatMsg[] | null, add: ChatMsg[]) => [...(Array.isArray(cur) ? cur : []), ...add].slice(-30);
+export const CHAT_MAX = 30;
+export const appendChat = (cur: ChatMsg[] | null, add: ChatMsg[]) => [...(Array.isArray(cur) ? cur : []), ...add].slice(-CHAT_MAX);

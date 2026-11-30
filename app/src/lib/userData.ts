@@ -50,10 +50,11 @@ export async function hasKey(userId: string, key: string): Promise<boolean> {
   }
 }
 
-// First-time setup only (onboarding): last write wins.
+// First-time setup (onboarding): creates the keys that don't exist yet; anything already there
+// (e.g. saved on another phone meanwhile) is kept, never overwritten.
 export async function putKeys(userId: string, values: Record<string, unknown>): Promise<void> {
   const rows = Object.entries(values).map(([key, v]) => ({ user_id: userId, key, value: JSON.stringify(v) }));
-  const { error } = await supabase.from('user_data').upsert(rows, { onConflict: 'user_id,key' });
+  const { error } = await supabase.from('user_data').upsert(rows, { onConflict: 'user_id,key', ignoreDuplicates: true });
   if (error) throw error;
 }
 

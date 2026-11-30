@@ -111,3 +111,19 @@ describe('food helpers match Android', () => {
     expect(sameItem(toItem({ name: 'A', kcal: 1 }, 'Lunch'), toItem({ name: 'A', kcal: 2 }, 'Lunch'))).toBe(false);
   });
 });
+
+describe('review fixes', () => {
+  it('the chat window never starts with a coach reply', () => {
+    const h = Array.from({ length: 13 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content: String(i) }));
+    const req = chatRequest(h, 'CTX');
+    expect(req[0]!.role).toBe('user');
+    expect(req[0]!.content).toBe('CTX\n\nHer message: 2');
+    expect(req).toHaveLength(11);
+  });
+});
+
+it('rejects infinite nutrition numbers', () => {
+  const [i] = itemsFromAnswer('{"items":[{"name":"Toast","kcal":1e309,"p":"Infinity"}]}', 'Lunch');
+  expect(i!.kcal).toBe(0);
+  expect(i!.p).toBe(0);
+});

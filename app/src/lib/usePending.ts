@@ -8,8 +8,10 @@ export function usePending(): number {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!uid) return;
-    pending(uid).then((q) => setN(q.length));
-    return onPending(setN);
+    let heard = false; // a live count beats the (possibly older) first read
+    const off = onPending((c) => ((heard = true), setN(c)));
+    pending(uid).then((q) => !heard && setN(q.length));
+    return off;
   }, [uid]);
   return n;
 }

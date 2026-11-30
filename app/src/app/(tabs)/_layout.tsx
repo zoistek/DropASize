@@ -5,6 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { can } from '@/lib/capabilities';
 import { useColors } from '@/ui';
 
+const ROUTE = /^\/(food\/add|progress\/checkin|progress\/habits)$/;
+let handled: string | null = null; // the same tap never navigates twice (e.g. when the tabs remount)
+
 // System tab bar (UITabBarController on iOS, Material bottom navigation on Android).
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -14,10 +17,15 @@ export default function TabsLayout() {
   useEffect(() => {
     if (!can('push')) return;
     const N = require('expo-notifications') as typeof import('expo-notifications');
-    const sub = N.addNotificationResponseReceivedListener((r) => {
-      const url = r.notification.request.content.data?.url;
-      if (typeof url === 'string' && /^\/(food\/add|progress\/checkin|progress\/habits)$/.test(url)) router.push(url as never);
-    });
+    const open = (r: import('expo-notifications').NotificationResponse | null) => {
+      const url = r?.notification.request.content.data?.url;
+      const id = r?.notification.request.identifier + '@' + r?.notification.date;
+      if (!r || handled === id || typeof url !== 'string' || !ROUTE.test(url)) return;
+      handled = id;
+      router.push(url as never);
+    };
+    open(N.getLastNotificationResponse()); // the tap that launched the app
+    const sub = N.addNotificationResponseReceivedListener(open);
     return () => sub.remove();
   }, []);
   return (
