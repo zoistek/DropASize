@@ -1,0 +1,14 @@
+# Shared step: fresh start and log in with EMAIL / PASSWORD (account that already has a profile).
+appId: com.zoistek.dropasize
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn: "I Already Have an Account"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Log In"
+- assertVisible: "Calories"

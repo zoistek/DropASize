@@ -1,0 +1,22 @@
+# Existing member (has a profile) logs in and lands on Today.
+# Run: maestro test -e EMAIL=you@example.com -e PASSWORD=secret .maestro/sign-in.yaml
+appId: com.zoistek.dropasize
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn: "I Already Have an Account"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Log In"
+- assertVisible: "Calories"
+- tapOn: "Me"
+- assertVisible: ${EMAIL}
+- tapOn: "Sign Out"
+- tapOn:
+    text: "Sign Out"
+    index: 1
+- assertVisible: "Get Started"

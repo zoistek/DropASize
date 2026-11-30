@@ -1,0 +1,53 @@
+# Signed-in member: add, edit and delete a check-in; tick habits and water; add a measurement-only set.
+# Run: maestro test -e EMAIL=test@example.com -e PASSWORD=secret .maestro/tracking.yaml
+appId: com.zoistek.dropasize
+---
+- runFlow: sign-in-only.yaml
+- tapOn: "Progress"
+- tapOn: "Check-ins"
+- tapOn: "New Check-in"
+- tapOn: "Weight (kg)"
+- inputText: "500"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "Enter a weight between.*"
+- tapOn: "Weight (kg)"
+- eraseText: 5
+- inputText: "72.4"
+- hideKeyboard
+- tapOn: "Up and down"
+- tapOn: "Save"
+- assertVisible: "72.4 kg · Up and down"
+- tapOn: "72.4 kg · Up and down"
+- tapOn: "Brilliant.*"
+- tapOn: "Save"
+- assertVisible: "72.4 kg · Brilliant.*"
+- tapOn: "72.4 kg · Brilliant.*"
+- tapOn: "Delete Check-in"
+- tapOn:
+    text: "Delete"
+    index: 1
+- assertNotVisible: "72.4 kg · Brilliant.*"
+- back
+- tapOn: "Habits"
+- tapOn: "One glass more"
+- tapOn: "One glass more"
+- assertVisible: "2/12 glasses"
+- tapOn: "Moved my body"
+- assertVisible: ".*moved.*"
+- back
+- tapOn: "Photos & Measurements"
+- tapOn: "New Photos"
+- tapOn: "Save"
+- assertVisible: "Add at least one photo or measurement."
+- tapOn: "Waist (cm)"
+- inputText: "5"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: "Waist should be between 40 and 200 cm.*"
+- tapOn: "Waist (cm)"
+- eraseText: 3
+- inputText: "82"
+- hideKeyboard
+- tapOn: "Save"
+- assertVisible: ".*Waist 82 cm.*"

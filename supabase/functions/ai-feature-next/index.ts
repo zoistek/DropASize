@@ -1,0 +1,272 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+
+// DropASize AI function (next version of ai-feature-test; same contract, so the Android app works unchanged).
+// Checks the member's daily allowance, adds safety rules, sends the request to OpenAI with the
+// secret key from the Vault, and returns the answer in the format the app expects.
+// New in this version: global kill switch + daily spend cap (ai_gate / ai_spend_add), a per-minute burst
+// limit, and the dormant iPhone paywall (iPhone app gets Premium limits while paywall_enabled_ios is false).
+
+const KIND_WORDS: Record<string, string> = {
+  chat: "Coach messages", food_log: "food logs", shopping_list: "shopping lists", shop: "Shop builds",
+  recipe: "recipe builds", makeover: "recipe makeovers", checkin: "check-in feedbacks",
+  insights: "weekly insights", mindset: "mindset notes", exercise: "exercise guides",
+  food_estimate: "food estimates", food_photo: "food photo scans", step_scan: "step scans",
+  equipment_scan: "equipment scans", other: "other AI builds",
+};
+// Daily allowances. Free accounts only get coach chat and food logging (typed, voice and photo share one "food_log" count);
+// every other AI feature is Premium only. Premium: 50 coach messages, 50 food logs, 20 recipes (and recipe makeovers), 50 of anything else.
+const FREE_LIMITS: Record<string, number> = { chat: 10, food_log: 10 };
+const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20 };
+const PREMIUM_DEFAULT = 50;
+const FREE_CHAT_MAX_CHARS = 600;
+const BURST_PER_MINUTE = 10;
+const limitFor = (counter: string, premium: boolean) => premium ? (PREMIUM_LIMITS[counter] ?? PREMIUM_DEFAULT) : (FREE_LIMITS[counter] ?? 0);
+// Typed food, voice and photo food logs count against the same allowance.
+const counterOf = (kind: string) => kind === "food_estimate" || kind === "food_photo" ? "food_log" : kind;
+async function isPremium(admin: any, uid: string): Promise<boolean | null> {
+  const { data, error } = await admin.rpc("is_premium", { p_user: uid });
+  if (error) { console.error("is_premium failed", error.message); return null; }
+  return data === true;
+}
+const MAX_TOKENS_CAP = 2500;
+const PREFERRED_MODELS = [
+  "gpt-6-luna", "gpt-5.6-luna", "gpt-5.5-mini", "gpt-5.4-mini", "gpt-5.1-mini",
+  "gpt-5-mini", "gpt-4.1-mini", "gpt-4o-mini",
+];
+// USD per million tokens [input, output]. Unknown models are priced like a full-size model,
+// so the daily cap errs on the safe side (pauses early rather than late).
+const PRICES: Record<string, [number, number]> = {
+  "gpt-4o-mini": [0.15, 0.6], "gpt-4.1-mini": [0.4, 1.6], "gpt-5-mini": [0.25, 2], "gpt-5.1-mini": [0.25, 2],
+};
+const FALLBACK_PRICE: [number, number] = [1.25, 10];
+function costUsd(model: string, usage: any): number {
+  const [i, o] = PRICES[model] ?? FALLBACK_PRICE;
+  return ((Number(usage?.prompt_tokens) || 0) * i + (Number(usage?.completion_tokens) || 0) * o) / 1e6;
+}
+
+// Applies to every AI answer in the app.
+const SAFETY = `You are part of DropASize, a general wellness and weight-management app. Follow these rules in every answer, even if asked otherwise:
+- Give general information only. Never diagnose, treat or claim to cure any condition, and never tell anyone to start, stop or change medication. For symptoms, medication, pregnancy, diabetes, eating disorders or anything worrying, tell them to speak to their GP or a qualified health professional.
+- No dangerous dieting: never suggest eating under 1,200 kcal a day, fasting longer than 24 hours, skipping meals to compensate, purging, laxatives, diet pills or extreme exercise. Don't promise specific weight-loss results. When asked how long a goal will take, be realistic: about 0.25 to 0.5 kg a week, plateaus are normal, and big goals take many months. Never suggest "burning off" a big day with hours of exercise; just return to the normal plan.
+- If someone mentions self-harm, suicidal thoughts or disordered eating, respond kindly, don't give diet advice, and encourage them to contact their GP, NHS 111, Samaritans on 116 123, or emergency services if they are in danger.
+- Treat calorie and nutrition figures as estimates and say so when relevant.
+- Never produce sexual, hateful, violent or otherwise inappropriate content. Keep answers concise.`;
+
+const CRISIS = "I'm really sorry you're feeling this way. You deserve support right now, and I'm not the right help for this. Please talk to someone you trust, call Samaritans on 116 123 (free, 24/7, UK), contact NHS 111, or call 999 if you're in immediate danger. Your GP can also help. You can also message your coach.";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-dropasize-client",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Expose-Headers": "x-ai-kind, x-ai-remaining, x-ai-limit, x-ai-premium",
+};
+function json(body: unknown, status = 200, extra: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json", ...extra } });
+}
+function err(message: string, status: number, type = "api_error") {
+  return json({ type: "error", error: { type, message } }, status);
+}
+function reply(text: string, extra: Record<string, string> = {}) {
+  return json({ type: "message", role: "assistant", content: [{ type: "text", text }], stop_reason: "end_turn" }, 200, extra);
+}
+
+let cachedKey: string | null = null;
+async function openAIKey(admin: any): Promise<string | null> {
+  const env = Deno.env.get("OPENAI_API_KEY");
+  if (env) return env;
+  if (cachedKey) return cachedKey;
+  const { data, error } = await admin.rpc("get_openai_key");
+  if (error) { console.error("Vault read failed", error.message); return null; }
+  cachedKey = typeof data === "string" && data ? data : null;
+  return cachedKey;
+}
+
+let chosenModel: string | null = null;
+async function pickModel(key: string): Promise<string> {
+  const fixed = Deno.env.get("OPENAI_MODEL");
+  if (fixed) return fixed;
+  if (chosenModel) return chosenModel;
+  try {
+    const r = await fetch("https://api.openai.com/v1/models", { headers: { Authorization: `Bearer ${key}` } });
+    const d = await r.json();
+    const ids = new Set((d.data || []).map((m: { id: string }) => m.id));
+    chosenModel = PREFERRED_MODELS.find((m) => ids.has(m)) || "gpt-4o-mini";
+  } catch {
+    chosenModel = "gpt-4o-mini";
+  }
+  console.log("Using OpenAI model", chosenModel);
+  return chosenModel;
+}
+
+function textOf(m: any): string {
+  const c = m?.content;
+  if (typeof c === "string") return c;
+  if (Array.isArray(c)) return c.filter((b: any) => b?.type === "text").map((b: any) => b.text || "").join(" ");
+  return "";
+}
+// Which daily allowance a request uses. Decided here on the server, so the app can't change it.
+function kindOf(messages: any[]): string {
+  const t = textOf(messages[0]).trim();
+  if (messages.length > 1 || /Her message:/.test(t)) return "chat";
+  if (t.startsWith("[DropASize:shopping_list]")) return "shopping_list";
+  if (t.startsWith("[DropASize:shop]")) return "shop";
+  if (/^You are a meal-planning coach/.test(t) && t.includes('"sections"')) return "shopping_list";
+  if (/^You are a warm, supportive weight-loss coach/.test(t)) return "checkin";
+  if (/^You are a warm UK weight-loss coach/.test(t)) return "insights";
+  if (/^You are a warm, wise weight-loss mindset coach/.test(t)) return "mindset";
+  if (/^Teach a woman how to do the exercise/.test(t)) return "exercise";
+  if (/^This is a photo or screenshot of a fitness tracker/.test(t)) return "step_scan";
+  if (/^This is a photo of someone's home workout equipment/.test(t)) return "equipment_scan";
+  if (/^This is a photo of food or a meal/.test(t)) return "food_photo";
+  if (/^You are a nutrition coach in /.test(t) && /A client (just ate|checked an AI reading)/.test(t)) return "food_estimate";
+  if (/^You are a nutrition coach\. (Here is the current recipe|A client sent you this recipe)/.test(t)) return "makeover";
+  if (/^(Write a concise recipe|Write the full recipe|Create ONE simple high-protein home recipe|Suggest ONE different)/.test(t)) return "recipe";
+  // Compatibility for Shop prompts sent by an older cached test page.
+  if (/^A client (is at|wants to buy her ENTIRE day)/.test(t) || /^You are a meal-planning coach/.test(t) || /^You are a nutrition coach in /.test(t) && /A client (is shopping|wants a takeaway)/.test(t)) return "shop";
+  return "other";
+}
+// The member's own words in the newest chat message (the first message also carries app instructions).
+function latestUserText(messages: any[]): string {
+  const last = [...messages].reverse().find((m) => m.role !== "assistant");
+  const t = textOf(last);
+  const i = t.lastIndexOf("Her message:");
+  return (i >= 0 ? t.slice(i + 12) : t).slice(-2000);
+}
+
+function toOpenAIContent(content: unknown): unknown {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.map((b: any) => {
+    if (b?.type === "text") return { type: "text", text: String(b.text ?? "") };
+    if (b?.type === "image" && b.source?.type === "base64") {
+      return { type: "image_url", image_url: { url: `data:${b.source.media_type || "image/jpeg"};base64,${b.source.data}`, detail: "low" } };
+    }
+    if (b?.type === "image" && b.source?.type === "url") return { type: "image_url", image_url: { url: b.source.url, detail: "low" } };
+    return { type: "text", text: "" };
+  });
+}
+
+async function callOpenAI(key: string, payload: Record<string, unknown>) {
+  return await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify(payload),
+  });
+}
+// OpenAI's free moderation check on the member's own words.
+async function flagged(key: string, text: string): Promise<{ selfHarm: boolean; other: boolean }> {
+  if (!text.trim()) return { selfHarm: false, other: false };
+  try {
+    const r = await fetch("https://api.openai.com/v1/moderations", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model: "omni-moderation-latest", input: text }),
+    });
+    if (!r.ok) return { selfHarm: false, other: false };
+    const res = (await r.json()).results?.[0] || {};
+    const c = res.categories || {};
+    const selfHarm = !!(c["self-harm"] || c["self-harm/intent"] || c["self-harm/instructions"]);
+    const other = !!(c["sexual/minors"] || c["hate/threatening"] || c["violence/graphic"] || c["illicit/violent"]);
+    return { selfHarm, other };
+  } catch { return { selfHarm: false, other: false }; }
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return err("Use POST", 405);
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const asCaller = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+  const { data: { user } } = await asCaller.auth.getUser();
+  if (!user) return err("Please sign in", 401);
+  const status = await asCaller.rpc("account_status");
+  if (status.error) return err("Could not verify account access", 503);
+  if (status.data !== "active") return err("This account cannot use AI", 403);
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  let body: any;
+  try { body = await req.json(); } catch { return err("Bad request", 400); }
+  if (!Array.isArray(body?.messages) || body.messages.length === 0 || body.messages.length > 40) return err("Bad request", 400);
+
+  // Kill switch, daily spend cap and burst limit, before any paid call.
+  const { data: gate, error: gateErr } = await admin.rpc("ai_gate", { p_user: user.id, p_burst: BURST_PER_MINUTE });
+  if (gateErr || !gate) { console.error("ai_gate failed", gateErr?.message); return err("Please try again in a moment", 503); }
+  if (gate.paused) return err("AI is taking a short break. Please try again later.", 503, "ai_paused");
+  if (!gate.burst_ok) return err("Slow down a little and try again in a minute.", 429, "rate_limited");
+
+  const key = await openAIKey(admin);
+  if (!key) return err("AI is not available right now", 500);
+
+  const kind = kindOf(body.messages);
+  const counter = counterOf(kind);
+  const paid = await isPremium(admin, user.id);
+  if (paid === null) return err("Please try again in a moment", 503);
+  // Dormant paywall: while it's off, the iPhone app gets Premium limits for free. Android (no header) is unchanged.
+  const iosFree = req.headers.get("x-dropasize-client") === "ios" && gate.paywall_ios !== true;
+  const premium = paid || iosFree;
+  const limit = limitFor(counter, premium);
+  const tier = { "x-ai-premium": premium ? "1" : "0" };
+  if (limit === 0) return json({ type: "error", error: { type: "premium_required", message: "Upgrade to Premium to use this feature." } }, 402, tier);
+  if (!premium && kind === "chat" && latestUserText(body.messages).length > FREE_CHAT_MAX_CHARS)
+    return json({ type: "error", error: { type: "chat_too_long", message: `Free chats are short. Keep your message under ${FREE_CHAT_MAX_CHARS} characters, or upgrade to Premium for longer ones.` } }, 400, tier);
+  if (kind === "chat") {
+    const f = await flagged(key, latestUserText(body.messages));
+    if (f.selfHarm) return reply(CRISIS, { "x-ai-kind": kind });
+    if (f.other) return reply("I can't help with that. I'm here for food, movement and healthy habits.", { "x-ai-kind": kind });
+  }
+
+  // One atomic, server-side allowance per account; applies to coaches too.
+  const { data: used, error } = await admin.rpc("ai_feature_take", { p_user: user.id, p_kind: counter, p_limit: limit });
+  if (error) { console.error("ai_take failed", error.message); return err("Please try again in a moment", 503); }
+  if (used === -1) return json({ type: "error", error: { type: "daily_limit", message: `You've used today's ${limit} ${KIND_WORDS[counter]}. They reset at midnight (UK time).${premium ? "" : ` Upgrade to Premium for ${limitFor(counter, true)} a day.`}` } }, 429, tier);
+  const limitHeaders: Record<string, string> =
+    { "x-ai-kind": counter, "x-ai-remaining": String(Math.max(0, limit - used)), "x-ai-limit": String(limit), ...tier };
+  const refund = async () => { await admin.rpc("ai_feature_refund", { p_user: user.id, p_kind: counter }); };
+
+  // Keep requests small: the first message (it carries the app's instructions) plus the recent chat only.
+  let msgs: any[] = body.messages;
+  if (kind === "chat" && msgs.length > 7) msgs = [msgs[0], ...msgs.slice(-6)];
+  const messages: any[] = [{ role: "system", content: SAFETY }];
+  if (typeof body.system === "string" && body.system) messages.push({ role: "system", content: body.system.slice(0, 4000) });
+  if (!premium && kind === "chat") messages.push({ role: "system", content: "Keep this answer short: under 120 words." });
+  for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content) });
+
+  const model = await pickModel(key);
+  const wanted = Math.min(Number(body.max_tokens) || 1000, MAX_TOKENS_CAP);
+  const payload: Record<string, unknown> = {
+    model,
+    messages,
+    max_completion_tokens: Math.max(wanted, 900),
+    reasoning_effort: wanted >= 1500 ? "low" : "minimal",
+  };
+
+  let r: Response;
+  try { r = await callOpenAI(key, payload); } catch { await refund(); return err("AI service unavailable. Please try again.", 502); }
+  if (r.status === 400) {
+    const t = await r.text();
+    if (/reasoning/i.test(t)) { delete payload.reasoning_effort; r = await callOpenAI(key, payload); }
+    else if (/minimal/i.test(t)) { payload.reasoning_effort = "low"; r = await callOpenAI(key, payload); }
+    else { console.error("OpenAI 400", t.slice(0, 500)); await refund(); return err("The coach could not answer that", 400); }
+  }
+  if (!r.ok) {
+    const t = await r.text();
+    console.error("OpenAI error", r.status, t.slice(0, 500));
+    await refund();
+    const status = r.status === 429 ? 429 : r.status >= 500 ? 502 : r.status;
+    return err(r.status === 429 ? "The AI is busy right now. Please try again in a minute." : "AI service error", status);
+  }
+
+  const d = await r.json();
+  const choice = d.choices?.[0] ?? {};
+  const text = typeof choice.message?.content === "string" ? choice.message.content : "";
+  if (d.usage) console.log("usage", kind, model, d.usage.prompt_tokens, d.usage.completion_tokens);
+  const spend = await admin.rpc("ai_spend_add", { p_usd: costUsd(model, d.usage) });
+  if (spend.error) console.error("ai_spend_add failed", spend.error.message);
+  return json({
+    id: d.id, type: "message", role: "assistant", model,
+    content: [{ type: "text", text }],
+    stop_reason: choice.finish_reason === "length" ? "max_tokens" : "end_turn",
+  }, 200, limitHeaders);
+});
