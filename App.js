@@ -14,10 +14,24 @@ import { readDailySteps } from './native/healthSteps';
 import Purchases from 'react-native-purchases';
 import { createBilling } from './native/revenueCat';
 import * as FileSystem from 'expo-file-system/legacy';
-import { Asset } from 'expo-media-library';
+import { Asset, requestPermissionsAsync as askPhotoSave } from 'expo-media-library';
 import { saveGalleryImage } from './native/saveImage';
 import { listen } from './native/voice';
-const testBilling = createBilling(Purchases, { allowTestStore: __DEV__ });
+import { appleHealth } from './native/healthKit';
+import { appleSignIn } from './native/appleSignIn';
+const IOS = Platform.OS === 'ios';
+const testBilling = createBilling(Purchases, { allowTestStore: __DEV__, ios: IOS });
+
+// iPhone only: tells the page it runs on iPhone (Apple sign-in, Apple Health, App Store wording).
+// Android gets exactly the same start-up script as before.
+const START_JS = IOS ? 'window.NT_GALLERY_SAVE=true;window.NT_IOS=true;true;' : 'window.NT_GALLERY_SAVE=true;true;';
+// iPhone-only WebView settings. Android must get none of them: its WebView passes dataDetectorTypes to
+// native code unconverted, and that crashed 1.0.20 on start. Android keeps the 1.0.19 settings exactly.
+const IOS_WEB = IOS ? {
+  mediaCapturePermissionGrantType: 'grantIfSameHostElsePrompt', bounces: false, allowsLinkPreview: false,
+  dataDetectorTypes: ['none'], contentInsetAdjustmentBehavior: 'never', automaticallyAdjustContentInsets: false,
+  keyboardDisplayRequiresUserAction: false, allowsBackForwardNavigationGestures: true,
+} : {};
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -106,6 +120,7 @@ async function hcStatus() {
 
 async function healthConnect(action, web) {
   const send = (r) => web && web.injectJavaScript(`window.ntHCResult&&window.ntHCResult(${JSON.stringify(r)});true;`);
+  if (IOS) return send(await appleHealth(action)); // iPhone: Apple Health, same answers as Health Connect
   const status = await hcStatus();
   if (action === 'status') return send({ action, status });
   if (action === 'install') {
@@ -136,7 +151,7 @@ async function handleMessage(raw, web, reload) {
   }
   if (msg.type === 'save-image') {
     let result={id:msg.id};
-    try { await saveGalleryImage(msg,{FileSystem,Asset,Platform,PermissionsAndroid}); }
+    try { await saveGalleryImage(msg,{FileSystem,Asset,Platform,PermissionsAndroid,askPhotoSave}); }
     catch(error) { result.error=error.message||'Couldn’t save this image.'; }
     if(web)web.injectJavaScript(`window.ntSavedImage&&window.ntSavedImage(${JSON.stringify(result)});true;`);
     return;
@@ -156,6 +171,11 @@ async function handleMessage(raw, web, reload) {
   }
   if (msg.type === 'voice') {
     await listen(msg, (r) => web && web.injectJavaScript(`window.ntVoiceResult&&window.ntVoiceResult(${JSON.stringify({ id: msg.id, ...r })});true;`));
+    return;
+  }
+  if (msg.type === 'apple') {
+    const r = IOS ? await appleSignIn(msg) : { error: 'unavailable' };
+    if (web) web.injectJavaScript(`window.ntAppleResult&&window.ntAppleResult(${JSON.stringify(r)});true;`);
     return;
   }
   if (msg.type === 'reload') { reload(); return; }
@@ -220,7 +240,7 @@ export default function App() {
           setBuiltInZoomControls={false}
           setDisplayZoomControls={false}
           javaScriptEnabled
-          injectedJavaScriptBeforeContentLoaded={'window.NT_GALLERY_SAVE=true;true;'}
+          injectedJavaScriptBeforeContentLoaded={START_JS}
           domStorageEnabled
           allowFileAccess={false}
           allowFileAccessFromFileURLs={false}
@@ -230,6 +250,7 @@ export default function App() {
           allowsInlineMediaPlayback
           setSupportMultipleWindows={false}
           overScrollMode="never"
+          {...IOS_WEB}
           onMessage={(e) => { if (!isOwnPage(e.nativeEvent.url)) return;
             try { if (JSON.parse(e.nativeEvent.data).type === 'startup-ready') { setLoading(false); return; } } catch {}
             handleMessage(e.nativeEvent.data, webRef.current, reload).catch(() => {}); }}
