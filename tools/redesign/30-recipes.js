@@ -116,6 +116,7 @@ module.exports = (p) => {
 #root .rd-rec-res{margin-bottom:20px}
 #root .rd-rec-fridge{margin-top:28px}
 #root .rd-rec-fh{display:flex;align-items:center;gap:8px}#root .rd-rec-fh b{font-size:17px;font-weight:800;color:#0E351D}#root .rd-rec-fh svg{color:#2F7308;flex:none}
+#root .rd-rec-sin:focus-visible,#root .rd-rec-fin:has(input:focus-visible){outline:2.5px solid var(--berry);outline-offset:2px}
 #root .rd-rec-fin{display:flex;align-items:center;gap:10px;height:48px;margin-top:12px;padding:0 4px 0 16px;border-radius:999px;background:#F3F6F1}
 #root .rd-rec-fin input{flex:1;min-width:0;border:0;background:none;outline:none;box-shadow:none;font:500 14.5px 'Plus Jakarta Sans',system-ui,sans-serif;color:#0F2418;height:100%;padding:0;margin:0}
 #root .rd-rec-go{width:40px;height:40px;border-radius:99px;background:#5DBC01;display:grid;place-items:center;color:#0E351D;border:0;cursor:pointer;flex:none;padding:0}

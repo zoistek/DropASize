@@ -5,6 +5,11 @@ module.exports = (p) => {
     'React.createElement(Ke,{name:En[L],size:15,stroke:2}),ae)))',
     '["plan","coach","recipes","recipe","out","eatsmart","fast","lists"].includes(t)&&React.createElement("div",{className:"rd-tabs rd-food-tabs",role:"tablist"},[["coach","Meals"],["recipes","Recipes"],["out","Eating out"],["fast","Fasting"],["eatsmart","Shop"],["lists","Lists"]].map(([L,ae])=>{const on=t===L||t==="plan"&&L==="coach"||t==="recipe"&&L==="recipes";return React.createElement("button",{key:L,role:"tab","aria-selected":on,className:on?"on":"",onClick:()=>n(L)},ae)}))');
 
+  // Coach's meals: remember the kcal actually logged per slot (not just a flag), so "eaten" never follows later target changes.
+  p.one('const ne={...h,[w]:!0};u(ne),await W({logged:ne});','const ne={...h,[w]:Math.round(B.k)||!0};u(ne),await W({logged:ne});');
+  // Recipe sheet focus: move focus in on open, trap Tab (Esc closes), give focus back to the trigger on close.
+  p.one('function CoachMeals(){', 'var cmTrig="";function cmSheetRef(el){if(el){if(!el.contains(document.activeElement)){var f=el.querySelector("button:not([disabled])");f&&f.focus({preventScroll:!0})}}else setTimeout(function(){if(document.querySelector(".rd-cm-sheet"))return;var t=[].find.call(document.querySelectorAll("[data-trig]"),function(x){return x.getAttribute("data-trig")===cmTrig});t&&t.focus({preventScroll:!0})},0)}\nfunction cmTrapKey(ev,close){if(ev.key==="Escape"){ev.stopPropagation();close();return}if(ev.key!=="Tab")return;var b=ev.currentTarget.querySelectorAll("button:not([disabled]),input,[tabindex]:not([tabindex=\\"-1\\"])");if(!b.length)return;var a=b[0],z=b[b.length-1],c=document.activeElement;if(ev.shiftKey&&(c===a||!ev.currentTarget.contains(c))){ev.preventDefault();z.focus()}else if(!ev.shiftKey&&(c===z||!ev.currentTarget.contains(c))){ev.preventDefault();a.focus()}}\nfunction CoachMeals(){');
+
   // (2-4) Coach's meals render: everything after the data/handlers is replaced; state + handlers (W,G,L,V,se,pe,z,Z,U) are reused.
   p.span('const q={background:e.card,borderRadius:20,padding:16,marginBottom:12,boxShadow:"0 0 0 1px rgba(15,36,24,.06)"},he=w=>',
     'so check the label.")));}',
@@ -12,12 +17,12 @@ module.exports = (p) => {
 IC={chk:"m5 12.5 4.5 4.5L19 7",swap:"M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",down:"m6 9 6 6 6-6",right:"m9 6 6 6-6 6",left:"m15 6-6 6 6 6",x:"M6 6l12 12M18 6 6 18",info:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",book:"M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11",list:"M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",search:"M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5"},
 emo=m=>(cmSplit.find(T=>T[0]===m)||[])[2]||"\\u{1F37D}",
 xe=!/^(vegetarian|vegan|jain|swaminarayan)/i.test(j)?cmProtPortion(o.startWeight||o.weight):null,
-we=({r:w,share:N,slot:B,v})=>{const ne=pe(w,N),key=B||w.id,ye=s===key,open=()=>p(key),done=!!(B&&h[B]),ate=()=>U(B,w,ne),
+we=({r:w,share:N,slot:B,v})=>{const ne=pe(w,N),key=B||w.id,ye=s===key,open=()=>{cmTrig=key+":"+v;p(key)},done=!!(B&&h[B]),ate=()=>U(B,w,ne),
 kick=ce("div",{className:"rd-cm-kick"},B||w.m,v==="hero"?ce("span",null," \\xB7 Up next"):done?ce("span",null," \\xB7 Eaten"):null),
 meta=ce("div",{className:"rd-cm-meta"},ce("b",null,Math.round(ne.k))," kcal \\xB7 ",ce("b",null,Math.round(ne.p),"g")," protein"),
 notes=[V&&!G.includes(w)&&ce("div",{key:"j",className:"rd-cm-note"},"\\u{1F331} Make it without onion and garlic",/^jain/i.test(j)?", ginger, potato or carrot":"","."),ne.f>1.6&&ce("div",{key:"b",className:"rd-cm-note rd-mut"},"Big portion for your calories. Split it into two, or keep some for later.")],
 ateBtn=cls=>done?ce("button",{className:cls,disabled:!0},"\\u2713 Logged"):ce("button",{className:cls,onClick:ate},ic(IC.chk,18),"Ate this"),
-sheet=ye&&ce(React.Fragment,null,ce("div",{className:"rd-scrim",onClick:()=>p("")}),ce("div",{className:"rd-sheet rd-cm-sheet",role:"dialog","aria-label":w.n},
+sheet=ye&&ce(React.Fragment,null,ce("div",{className:"rd-scrim",onClick:()=>p("")}),ce("div",{className:"rd-sheet rd-cm-sheet",role:"dialog","aria-modal":!0,"aria-label":w.n,ref:typeof cmSheetRef=="function"?cmSheetRef:void 0,onKeyDown:ev=>cmTrapKey(ev,()=>p(""))},
  ce("div",{className:"rd-photo rd-cm-sp","data-photo":w.id},ce("span",{"aria-hidden":!0},emo(B||w.m)),ce("button",{className:"rd-add rd-cm-x","aria-label":"Close",onClick:()=>p("")},ic(IC.x))),
  kick,ce("h2",{className:"rd-cm-st2"},w.n),meta,notes,
  ce("div",{className:"rd-cm-subh"},ce("b",null,"Your portion"),ce("span",{className:"rd-mut rd-sm"},"raw weights")),
@@ -25,10 +30,10 @@ sheet=ye&&ce(React.Fragment,null,ce("div",{className:"rd-scrim",onClick:()=>p(""
  ce("div",{className:"rd-cm-subh"},ce("b",null,"Method")),ce("p",{className:"rd-cm-how"},w.how),
  ce("button",{className:"rd-btn soft",onClick:()=>setCook({r:{n:w.n,steps:ntCoachSteps(w)},slot:B||w.m,recipe:w,macros:ne})},"Start cook mode"),
  B&&ce("div",{className:"rd-cm-foot"},ce("button",{className:"rd-btn soft rd-cm-fs",onClick:()=>Z(B)},ic(IC.swap,18),"Swap"),ateBtn("rd-btn"))));
-if(v==="hero")return ce("div",{className:"rd-card rd-cm-hero"},ce("div",{className:"rd-photo rd-cm-hp","data-photo":w.id,"aria-hidden":!0,onClick:open},emo(B||w.m)),ce("div",{className:"rd-cm-hb"},kick,ce("div",{className:"rd-cm-ht"},w.n),meta,notes,ce("div",{className:"rd-cm-acts"},ateBtn("rd-btn"),ce("button",{className:"rd-btn soft",onClick:()=>p(ye?"":key)},"See recipe"),B&&ce("button",{className:"rd-btn soft rd-cm-sw","aria-label":"Swap",onClick:()=>Z(B)},ic(IC.swap)))),sheet);
-if(v==="grid")return ce("div",{className:"rd-cm-gw"},ce("button",{className:"rd-cm-gc",onClick:open},ce("div",{className:"rd-photo rd-cm-gp","data-photo":w.id,"aria-hidden":!0},emo(w.m)),ce("div",{className:"rd-cm-gb"},kick,ce("div",{className:"rd-cm-mt"},w.n),ce("div",{className:"rd-cm-meta"},Math.round(ne.k)," kcal \\xB7 ",Math.round(ne.p),"g"))),sheet);
-return ce("div",{className:"rd-card rd-cm-row"},ce("button",{className:"rd-cm-rb",onClick:open},ce("div",{className:"rd-photo rd-cm-rp","data-photo":w.id,"aria-hidden":!0},emo(B||w.m)),ce("div",{className:"rd-cm-rt"},kick,ce("div",{className:"rd-cm-mt"},w.n),meta)),B&&ce("button",{className:"rd-add rd-cm-tick"+(done?" done":""),disabled:done,"aria-label":done?"Logged":"Ate this",onClick:ate},ic(IC.chk,18)),sheet);};
-let ze={k:0,p:0},eat=0;const meals=cmSplit.map(([w,N])=>{const B=se(w);if(!B)return{w};const ne=pe(B,N);ze.k+=ne.k;ze.p+=ne.p;if(h[w])eat+=ne.k;return{w,N,B};}),nx=meals.find(x=>x.B&&!h[x.w]),
+if(v==="hero")return ce("div",{className:"rd-card rd-cm-hero"},ce("div",{className:"rd-photo rd-cm-hp","data-photo":w.id,"aria-hidden":!0,onClick:open},emo(B||w.m)),ce("div",{className:"rd-cm-hb"},kick,ce("div",{className:"rd-cm-ht"},w.n),meta,notes,ce("div",{className:"rd-cm-acts"},ateBtn("rd-btn"),ce("button",{className:"rd-btn soft","data-trig":key+":hero",onClick:()=>{cmTrig=key+":hero";p(ye?"":key)}},"See recipe"),B&&ce("button",{className:"rd-btn soft rd-cm-sw","aria-label":"Swap",onClick:()=>Z(B)},ic(IC.swap)))),sheet);
+if(v==="grid")return ce("div",{className:"rd-cm-gw"},ce("button",{className:"rd-cm-gc","data-trig":key+":grid",onClick:open},ce("div",{className:"rd-photo rd-cm-gp","data-photo":w.id,"aria-hidden":!0},emo(w.m)),ce("div",{className:"rd-cm-gb"},kick,ce("div",{className:"rd-cm-mt"},w.n),ce("div",{className:"rd-cm-meta"},Math.round(ne.k)," kcal \\xB7 ",Math.round(ne.p),"g"))),sheet);
+return ce("div",{className:"rd-card rd-cm-row"},ce("button",{className:"rd-cm-rb","data-trig":key+":row",onClick:open},ce("div",{className:"rd-photo rd-cm-rp","data-photo":w.id,"aria-hidden":!0},emo(B||w.m)),ce("div",{className:"rd-cm-rt"},kick,ce("div",{className:"rd-cm-mt"},w.n),meta)),B&&ce("button",{className:"rd-add rd-cm-tick"+(done?" done":""),disabled:done,"aria-label":done?"Logged":"Ate this",onClick:ate},ic(IC.chk,18)),sheet);};
+let ze={k:0,p:0},eat=0;const meals=cmSplit.map(([w,N])=>{const B=se(w);if(!B)return{w};const ne=pe(B,N);ze.k+=ne.k;ze.p+=ne.p;if(h[w])eat+=typeof h[w]=="number"?h[w]:ne.k;return{w,N,B};}),nx=meals.find(x=>x.B&&!h[x.w]),
 Le=ce("div",{className:"rd-cm-sum"},ce("div",{className:"rd-cm-stop"},ce("div",null,ce("div",{className:"rd-cm-big"},Math.round(ze.k).toLocaleString(),ce("small",null," kcal")),ce("div",{className:"rd-cm-cap"},"Coach's plan for today")),ce("div",{style:{textAlign:"right"}},ce("div",{className:"rd-cm-mid"},Math.round(ze.p)," g"),ce("div",{className:"rd-cm-cap"},"protein",a.protein?\` \\xB7 goal \${a.protein} g\`:""))),
  ce("div",{className:"rd-cm-seg"},cmSplit.map(([w,N])=>ce("i",{key:w,className:h[w]?"on":"",style:{flex:N}}))),ce("div",{className:"rd-cm-cap"},Math.round(eat).toLocaleString()," of ",$.toLocaleString()," kcal eaten"),o.cookPref==="rarely"&&ce("div",{className:"rd-cm-cap"},"Short on time? See Eating out")),
 dl=/^(none|no restrictions)$/i.test(j)?"Any":j,
@@ -106,6 +111,7 @@ t==="foods"&&ce(React.Fragment,null,back("Food list"),ce("label",{className:"rd-
 #root .rd-cm-gp{height:128px;font-size:36px}
 #root .rd-cm-gb{padding:10px 12px 14px}#root .rd-cm-gb .rd-cm-mt{font-size:14px}
 #root .rd-cm-search{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;height:48px;padding:0 14px;color:#66706A;margin-bottom:14px}
+#root .rd-cm-search:has(input:focus-visible){outline:2.5px solid var(--berry);outline-offset:2px}
 #root .rd-cm-search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:16px;font-family:inherit;color:#0F2418;height:100%;padding:0}
 #root .rd-cm-cats{margin-bottom:14px}
 #root .rd-cm-foods{padding:4px 18px}
