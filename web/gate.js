@@ -85,7 +85,7 @@
     try{
       var r=await realFetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:h,body:JSON.stringify(body||{}),signal:controller.signal});
       var d={};try{d=await r.json()}catch(e){if(controller.signal.aborted)throw e}
-      if(!r.ok){var m=d.msg||d.error_description||d.message||d.error||'Something went wrong';throw new Error(m)}
+      if(!r.ok){var m=d.msg||d.error_description||d.message||d.error||'Something went wrong',er=new Error(m);er.status=r.status;throw er}
       return d;
     }catch(e){if(controller.signal.aborted)throw new Error('The connection timed out. Check your internet and try again.');throw e}
     finally{clearTimeout(timeout)}
@@ -104,9 +104,14 @@
     var t=await token();
     var h={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};
     for(var k in (extra||{}))h[k]=extra[k];
-    var r=await realFetch(SB_URL+'/rest/v1/'+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined});
-    if(!r.ok)throw new Error('Sync failed ('+r.status+')');
-    return r.status===204?null:r.json().catch(function(){return null});
+    /* A hanging request must not keep the splash up: time out like authCall, so boot falls back to the offline start */
+    var controller=new AbortController(),timeout=setTimeout(function(){controller.abort()},15000);
+    try{
+      var r=await realFetch(SB_URL+'/rest/v1/'+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+      if(!r.ok)throw new Error('Sync failed ('+r.status+')');
+      return r.status===204?null:await r.json().catch(function(e){if(controller.signal.aborted)throw e;return null});
+    }catch(e){if(controller.signal.aborted)throw new Error('The connection timed out. Check your internet and try again.');throw e}
+    finally{clearTimeout(timeout)}
   }
 
   /* ---------- cloud sync ---------- */
@@ -587,7 +592,10 @@
     if(r.action==='connect'||r.action==='sync'){
       hcBusy=false;
       var was=hcSaved();
-      if(r.days&&session&&(r.action==='connect'||(was&&was.on))){
+      /* iPhone reports refused Steps access as "no data", so an empty first read can't confirm the connection */
+      if(IOS&&r.action==='connect'&&r.days&&!r.error&&!Object.keys(r.days).length){
+        window.ntToast('No steps found in '+HCN+' yet. If you didn\u2019t allow Steps, turn it on in Settings > Health > Data Access & Devices, then connect again.');
+      }else if(r.days&&session&&(r.action==='connect'||(was&&was.on))){
         applyHealthSteps(r.days);
         hcSet({uid:session.user.id,on:true,last:r.at||Date.now()});
         if(r.action==='connect')window.ntToast(HCN+' connected. Steps synced.');
@@ -919,15 +927,20 @@
       for(j=0;j<8;j++)H[j]=H[j]+a[j]|0}
     return H.map(function(v){return (v>>>0).toString(16).padStart(8,'0')}).join('');
   }
+  /* One Apple request at a time: a second tap would replace appleNonce before the first result arrives */
+  var appleBusy=0;
   async function appleStart(options){
     if(!IOS||!window.ReactNativeWebView)throw new Error('Sign in with Apple is available in the iPhone app.');
+    if(appleBusy&&Date.now()-appleBusy<120000)return;
+    appleBusy=Date.now();
     if(options&&options.completeOnboarding)stageGoogleQuiz();else lsDel(QUIZ_PENDING);
     var r=new Uint8Array(16);crypto.getRandomValues(r);appleNonce=hex(r);
-    var hashed=await sha256(appleNonce);
+    var hashed;try{hashed=await sha256(appleNonce)}catch(e){appleBusy=0;throw e}
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'apple',id:'apple',nonce:hashed}));
   }
   function appleSay(t){var m=document.getElementById('ntl-msg');if(m&&document.getElementById('ntl-a')){m.innerHTML='<div class="msg err"></div>';m.firstChild.textContent=t}else if(window.ntToast)window.ntToast(t)}
   window.ntAppleResult=async function(r){
+    appleBusy=0;
     var b=document.getElementById('ntl-a');if(b)b.disabled=false;
     if(!r||!r.idToken){if(r&&!r.cancelled)appleSay(r.error==='unavailable'?'Sign in with Apple isn\u2019t available on this device.':(r.error||'Apple sign-in failed. Please try again.'));return}
     try{
@@ -1239,7 +1252,8 @@
     if(session&&session.user){
       try{await token();await enter(session.user,null);return}
       catch(e){
-        if(/Failed to fetch|network/i.test(String(e&&e.message))&&lsGet(OWNER_KEY)===session.user.id){try{window.ntLibrary=JSON.parse(lsGet('ntlib')||'[]')}catch(x){}try{window.ntCoach=JSON.parse(lsGet('ntcoach')||'{}')}catch(x){}startApp();setTimeout(hcBoot,600);return}
+        /* Supabase unreachable, timing out or 5xx: open the saved data like offline, never log the member out */
+        if((/Failed to fetch|network|timed out|Sync failed \(5\d\d\)/i.test(String(e&&e.message))||(e&&e.status>=500))&&lsGet(OWNER_KEY)===session.user.id){try{window.ntLibrary=JSON.parse(lsGet('ntlib')||'[]')}catch(x){}try{window.ntCoach=JSON.parse(lsGet('ntcoach')||'{}')}catch(x){}startApp();setTimeout(hcBoot,600);return}
         saveSession(null);showLogin('Please log in again.');return;
       }
     }

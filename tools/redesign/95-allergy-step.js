@@ -5,7 +5,7 @@ module.exports = (p) => {
   const h = 'React.createElement';
   p.one('/* DropASize signup answers: */\n', '/* DropASize signup answers: */\n' +
     'window.NT_ALLERGIES=["Lactose / dairy","Gluten","Nuts","Peanuts","Eggs","Fish","Shellfish","Soy","Sesame"];\n' +
-    'window.ntAllergyList=function(sel,other){var a=(sel||[]).filter(function(x){return x!=="None"});String(other||"").split(",").forEach(function(x){x=x.trim().slice(0,40);if(x&&a.indexOf(x)<0)a.push(x)});return a.slice(0,12)};\n' +
+    'window.ntAllergyList=function(sel,other){var a=(sel||[]).filter(function(x){return x!=="None"});String(other||"").split(",").forEach(function(x){x=x.trim();if(x&&a.indexOf(x)<0)a.push(x)});return a};\n' +
     'window.ntAllergySplit=function(a){a=Array.isArray(a)?a:typeof a==="string"&&a.trim()?a.split(","):null;if(!a)return{sel:[],other:""};if(!a.length)return{sel:["None"],other:""};a=a.map(function(x){return String(x).trim()});' +
     'return{sel:a.filter(function(x){return NT_ALLERGIES.indexOf(x)>=0}),other:a.filter(function(x){return x&&NT_ALLERGIES.indexOf(x)<0}).join(", ")}};\n' +
     // chips + "anything else" field; chip/field/inputStyle come from the caller so it matches each screen

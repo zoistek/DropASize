@@ -93,9 +93,14 @@ h("div",{className:"rd-goals-h"},h("b",null,"Daily goals"),h("button",{type:"but
 g?h("div",null,${JSON.stringify(F)}.map(([k,l,u,c])=>h("label",{key:k,className:"rd-goal m-"+c},h("span",null,h("i",{"aria-hidden":"true"}),l),h("input",{type:"number",inputMode:"numeric",min:k==="calories"?1200:0,step:k==="calories"?50:1,value:g[k],placeholder:"Auto",onChange:e=>{setG({...g,[k]:e.target.value}),setTc({...tc,[k]:!0})}}),h("small",null,u))),
 num(g.calories)!=null&&num(g.calories)<1200&&h("p",{className:"rd-goal-note"},"1,200 kcal is the lowest daily target we set."),
 h("button",{type:"button",className:"rd-btn",disabled:busy,onClick:save},busy?"Saving\\u2026":"Save goals")):null));}
-function Da({go:t}={}){React.useEffect(()=>()=>{window.ntViewDay=null},[]);const n=ntUseView(),past=n<ntDay(),[vk,setVk]=p(n),[gl,setGl]=p(!1),`);
+function Da({go:t}={}){React.useEffect(()=>()=>{window.ntViewDay=null},[]);const n=ntUseView(),past=n<ntDay(),[vk,setVk]=p(n),nR=React.useRef(n),[gl,setGl]=p(!1),`);
   // a new day: drop the old list and let the loader run again
-  p.one('S||T();async function P(I)', 'vk!==n&&(setVk(n),s(null),B(!1));S||T();async function P(I)');
+  // a stale loader or food operation from another day saves to its own day but never replaces this day's list (nR = day on screen)
+  p.one('s(Array.isArray(X)?X:[]);}catch{s([]);}}S||T();async function P(I){s(I),await te(`food-log-${n}`,JSON.stringify(I)),I.length>0&&$e();}', 'nR.current===n&&s(Array.isArray(X)?X:[]);}catch{nR.current===n&&s([]);}}nR.current=n;vk!==n&&(setVk(n),s(null),B(!1));S||T();async function P(I){nR.current===n&&s(I),await te(`food-log-${n}`,JSON.stringify(I)),I.length>0&&$e(n);}');
+  // a bare-number daily-target (old/odd saves) is read as calories instead of crashing Today
+  p.one('async function T(){B(!0);try{const I=await ee("daily-target");a(I?JSON.parse(I):{calories:1400,protein:100});}', 'async function T(){B(!0);try{const I=await ee("daily-target"),j=I?JSON.parse(I):null;a(j&&typeof j=="object"?j:{calories:Number(j)||1400,protein:100});}');
+  // food logged on a past day marks that day active, not today
+  p.one('async function $e(){const t=ntDay();', 'async function $e(d){const t=d||ntDay();');
 
   // ---- hero: back-to-today bar, edit goals, coloured macros incl. fibre, past-day copy
   const h2E = s => s.replace(/\bh\(/g, E + '(');

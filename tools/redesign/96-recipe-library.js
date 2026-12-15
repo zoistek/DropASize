@@ -21,7 +21,7 @@ function ntRecLibMap(row){var d=row.data,n=String(d.name||row.id),low=n.toLowerC
   ing:ings.map(function(i){return i.g+(/\b(water|milk|juice|stock|broth)\b/i.test(i.name)?"ml ":"g ")+i.name}),steps:steps,tags:Array.isArray(d.tags)?d.tags.map(String):[],alg:alg,lib:1};
  // the photo only shows once it has loaded (ntPhoto); offline the emoji stays
  Object.defineProperty(r,"img",{get:function(){return typeof ntPhoto=="function"?ntPhoto(row.id):""},enumerable:!1});
- return{r:r,c:{id:row.id,cu:cu,m:meal,d:diet,n:n,how:steps.join(" "),steps:steps,ing:ings.map(function(i){return[String(i.name),Number(i.g)]}),base:base,cl:base.c*4<=base.k*.2?"Low carb":void 0,alg:alg,lib:1},fd:fd}}
+ return{r:r,c:{id:row.id,cu:cu,m:meal,d:diet,n:n,how:steps.join(" "),steps:steps,ing:ings.map(function(i){return[String(i.name),Number(i.g)]}),nut:Object.fromEntries(fd),base:base,cl:base.c*4<=base.k*.2?"Low carb":void 0,alg:alg,lib:1},fd:fd}}
 function ntRecLibSync(){var rows=ntRecLibRows();if(NT_RL.done===rows)return;NT_RL.done=rows;var c=window.ntCoach||{},cr=c.recipes||cmData.recipes,fd=c.fd||cmData.fd;
  [Et,cr].forEach(function(a){for(var i=a.length-1;i>=0;i--)a[i]&&a[i].lib&&a.splice(i,1)});
  rows.forEach(function(row){try{if(!row||!/^R\d{3,6}$/.test(row.id)||!row.data||!Array.isArray(row.data.ingredients)||Et.some(function(x){return x.id===row.id}))return;
@@ -38,6 +38,10 @@ window.ntRecLibMap=ntRecLibMap;/*}ntRecLib*/`;
   const HOOK = (st, ef) => `typeof ntRecLibSync=="function"&&ntRecLibSync();const[,ntRL]=${st}(0);${ef}(()=>{const f=()=>{typeof ntRecLibSync=="function"&&ntRecLibSync();ntRL(x=>x+1)};window.addEventListener("nt-reclib",f);return()=>window.removeEventListener("nt-reclib",f)},[]);`;
   p.one('function na({go:t}={}){', 'function na({go:t}={}){' + HOOK('p', 'ye'));
   p.one('function CoachMeals(){', 'function CoachMeals(){' + HOOK('cmState', 'cmEffect'));
+
+  // library recipes use their own per-100g values (c.nut); a same-named built-in food in fd keeps its own numbers
+  p.one('const f=cmD().fd[r];f&&(n+=', 'const f=t.nut&&t.nut[r]||cmD().fd[r];f&&(n+=');
+  p.one('a=o.some(f=>(cmD().fd[f]||{}).d==="Meat")', 'a=o.some(f=>(t.nut&&t.nut[f]||cmD().fd[f]||{}).d==="Meat")');
 
   // FR-13: the row's allergens field counts too (diet + allergy text vs. dairy/eggs/gluten/nuts/...)
   p.one('if(!t.trim()||t.trim()==="no restrictions")return!0;',

@@ -12,6 +12,8 @@ const r=Et.find(x=>x.id==='R0001'),c=cmData.recipes.find(x=>x.id==='R0001');
 assert.equal(r.ing[0],'110g Cooked king prawns');assert(r.flags.includes('fish')&&!r.flags.includes('meat'));assert(r.e&&r.hue&&r.steps.length&&r.k===330);
 assert.deepEqual(c.ing[0],['Cooked king prawns',110]);assert(Math.abs(c.base.k-330)<25,'coach macros from per-100g values: '+c.base.k);
 assert(cmData.fd['Cooked king prawns'].k===68&&cmData.fd['Whole eggs'].k===139,'new foods added, existing kept');
+cmData.fd['Pomegranate seeds']={k:76};assert.equal(cmData.recipes.find(x=>x.id==='R0113').nut['Pomegranate seeds'].k,51,'library recipes keep their own nutrients');
+assert(html.includes('const f=t.nut&&t.nut[r]||cmD().fd[r]'),'cmMacros prefers recipe nutrients');
 for(const x of cmData.recipes.slice(1))assert(Math.abs(x.base.k-Et.find(y=>y.id===x.id).k)<=Math.max(40,x.base.k*.12),'macros add up '+x.id);
 const ok=(x,t)=>api.ntDietOk(x,t);
 for(const x of Et.slice(1)){const cm=cmData.recipes.find(y=>y.id===x.id);
