@@ -567,11 +567,11 @@ function tabOverview(M,el){
   };
 }
 
-/* Sign-up answers (004 FR-9): every quiz answer, read through rpc/coach_signup_answers (same consent rule as the profile) */
-var SU_ORDER=[['name','Name'],['joined','Signed up'],['age','Age'],['sex','Sex'],['height','Height'],['weight','Starting weight'],['goal','Goal weight'],['activity','Activity level'],['style','Eating style'],['diet','Dietary requirements'],
+/* Sign-up answers (004 FR-9): every quiz answer, read through rpc/coach_signup_answers (every coach sees every member’s answers) */
+var SU_ORDER=[['name','Name'],['joined','Signed up'],['age','Age'],['sex','Sex'],['height','Height'],['weight','Starting weight'],['goal','Goal weight'],['activity','Activity level'],['style','Eating style'],['diet','Dietary requirements'],['allergies','Allergies'],
   ['cookPref','Cooking'],['cuisines','Favourite food'],['country','Country'],['stores','Where they shop'],['train','Training week'],['sleep','Sleep on a typical night'],['stress','Stress lately'],['health','Safety check'],
   ['why','Their why'],['forWho','Doing it for'],['event','Event coming up'],['tier','Membership'],['inviteUsed','Invite code'],['inviteTyped','Invite code typed'],['consent','Agreements']];
-var SU_SKIP={v:1,source:1,at:1,heightUnit:1,weightUnit:1};
+var SU_SKIP={v:1,source:1,at:1,allergiesChanged:1,heightUnit:1,weightUnit:1};
 function cap(s){s=String(s);return s.charAt(0).toUpperCase()+s.slice(1)}
 function suValue(k,v,a){
   if(v===undefined||v===null||v==='')return '';
@@ -584,6 +584,7 @@ function suValue(k,v,a){
     case 'sleep':return esc({u5:'Under 5 h','5-6':'5–6 h','7-8':'7–8 h','9+':'9 h or more'}[v]||v);
     case 'country':return esc(COUNTRY[v]||v);
     case 'tier':return esc(TIER[v]||v);
+    case 'allergies':v=Array.isArray(v)?v:String(v).split(',');return v.length?esc(v.join(', ')):'None';
     case 'stores':case 'cuisines':return esc(arr(v).join(', ')||'');
     case 'train':v=obj(v);return esc([v.daysN?v.daysN+' days a week':'',v.mins?v.mins+' min a session':'',v.place?{home:'at home',gym:'at the gym',both:'home and gym'}[v.place]||v.place:''].filter(Boolean).join(' · '));
     case 'why':return typeof v==='object'?(v.statement?'“'+esc(v.statement)+'”':''):esc(v);
@@ -596,7 +597,6 @@ function suValue(k,v,a){
 }
 function signupAnswersHtml(r){
   r=obj(r);
-  if(r.shared===false)return '<div class="empty">They haven’t chosen to share their details with their coach, so their sign-up answers stay private. Once they turn sharing on in the app, the answers appear here.</div>';
   var a=obj(r.answers);
   if(!Object.keys(a).length)return '<div class="empty">No sign-up answers saved yet. They appear after the member next opens the app.</div>';
   var pairs=SU_ORDER.map(function(x){return [x[1],suValue(x[0],a[x[0]],a)]});
