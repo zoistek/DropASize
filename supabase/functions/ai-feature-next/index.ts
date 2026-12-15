@@ -12,18 +12,34 @@ const KIND_WORDS: Record<string, string> = {
   recipe: "recipe builds", makeover: "recipe makeovers", checkin: "check-in feedbacks",
   insights: "weekly insights", mindset: "mindset notes", exercise: "exercise guides",
   food_estimate: "food estimates", food_photo: "food photo scans", step_scan: "step scans",
-  equipment_scan: "equipment scans", other: "other AI builds",
+  equipment_scan: "equipment scans", rewrite: "recipe rewrites", other: "other AI builds",
 };
 // Daily allowances. Free accounts only get coach chat and food logging (typed, voice and photo share one "food_log" count);
 // every other AI feature is Premium only. Premium: 50 coach messages, 50 food logs, 20 recipes (and recipe makeovers), 50 of anything else.
 const FREE_LIMITS: Record<string, number> = { chat: 10, food_log: 10 };
-const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20 };
+const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20, rewrite: 10 }; // rewrite = "cook without these" recipe rewrites (Premium only)
 const PREMIUM_DEFAULT = 50;
 const FREE_CHAT_MAX_CHARS = 600;
 const BURST_PER_MINUTE = 10;
 const limitFor = (counter: string, premium: boolean) => premium ? (PREMIUM_LIMITS[counter] ?? PREMIUM_DEFAULT) : (FREE_LIMITS[counter] ?? 0);
 // Typed food, voice and photo food logs count against the same allowance.
 const counterOf = (kind: string) => kind === "food_estimate" || kind === "food_photo" ? "food_log" : kind;
+// 004 FR-13: the member's diet and allergies (from sign-up / settings) go into every food answer, read here so the app can't skip it.
+const DIET_KINDS = new Set(["chat", "recipe", "makeover", "rewrite", "shop", "shopping_list", "insights", "other"]);
+const parseVal = (v: unknown) => { if (typeof v !== "string") return v && typeof v === "object" ? v : {}; try { const j = JSON.parse(v); return j && typeof j === "object" ? j : {}; } catch { return {}; } };
+async function dietRuleFor(admin: any, uid: string, kind: string): Promise<string> {
+  if (!DIET_KINDS.has(kind) || typeof admin?.from !== "function") return "";
+  try {
+    const { data } = await admin.from("user_data").select("key,value").eq("user_id", uid).in("key", ["daily-target", "profile"]);
+    const by: Record<string, any> = {}; for (const r of data || []) by[r.key] = parseVal(r.value);
+    const diet = String(by["daily-target"]?.diet || by.profile?.diet || "").trim().slice(0, 80);
+    const raw = by.profile?.allergies ?? by.profile?.intolerances ?? by["daily-target"]?.allergies;
+    const allergies = (Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : []).map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 12).join(", ").slice(0, 200);
+    const hasDiet = diet && !/^no restrictions$/i.test(diet);
+    if (!hasDiet && !allergies) return "";
+    return `MEMBER DIETARY RULES, MANDATORY, ZERO EXCEPTIONS:${hasDiet ? ` diet: ${diet}.` : ""}${allergies ? ` Allergies/intolerances: ${allergies}.` : ""} Never suggest food, ingredients, recipes or shopping items that break these, including hidden forms in sauces, stocks, desserts and drinks (e.g. halal: no pork, gelatine or alcohol; vegetarian: no meat or fish; vegan: also no dairy, eggs or honey; lactose: no milk, cheese, yoghurt, butter, cream, ghee or whey; nuts: no nuts or nut oils). If unsure whether something complies, leave it out.`;
+  } catch (e) { console.error("diet lookup failed", (e as Error)?.message); return ""; }
+}
 async function isPremium(admin: any, uid: string): Promise<boolean | null> {
   const { data, error } = await admin.rpc("is_premium", { p_user: uid });
   if (error) { console.error("is_premium failed", error.message); return null; }
@@ -111,6 +127,7 @@ function kindOf(messages: any[]): string {
   if (messages.length > 1 || /Her message:/.test(t)) return "chat";
   if (t.startsWith("[DropASize:shopping_list]")) return "shopping_list";
   if (t.startsWith("[DropASize:shop]")) return "shop";
+  if (t.startsWith("[DropASize:rewrite]")) return "rewrite";
   if (/^You are a meal-planning coach/.test(t) && t.includes('"sections"')) return "shopping_list";
   if (/^You are a warm, supportive weight-loss coach/.test(t)) return "checkin";
   if (/^You are a warm UK weight-loss coach/.test(t)) return "insights";
@@ -230,6 +247,8 @@ Deno.serve(async (req: Request) => {
   const messages: any[] = [{ role: "system", content: SAFETY }];
   if (typeof body.system === "string" && body.system) messages.push({ role: "system", content: body.system.slice(0, 4000) });
   if (!premium && kind === "chat") messages.push({ role: "system", content: "Keep this answer short: under 120 words." });
+  const dietRule = await dietRuleFor(admin, user.id, kind);
+  if (dietRule) messages.push({ role: "system", content: dietRule });
   for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content) });
 
   const model = await pickModel(key);

@@ -207,6 +207,15 @@
     }catch(e){try{window.ntLibrary=JSON.parse(lsGet('ntlib')||'[]')}catch(x){}}
   }
 
+  /* Recipe library (Supabase recipe_library): fetched in the background, never awaited, so start-up and offline are untouched.
+     The app reads window.ntRecLib (or the "ntreclib" cache) and re-renders on "nt-reclib". */
+  function loadRecipeLib(){
+    rest("GET","recipe_library?active=eq.true&select=id,meal,cuisine,diet,data,photo&order=id.asc&limit=5000").then(function(rows){
+      if(!Array.isArray(rows))return;window.ntRecLib=rows;try{rawSet.call(localStorage,"ntreclib",JSON.stringify(rows))}catch(e){}
+      try{window.dispatchEvent(new Event("nt-reclib"))}catch(e){}
+    }).catch(function(){});
+  }
+
   /* ---------- small notices (AI allowance left, etc.) ---------- */
   window.ntToast=function(t){
     var old=document.getElementById('nt-toast');if(old)old.remove();
@@ -830,6 +839,7 @@
       try{var a=JSON.parse(lsGet('nt:account'));delete a.pw;a.email=a.email||user.email;origSetSilent('nt:account',JSON.stringify(a))}catch(e){}
     }
     window.ntSessionEmail=user.email;
+    loadRecipeLib();
     await Promise.all([loadRole(),loadLibrary(),loadCoachMeals(),loadAvatar()]);
     await askPermissionsOnce(user);
     startApp();
