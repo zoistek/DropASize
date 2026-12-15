@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DropASize</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F4F6F2;font-family:Arial,sans-serif;color:#0F2418;padding:16px;box-sizing:border-box}
+main{max-width:420px;width:100%;background:#fff;border:1px solid #DFEBD5;border-radius:24px;padding:28px;text-align:center}
+h1{margin:0 0 12px;font-size:28px;color:#0E351D}p{line-height:1.6;margin:0 0 18px}
+a.btn{display:inline-block;background:#0E351D;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px}
+small{display:block;margin-top:18px;color:#6B726E}small a{color:#0E351D}
+</style></head><body>
+<main id="m">
+<h1>DropASize</h1>
+<p>DropASize is an Android app. Download it from Google Play to get started.</p>
+<a class="btn" href="https://play.google.com/store/apps/details?id=com.zoistek.nourishthrive">Get it on Google Play</a>
+<small><a href="delete-account.html">Delete your account</a></small>
+</main>
+<script>
+/* The coach panel's Google sign-in returns here. Hand the login to /admin/; the app itself is not served on the web. */
+(function(){
+  var SB_URL='https://jzctsfvowmuowfxaiayy.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp6Y3RzZnZvd211b3dmeGFpYXl5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MDM2OTUsImV4cCI6MjEwODk3OTY5NX0.H62HF0V9dC1u6lkKiA4HEi1S0-2w9dYxSSr5v_Gmkrc';
+  var h=location.hash.replace(/^#/,'');if(!h)return;
+  var p={};h.split('&').forEach(function(x){var i=x.indexOf('=');if(i>0)p[decodeURIComponent(x.slice(0,i))]=decodeURIComponent(x.slice(i+1).replace(/\+/g,' '))});
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  var started=0;try{started=Number(localStorage.getItem('nt-admin-google'))||0;localStorage.removeItem('nt-admin-google')}catch(e){}
+  if(!p.access_token||!started||Date.now()-started>6e5)return;
+  document.getElementById('m').innerHTML='<h1>DropASize</h1><p>Signing you in to the coach panel…</p>';
+  fetch(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,Authorization:'Bearer '+p.access_token}}).then(function(r){return r.ok?r.json():null}).then(function(u){
+    if(!u)throw 0;
+    localStorage.setItem('ntauth',JSON.stringify({access_token:p.access_token,refresh_token:p.refresh_token,expires_at:Math.floor(Date.now()/1000)+(Number(p.expires_in)||3600),user:u}));
+    location.replace('admin/#from-app');
+  }).catch(function(){location.replace('admin/')});
+})();
+</script>
+</body></html>
