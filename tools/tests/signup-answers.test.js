@@ -33,4 +33,7 @@ for(const t of ['Saved when they finished sign-up','Age','Cooks a bit','5–6 h'
 assert(admin.includes("loadSignupAnswers(M);")&&admin.includes("rpc/coach_signup_answers"),'overview loads answers');
 const sql=fs.readFileSync('supabase/migrations/20261214_signup_answers.sql','utf8');
 assert(/public\.is_coach\(\)/.test(sql)&&/member_shares_with_coach/.test(sql)&&/revoke all on function public\.coach_signup_answers/.test(sql),'coach-only, consent-gated RPC');
+// the effective definition is the later migration (every coach, any share setting): still coach-only, cycle data out, no anon access
+const sql2=fs.readFileSync('supabase/migrations/20261214b_signup_answers_all_coaches.sql','utf8');
+assert(/when public\.is_coach\(\) then/.test(sql2)&&/'cycleOn','cycleLen','periodStart','cycle','symptoms'/.test(sql2)&&/revoke all on function public\.coach_signup_answers\(uuid\) from public, anon;/.test(sql2)&&/grant execute on function public\.coach_signup_answers\(uuid\) to authenticated;/.test(sql2),'final RPC: coach-only, cycle data stripped, no anon');
 console.log('Signup answers: saved at sign-up, filled on launch, allergies saved, coach panel labels passed');

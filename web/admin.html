@@ -388,19 +388,22 @@ function render(){
 /* ---------- prices (spec 005): items the app couldn't price yet; a manual price is never overwritten by the AI job ---------- */
 async function pricesView(){
   shell(section('Prices','Items members compared that have no price yet. The AI job links most of them within a few hours; set a price by hand for anything it can’t. All prices in the app are shown as estimates.','<div id="pl" class="list"><div class="empty">Loading…</div></div>'));
-  var rows;try{rows=await rest('POST','rpc/price_admin_unpriced',{})||[]}catch(e){$('#pl').innerHTML='<div class="err">'+esc(e.message)+'</div>';return}
-  if(!rows.length){$('#pl').innerHTML='<div class="empty">Nothing waiting. Every compared item has a price.</div>';return}
-  $('#pl').innerHTML=rows.map(function(r,i){return '<div class="card" id="pr'+i+'" style="margin:0 0 8px"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.item)+'</b><div class="mut small">'+esc(r.country.toUpperCase())+' · asked '+r.seen+'× · AI tries '+r.tries+'</div></div>'+
-    '<div class="row"><button class="btn ghost sm" data-pd="'+i+'">Dismiss</button><button class="btn sm" data-ps="'+i+'">Set price</button></div></div><div id="pf'+i+'" hidden></div></div>'}).join('');
-  function done(i,t){var c=$('#pr'+i);if(c)c.hidden=true;toast(t)}
-  $$('[data-pd]').forEach(function(b){b.onclick=async function(){var i=+b.dataset.pd,r=rows[i];try{await rest('POST','rpc/price_admin_dismiss',{p_country:r.country,p_item:r.item});done(i,'Dismissed')}catch(e){toast(e.message)}}});
-  $$('[data-ps]').forEach(function(b){b.onclick=function(){var i=+b.dataset.ps,r=rows[i],el=$('#pf'+i);el.hidden=false;
+  /* every update goes to the list (and card) this view drew; a reply that lands after leaving or reloading the tab changes nothing */
+  var pl=$('#pl'),rows;
+  try{rows=await rest('POST','rpc/price_admin_unpriced',{})||[]}catch(e){if(pl.isConnected)pl.innerHTML='<div class="err">'+esc(e.message)+'</div>';return}
+  if(!pl.isConnected)return;
+  if(!rows.length){pl.innerHTML='<div class="empty">Nothing waiting. Every compared item has a price.</div>';return}
+  pl.innerHTML=rows.map(function(r,i){return '<div class="card" data-pr="'+i+'" style="margin:0 0 8px"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.item)+'</b><div class="mut small">'+esc(r.country.toUpperCase())+' · asked '+(+r.seen||0)+'× · AI tries '+(+r.tries||0)+'</div></div>'+
+    '<div class="row"><button class="btn ghost sm" data-pd="'+i+'">Dismiss</button><button class="btn sm" data-ps="'+i+'">Set price</button></div></div><div data-pf hidden></div></div>'}).join('');
+  function done(card,t){if(card.isConnected)card.hidden=true;toast(t)}
+  pl.querySelectorAll('[data-pd]').forEach(function(b){b.onclick=async function(){var r=rows[+b.dataset.pd],card=b.closest('[data-pr]');try{await rest('POST','rpc/price_admin_dismiss',{p_country:r.country,p_item:r.item});done(card,'Dismissed')}catch(e){toast(e.message)}}});
+  pl.querySelectorAll('[data-ps]').forEach(function(b){b.onclick=function(){var i=+b.dataset.ps,r=rows[i],card=b.closest('[data-pr]'),el=card.querySelector('[data-pf]');el.hidden=false;
     el.innerHTML='<div class="fields" style="margin-top:10px">'+'<div><label class="f" for="pp'+i+'">Product name</label><input class="i" id="pp'+i+'" maxlength="80" value="'+esc(r.item)+'"></div><div><label class="f" for="pu'+i+'">Pack (e.g. 1kg bag, each)</label><input class="i" id="pu'+i+'" maxlength="40"></div>'+'</div>'+
       '<div class="fields">'+(r.stores||[]).map(function(s,k){return '<div><label class="f" for="pv'+i+'_'+k+'">'+esc(s)+'</label><input class="i" id="pv'+i+'_'+k+'" type="number" inputmode="decimal" min="0" step="0.01"></div>'}).join('')+'</div>'+
-      '<div class="row end"><button class="btn" id="pk'+i+'">Save prices</button></div>';
-    $('#pk'+i).onclick=async function(){var pr={};(r.stores||[]).forEach(function(s,k){var v=$('#pv'+i+'_'+k).value;if(v!=='')pr[s]=+v});
+      '<div class="row end"><button class="btn" data-pk>Save prices</button></div>';
+    el.querySelector('[data-pk]').onclick=async function(){var pr={};(r.stores||[]).forEach(function(s,k){var v=el.querySelector('#pv'+i+'_'+k).value;if(v!==''&&+v>=0)pr[s]=+v});
       if(!Object.keys(pr).length){toast('Add at least one price');return}
-      try{await rest('POST','rpc/price_admin_set',{p_country:r.country,p_item:r.item,p_product:$('#pp'+i).value||r.item,p_unit:$('#pu'+i).value,p_prices:pr});done(i,'Saved')}catch(e){toast(e.message)}}}});
+      try{await rest('POST','rpc/price_admin_set',{p_country:r.country,p_item:r.item,p_product:el.querySelector('#pp'+i).value||r.item,p_unit:el.querySelector('#pu'+i).value,p_prices:pr});done(card,'Saved')}catch(e){toast(e.message)}}}});
 }
 
 /* ---------- members list ---------- */

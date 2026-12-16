@@ -27,7 +27,7 @@ select r->>'id', r->>'meal', r->>'cuisine', r->>'diet', r,
   'https://cdn.jsdelivr.net/gh/zoistek/DropASize@647b1fc38fddb4461884879362c0dd9b2765c3d7/web/library/photos/' || (r->>'id') || '.jpg',
   '001'
 from jsonb_array_elements((select content::jsonb from extensions.http_get(
-  'https://raw.githubusercontent.com/zoistek/DropASize/647b1fc38fddb4461884879362c0dd9b2765c3d7/web/library/recipes-001.json'))) r
+  'https://raw.githubusercontent.com/zoistek/DropASize/8dc806c75148ca3a87e21ed86af6c69e39184a60/web/library/recipes-001.json'))) r
 on conflict (id) do update set meal = excluded.meal, cuisine = excluded.cuisine, diet = excluded.diet,
   data = excluded.data, photo = excluded.photo, batch = excluded.batch;
 do $$ begin if not (select had from _nt_had_http) then drop extension if exists http; end if; end $$;

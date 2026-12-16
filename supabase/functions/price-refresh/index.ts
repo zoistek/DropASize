@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-// DropASize price job (pg_cron every 30 min, x-cron-key from Vault). Small bounded batches:
+// DropASize price job (pg_cron hourly, x-cron-key from Vault). Small bounded batches:
 // 1) link not-priced items to canonical products, 2) estimate prices for the country with the biggest backlog.
 // Prices are AI ESTIMATES; the app labels them so. Admin prices are never overwritten (price_job_save).
 
@@ -9,13 +9,20 @@ const COUNTRY: Record<string, string> = { uk: "the United Kingdom", in: "India",
   ca: "Canada", ie: "Ireland", ae: "the United Arab Emirates", sg: "Singapore", za: "South Africa", ke: "Kenya", de: "Germany" };
 const MODELS = ["gpt-5.5-mini", "gpt-5.4-mini", "gpt-5.1-mini", "gpt-5-mini", "gpt-4.1-mini", "gpt-4o-mini"];
 
-async function ask(key: string, model: string, system: string, user: string): Promise<any> {
+// USD per million tokens [input, output], same table as ai-feature-next; unknown models priced high so the cap errs early.
+const PRICES: Record<string, [number, number]> = { "gpt-4o-mini": [0.15, 0.6], "gpt-4.1-mini": [0.4, 1.6], "gpt-5-mini": [0.25, 2], "gpt-5.1-mini": [0.25, 2] };
+const costUsd = (model: string, u: any) => { const [i, o] = PRICES[model] ?? [1.25, 10]; return ((Number(u?.prompt_tokens) || 0) * i + (Number(u?.completion_tokens) || 0) * o) / 1e6; };
+// Every paid call checks the global AI pause / daily cap first and records its spend after.
+async function ask(admin: any, key: string, model: string, system: string, user: string): Promise<any> {
+  if ((await admin.rpc("ai_job_paused")).data !== false) throw new Error("AI paused or daily budget reached");
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({ model, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
   });
   if (!r.ok) throw new Error("OpenAI " + r.status + " " + (await r.text()).slice(0, 200));
-  return JSON.parse((await r.json()).choices?.[0]?.message?.content || "{}");
+  const d = await r.json();
+  const sp = await admin.rpc("ai_spend_add", { p_usd: costUsd(model, d.usage) }); if (sp.error) console.error("ai_spend_add failed", sp.error.message);
+  return JSON.parse(d.choices?.[0]?.message?.content || "{}");
 }
 
 Deno.serve(async (req) => {
@@ -39,7 +46,7 @@ Deno.serve(async (req) => {
   if (items.length) {
     const { data: prods } = await admin.from("price_products").select("name").limit(2000);
     try {
-      const j = await ask(key, model,
+      const j = await ask(admin, key, model,
         "You map grocery shopping items to canonical supermarket products. Return JSON {\"items\":[{\"item\":string,\"product\":string|null,\"unit\":string}]} with one entry per input item, item copied exactly. " +
         "product: short generic lowercase name of what a shopper buys raw (no brand, no cooking state: 'cooked basmati rice' -> 'basmati rice', 'avocado flesh' -> 'avocado'). " +
         "Reuse an existing product name when it is the same thing. unit: the typical pack it is sold in (e.g. '1kg bag', '4 pints', '400g tin', 'each', '6 pack'). " +
@@ -56,7 +63,7 @@ Deno.serve(async (req) => {
     const st = (await admin.rpc("price_job_stale", { n: 40 })).data;
     if (!st || !Array.isArray(st.products) || !st.products.length) break;
     try {
-      const j = await ask(key, model,
+      const j = await ask(admin, key, model,
         "You estimate typical current regular shelf prices (no promotions, no loyalty prices) for grocery products. Return JSON {\"prices\":[{\"id\":number,\"p\":{\"<store>\":number}}]} " +
         "with a price for EVERY product at EVERY listed store, in the local currency as a plain number with 2 decimals, for the pack size given. " +
         "Keep the stores' real relative price levels (discounters cheapest, premium grocers dearest). Warehouse clubs and bulk sellers: give the equivalent price for the SAME pack size (scaled down from their bulk price).",

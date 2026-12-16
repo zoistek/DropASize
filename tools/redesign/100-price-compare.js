@@ -15,7 +15,7 @@ function ntPriceCalc(res,pick,usual,people){
  var tot={};S.forEach(function(s){tot[s]=ok.reduce(function(a,it){return a+it.p[s]*it.n},0)});
  var rank=S.slice().sort(function(a,b){return tot[a]-tot[b]}),best=rank[0];
  var rows=rank.map(function(s){return{store:s,total:tot[s],diff:tot[s]-tot[best],items:ok.map(function(it){var lo=Math.min.apply(null,S.map(function(x){return it.p[x]}));return{q:it.q,unit:it.unit,n:it.n,price:it.p[s]*it.n,best:it.p[s]<=lo}})}});
- var u=usual&&tot[usual]!=null?usual:rank[rank.length-1],weekly=u?Math.max(0,tot[u]-tot[best]):0,split=null;
+ var u=usual&&tot[usual]!=null?usual:null,weekly=u?Math.max(0,tot[u]-tot[best]):0,split=null;
  for(var i=0;i<S.length;i++)for(var j=i+1;j<S.length;j++){var a=S[i],b=S[j],t=0,A=[],B=[];ok.forEach(function(it){if(it.p[a]<=it.p[b]){t+=it.p[a]*it.n;A.push(it.q)}else{t+=it.p[b]*it.n;B.push(it.q)}});
   if(A.length&&B.length&&(!split||t<split.total))split={a:a,b:b,total:t,A:A,B:B}}
  if(split){split.save=tot[best]-split.total;if(split.save<Math.max(.01,tot[best]*.03))split=null}
@@ -52,7 +52,8 @@ function NtPcTeaser({cur}){const h=React.createElement,m=n=>ntPcMoney(cur,n);ret
 // One view for both entry points. list = a saved shopping list (items fixed, no people), else the Compare tab.
 function NtPriceCompare({list,onClose}){const h=React.createElement,S=React.useState,
  [cc,setCc]=S("uk"),[items,setItems]=S(()=>list?ntPcListItems(list):[]),[txt,setTxt]=S(""),[pick,setPick]=S([]),[people,setPeople]=S(1),[bud,setBud]=S(""),
- [usual,setUsual]=S(""),[ask,setAsk]=S(!1),[res,setRes]=S(null),[busy,setBusy]=S(!1),[err,setErr]=S(""),[lists,setLists]=S([]),ready=React.useRef(!1);
+ [usual,setUsual]=S(""),[ask,setAsk]=S(!1),[res,setRes]=S(null),[busy,setBusy]=S(!1),[err,setErr]=S(""),[lists,setLists]=S([]),ready=React.useRef(!1),req=React.useRef(0);
+ React.useEffect(()=>{req.current++;setBusy(!1)},[cc,items]);
  React.useEffect(()=>{Promise.all([Promise.resolve(ee("user-locale")).catch(()=>null),Promise.resolve(ee("price-prefs")).catch(()=>null)]).then(([l,pp])=>{let c="uk",x={};try{c=JSON.parse(l||"{}").country||c}catch{}try{x=JSON.parse(pp||"{}")||{}}catch{}
   c=qe[x.country]?x.country:qe[c]?c:"uk";setCc(c);x.usual&&x.usual[c]&&setUsual(x.usual[c]);!list&&x.people&&setPeople(x.people);ready.current=x}).catch(()=>{});list||ntLists().then(setLists).catch(()=>{})},[]);
  const C=qe[cc]||qe.uk,cur=(C.currency||"").trim(),stores=(C.stores||[]).filter(s=>!/^(Rapid|Delivery)/.test(s.type||"")).map(s=>s.name);
@@ -60,9 +61,9 @@ function NtPriceCompare({list,onClose}){const h=React.createElement,S=React.useS
  function setCountry(c){setCc(c);setPick([]);setRes(null);const u=((ready.current||{}).usual||{})[c]||"";setUsual(u);save({country:c})}
  function setU(s){setUsual(s);save({usual:Object.assign({},(ready.current||{}).usual,{[cc]:s})})}
  function add(){const v=txt.trim();if(!v)return;setItems(a=>a.concat(v.split(/\s*,\s*/).filter(Boolean)).slice(0,80));setTxt("");setRes(null)}
- async function go(u){if(!items.length){setErr("Add at least one item.");return}if(!(u||usual)){setAsk(!0);return}setAsk(!1);setErr("");setBusy(!0);
-  try{const qs=items.map(x=>typeof x==="string"?x:x.q),r=await window.ntPriceRpc(cc,qs);const qm={};items.forEach(o=>{typeof o==="object"&&(qm[o.q.trim().slice(0,120)]=o.qty)});r&&Array.isArray(r.items)&&r.items.forEach(it=>{it.qty=qm[it.q]});setRes(r);list||save({people})}
-  catch(e){setErr(e&&e.message||"Couldn’t compare. Check your connection and try again.")}finally{setBusy(!1)}}
+ async function go(u){if(!items.length){setErr("Add at least one item.");return}if(!(u||usual)){setAsk(!0);return}setAsk(!1);setErr("");setBusy(!0);const my=++req.current;
+  try{const qs=items.map(x=>typeof x==="string"?x:x.q),r=await window.ntPriceRpc(cc,qs);if(my!==req.current)return;const qm=Object.create(null);items.forEach(o=>{if(typeof o==="object"){const k=o.q.trim().slice(0,120);(qm[k]=qm[k]||[]).push(o.qty)}});r&&Array.isArray(r.items)&&r.items.forEach(it=>{const a=qm[it.q];it.qty=a&&a.length?a.shift():void 0});setRes(r);list||save({people})}
+  catch(e){my===req.current&&setErr(e&&e.message||"Couldn’t compare. Check your connection and try again.")}finally{my===req.current&&setBusy(!1)}}
  const calc=res&&res.premium?ntPriceCalc(res,pick,usual,list?1:people):null,B=parseFloat(bud)||0;
  const chips=h("div",{className:"pc-chips",role:"group","aria-label":"Shops to compare"},h("button",{type:"button",className:pick.length?"":"on","aria-pressed":!pick.length,onClick:()=>setPick([])},"All shops"),
   stores.map(s=>{const on=pick.indexOf(s)>=0;return h("button",{key:s,type:"button",className:on?"on":"","aria-pressed":on,onClick:()=>setPick(a=>on?a.filter(x=>x!==s):a.concat(s))},s)}));

@@ -11,6 +11,7 @@ assert.deepEqual(Array.from(r.miss),['caviar']);assert.equal(r.ok,2);
 assert(r.split&&r.split.a==='A'&&r.split.b==='B'&&r.split.total===3&&Math.abs(r.split.save-1)<1e-9,'A milk + B eggs');
 r=ntPriceCalc(res,['B'],'C',2);assert.deepEqual(r.rows.map(x=>x.store).sort(),['B','C'],'usual always compared');assert.equal(r.rows[0].total,8);assert.equal(r.weekly,6);
 r=ntPriceCalc(res,[],'A',1);assert.equal(r.weekly,0,'usual is cheapest');
+r=ntPriceCalc(res,[],'',1);assert.equal(r.usual,null,'no usual shop: no stand-in');assert.equal(r.weekly,0,'no usual shop: no savings figure');
 r=ntPriceCalc({stores:['A','B'],items:[{q:'x',prices:{A:1}}]},[],'A',1);assert.equal(r.ok,0,'item priced in only some shops is not counted');
 for(const s of ['["compare","Compare"]','t==="compare"&&React.createElement(NtSafe','"Compare prices"),pcL&&React.createElement(NtPriceCompare','window.ntPriceRpc=function(c,items)','"Estimated prices. "'])assert(html.includes(s),s);
 console.log('Price compare: ranking, weekly savings vs usual shop, split shop, pack counts and wiring are correct.');

@@ -39,6 +39,17 @@ assert.equal(ntRfOk(ntRfN(coachBuilt),f({diet:['Vegetarian']})),false);
 // chips remove one filter each
 const ff=f({diet:['Vegan'],kc:[50,300],time:30,ex:['eggs']}),ch=ntRfChips(ff);assert.equal(ntRfCnt(ff),4);
 assert.deepEqual(ch.map(x=>x.l),['Under 300 kcal','Vegan','Under 30 min','No eggs']);assert.equal(ntRfCnt(ch[1].f),3);
-for(const s of['React.createElement(NtRfBtn,{n:ntRfCnt(rf)','ce=ntRfApply(rfB,rf)','fits=ntRfApply(fitsB,cmRf)','React.createElement(NtRfEmpty,{list:rfB'])assert(html.includes(s),s);
+for(const s of['React.createElement(NtRfBtn,{n:ntRfCnt(rf)','ce=ntRfApply(rfB,rf)','fits=ntRfApply(fitsB.filter(','React.createElement(NtRfEmpty,{list:rfB'])assert(html.includes(s),s);
 assert(fs.readFileSync('web/gate.js','utf8').includes('photo,region,meal_types,diets,sugar'),'gate selects the tag columns');
+// built-in Coach recipes have no flags: meat vs fish, dairy, eggs, gluten come from ingredients (plant milks / gram flour don't count)
+const it01={id:'IT01',cu:'Italian',m:'Breakfast',d:'Non-veg',ing:[['Whole eggs',150],['Smoked salmon',50],['Parmesan',5]],base:{k:397,p:45,c:4,f:22}};
+const chk={id:'CH',cu:'Indian',m:'Dinner',d:'Non-veg',ing:[['Chicken breast',150],['Basmati rice',60]],base:{k:500,p:45,c:50,f:10}};
+const in02={id:'IN02',cu:'Indian',m:'Breakfast',d:'Vegetarian',ing:[['Chickpea flour (besan)',40],['Light paneer',60],['0% Greek yoghurt',100]],base:{k:361,p:34,c:29,f:12}};
+const in03={id:'IN03',cu:'Indian',m:'Breakfast',d:'Vegan',ing:[['Firm tofu',150],['Wholemeal bread',40],['Oat milk',100]],base:{k:350,p:25,c:30,f:12}};
+const cm=[it01,chk,in02,in03],cids=o=>ntRfApply(cm,f(o)).map(x=>x.id).sort().join();
+assert.equal(cids({diet:['Pescatarian']}),'IN02,IN03,IT01','fish-only built-in is pescatarian, chicken is not');
+assert.equal(cids({diet:['Dairy-free']}),'CH,IN03','paneer / yoghurt / parmesan are dairy; oat milk is not');
+assert.equal(cids({diet:['Vegan']}),'IN03');
+assert.equal(cids({diet:['Gluten-free']}),'CH,IN02,IT01','wholemeal bread is gluten; besan is not');
+assert.equal(cids({ex:['eggs']}),'CH,IN02,IN03');
 console.log('Recipe filters: diets, nutrition rules, cuisines/regions, calories, time, leave-outs, counts and wiring are correct.');

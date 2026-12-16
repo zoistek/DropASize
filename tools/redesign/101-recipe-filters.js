@@ -9,6 +9,8 @@ NT_RF_DIET=["Vegetarian","Non-veg","Vegan","Pescatarian","Halal","Jain","Swamina
 NT_RF_NUT=["High-protein","Low-carb","Low-sugar","High-fibre","Macro-balanced","Weight management","High-protein desserts","Low-carb desserts","Low-sugar desserts"],
 NT_RF_ALG=[["dairy","Dairy"],["eggs","Eggs"],["gluten","Gluten"],["nuts","Nuts"],["peanuts","Peanuts"],["soy","Soy"],["sesame","Sesame"],["fish","Fish"],["shellfish","Shellfish"],["mustard","Mustard"],["celery","Celery"]],
 NT_RF_ALGRX={nuts:/almond|cashew|walnut|pecan|pistachio|hazelnut|macadamia|brazil nut|\bnuts?\b/,peanuts:/peanut/,soy:/\bsoy|tofu|edamame|tempeh|miso/,sesame:/sesame|tahini/,mustard:/mustard/,celery:/celery|celeriac/,fish:/\bfish|salmon|tuna|cod\b|haddock|mackerel|sardine|anchov|trout|tilapia|pollock|basa|hake/,shellfish:/prawn|shrimp|crab|lobster|mussel|squid|scallop|clam|oyster/},
+NT_RF_INGRX={dairy:/\b(milk|buttermilk|cheese|cheddar|parmesan|mozzarella|feta|halloumi|paneer|yoghurt|yogurt|skyr|quark|butter|cream|creme fraiche|ghee|whey|kefir|ricotta|mascarpone|custard|casein)\b/,eggs:/\b(eggs?|egg whites?|egg yolks?|mayonnaise|mayo|meringue)\b/,gluten:/\b(wheat|wholemeal|flour|bread|toast|pasta|spaghetti|couscous|bulgur|barley|rye|noodles?|wraps?|tortillas?|pitta|pita|naan|roti|chapati|soy sauce|seitan|breadcrumbs|panko|crackers?|oats|porridge)\b/},
+NT_RF_MEATRX=/\b(chicken|beef|pork|lamb|mutton|turkey|bacon|ham|gammon|sausages?|chorizo|salami|pepperoni|prosciutto|pancetta|duck|venison|steak|veal|mince|meatballs?|keema|lard|gelatine?)\b/,NT_RF_FISHRX=/\b(fish|salmon|tuna|cod|haddock|mackerel|sardines?|anchov\w*|prawns?|shrimps?|crab|lobster|mussels?|squid|scallops?|trout|tilapia|pollock|basa|hake|seafood)\b/,
 NT_RF_KC=[[50,300,"Under 300"],[300,500,"300–500"],[500,700,"500–700"],[700,2000,"700+"]],NT_RF_TIME=[[0,"Any"],[15,"15 min"],[30,"30 min"],[45,"45 min"],[60,"1 hour"]],
 NT_RF0={kc:null,meal:[],diet:[],nut:[],cu:[],time:0,ex:[],exi:[]},NT_RF_C=new WeakMap();
 function ntRfLoad(key){try{var v=JSON.parse(localStorage.getItem(key||"recipe-filters")||"null");if(v&&typeof v==="object"){var o=Object.assign({},NT_RF0,v);["meal","diet","nut","cu","ex","exi"].forEach(function(g){Array.isArray(o[g])||(o[g]=[])});return o}}catch(e){}return NT_RF0}
@@ -21,8 +23,9 @@ function ntRfN(x){var o=x&&x.rf||x;if(!o||typeof o!=="object")return null;var hi
  var b=x.base||{},num=function(a,z){var v=Number(a!=null?a:z);return isFinite(v)?v:0},fl=o.flags||[],alg=(o.alg||x.alg||[]).map(String),
  ing=(o.ing||x.ing||[]).map(function(i){return Array.isArray(i)?i[0]:i}).join(" | ").toLowerCase(),dg=String(o.dg||x.d||""),
  k=num(o.k,b.k),p=num(o.p,b.p),c=num(o.c,b.c),f=num(o.f,b.f),fib=o.fib==null?null:+o.fib,sg=o.sg==null?null:+o.sg,
- fx=fl.length||o.lib,meat=fx?fl.indexOf("meat")>=0:/non/i.test(dg),fish=fl.indexOf("fish")>=0||!fx&&/fish|pesc/i.test(dg),
- has=function(a){return alg.indexOf(a)>=0||fl.indexOf({eggs:"egg",shellfish:"fish"}[a]||a)>=0||!!(NT_RF_ALGRX[a]&&NT_RF_ALGRX[a].test(ing))},
+ fx=fl.length||o.lib,ingS=ing.replace(/\b(coconut|almond|oat|soy|soya|rice|cashew|vegan|dairy-free|plant)[ -](milk|yoghurt|yogurt|cream|cheese|butter)/g," ").replace(/\b(peanut|almond|cashew|nut|cocoa|shea)[ -]?butter|butter ?beans?|butternut|cream crackers?|cream of tartar|gluten-free [a-z]+|rice noodles?|(rice|gram|corn|coconut|almond|chickpea|buckwheat) ?flour|cornflour|besan/g," "),
+ mF=NT_RF_MEATRX.test(ing),fF=NT_RF_FISHRX.test(ing),meat=fx?fl.indexOf("meat")>=0:/non/i.test(dg)&&(mF||!fF),fish=fl.indexOf("fish")>=0||!fx&&(/fish|pesc/i.test(dg)||fF),
+ has=function(a){return alg.indexOf(a)>=0||fl.indexOf({eggs:"egg",shellfish:"fish"}[a]||a)>=0||!!(NT_RF_ALGRX[a]&&NT_RF_ALGRX[a].test(ing))||!fx&&!!(NT_RF_INGRX[a]&&NT_RF_INGRX[a].test(ingS))},
  dairy=has("dairy"),egg=has("eggs"),og=fl.indexOf("og")>=0||/onion|garlic|leek|shallot|chive/.test(ing),root=fl.indexOf("root")>=0,
  dt=Array.isArray(o.dt)?o.dt:null,strict=function(name,ok){return ok&&(!dt||dt.indexOf(name)>=0)},veg=!meat&&!fish,
  mt=(Array.isArray(o.mt)&&o.mt.length?o.mt:[String(o.meal||x.m||"")]).map(function(m){return m==="Snack"?"Snacks":m}),mins=num(o.mins,x.mins),
@@ -65,7 +68,11 @@ function NtRfEmpty({list,f,set}){var h=React.createElement,best=null;ntRfChips(f
  return h("div",{className:"rf-empty",role:"status"},h("b",null,"No recipes match all of these"),
   best?h("button",{type:"button",className:"rf-loosen",onClick:function(){set(best.f)}},"Remove “"+best.l+"” to see "+best.n+(best.n===1?" recipe":" recipes")):h("button",{type:"button",className:"rf-loosen",onClick:function(){set(NT_RF0)}},"Clear all filters"))}
 function NtRecFilter({list,value,onApply,onClose}){var h=React.createElement,[f,setF]=React.useState(value),[open,setOpen]=React.useState({kc:1,meal:1,diet:1,nut:1}),[cq,setCq]=React.useState(""),[allCu,setAllCu]=React.useState(!1),[inOpen,setInOpen]=React.useState(function(){return value.cu.some(function(c){return NT_RF_IN.indexOf(c)>=0})}),[exw,setExw]=React.useState("");
- React.useEffect(function(){var y=window.scrollY,b=document.body.style.overflow;document.body.style.overflow="hidden";var k=function(e){e.key==="Escape"&&onClose()};window.addEventListener("keydown",k);return function(){document.body.style.overflow=b;window.removeEventListener("keydown",k);window.scrollTo(0,y)}},[]);
+ var sheet=React.useRef(null);
+ React.useEffect(function(){var y=window.scrollY,b=document.body.style.overflow,back=document.activeElement;document.body.style.overflow="hidden";sheet.current&&sheet.current.focus();
+  var k=function(e){if(e.key==="Escape")return onClose();if(e.key!=="Tab"||!sheet.current)return;var q=[].filter.call(sheet.current.querySelectorAll("button,input,[tabindex]"),function(x){return!x.disabled&&x.tabIndex>=0&&x.offsetParent!==null});if(!q.length)return;var a=q[0],z=q[q.length-1];
+   if(!sheet.current.contains(document.activeElement)||e.shiftKey&&(document.activeElement===a||document.activeElement===sheet.current)){e.preventDefault();(e.shiftKey?z:a).focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}};
+  window.addEventListener("keydown",k);return function(){document.body.style.overflow=b;window.removeEventListener("keydown",k);window.scrollTo(0,y);back&&back.focus&&back.focus()}},[]);
  var total=React.useMemo(function(){return ntRfApply(list,f).length},[list,f]),fc=function(g,v){return ntRfFacet(list,f,g,v)},
  chip=function(g,v,label){var on=g==="time"?f.time===v:f[g].indexOf(v)>=0,n=on?null:fc(g,v);return h("button",{key:g+v,type:"button",className:"rf-c"+(on?" on":""),"aria-pressed":on,disabled:!on&&n===0,onClick:function(){setF(ntRfTog(f,g,v))}},label||v,!on&&h("span",{className:"rf-n"},n))},
  grp=function(id,title,sel,body){var o=!!open[id];return h("section",{className:"rf-g",key:id},h("button",{type:"button",className:"rf-gh","aria-expanded":o,onClick:function(){var x=Object.assign({},open);x[id]=!o;setOpen(x)}},h("span",null,title),sel?h("em",null,sel):null,h("svg",{viewBox:"0 0 24 24",width:18,height:18,"aria-hidden":"true",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",className:"rf-chev"},h("path",{d:"m6 9 6 6 6-6"}))),o?h("div",{className:"rf-gb"},body):null)},
@@ -79,7 +86,7 @@ function NtRecFilter({list,value,onApply,onClose}){var h=React.createElement,[f,
  cuShow=cq.trim()?cuAll.filter(function(c){return c[0].toLowerCase().indexOf(cq.trim().toLowerCase())>=0}):allCu?cuAll:cuAll.slice(0,8),
  inShow=cq.trim()?NT_RF_IN.filter(function(c){return c.toLowerCase().indexOf(cq.trim().toLowerCase())>=0}):inOpen?NT_RF_IN:[],
  addEx=function(){var w=exw.trim().toLowerCase();w&&f.exi.indexOf(w)<0&&setF(Object.assign({},f,{exi:f.exi.concat(w)}));setExw("")};
- return h("div",{className:"rf-scrim",onClick:function(e){e.target===e.currentTarget&&onClose()}},h("div",{className:"rf-sheet",role:"dialog","aria-modal":"true","aria-labelledby":"rf-title"},
+ return h("div",{className:"rf-scrim",onClick:function(e){e.target===e.currentTarget&&onClose()}},h("div",{className:"rf-sheet",role:"dialog","aria-modal":"true","aria-labelledby":"rf-title",tabIndex:-1,ref:sheet},
   h("div",{className:"rf-head"},h("h2",{id:"rf-title"},"Filters"),h("button",{type:"button",className:"rf-x",onClick:onClose,"aria-label":"Close filters"},h("svg",{viewBox:"0 0 24 24",width:20,height:20,"aria-hidden":"true",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round"},h("path",{d:"M6 6l12 12M18 6 6 18"})))),
   h("div",{className:"rf-body"},
    h("div",{className:"rf-quick"},quick.map(function(q){var on=q[2](),n=on?null:q[4]();return h("button",{key:q[0],type:"button",className:"rf-tile"+(on?" on":""),"aria-pressed":on,disabled:!on&&n===0,onClick:q[3]},h("b",null,q[1]),h("span",null,on?"Selected":n+(n===1?" recipe":" recipes")))})),
@@ -124,7 +131,7 @@ function NtRecFilter({list,value,onApply,onClose}){var h=React.createElement,[f,
 
   // Coach meals, All recipes: same sheet, its own remembered filters
   p.one('function CoachMeals(){', 'function CoachMeals(){const[cmRf,setCmRf0]=cmState(()=>ntRfLoad("coach-filters")),[cmRfO,setCmRfO]=cmState(!1),setCmRf=v=>{setCmRf0(v);ntRfSave(v,"coach-filters")};');
-  p.one('fits=G.filter(w=>L(w)&&(I==="All"||w.m===I)),', 'fitsB=G.filter(w=>L(w)&&(I==="All"||w.m===I)),fits=ntRfApply(fitsB,cmRf),');
+  p.one('fits=G.filter(w=>L(w)&&(I==="All"||w.m===I)),', 'fitsB=G.filter(w=>L(w)).map(w=>{const s=cmSplit.find(N=>N[0]===w.m),q=s&&pe(w,s[1]);return Object.assign({},w,{__w:w,rf:q?Object.assign({},w.rf||w,{k:q.k,p:q.p,c:q.c,f:q.fat}):w.rf})}),fits=ntRfApply(fitsB.filter(w=>I==="All"||w.m===I),cmRf).map(w=>w.__w),');
   p.one('t==="all"&&ce(React.Fragment,null,back("All recipes"),',
     't==="all"&&ce(React.Fragment,null,back("All recipes"),ce("div",{className:"rf-row"},ce(NtRfBtn,{n:ntRfCnt(cmRf),full:!0,onClick:()=>setCmRfO(!0)}),ce(NtRfBar,{f:cmRf,set:setCmRf})),');
   // the day view gets the entry point; applying opens the (filtered) All recipes grid

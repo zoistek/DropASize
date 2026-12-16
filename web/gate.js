@@ -131,15 +131,16 @@
     var keys=Object.keys(dirty);if(!keys.length)return;
     flushing=true;
     var uid=session.user&&session.user.id;
-    var ups=[],dels=[];
+    var ups=[],dels=[],snap={};
     keys.forEach(function(k){
-      var v=lsGet('nt:'+k);
+      var v=lsGet('nt:'+k);snap[k]=v;
       if(v===null)dels.push(k);else ups.push({user_id:uid,key:k,value:cloudValue(k,v)});
     });
     try{
       if(ups.length)await rest('POST','user_data?on_conflict=user_id,key',ups,{Prefer:'resolution=merge-duplicates,return=minimal'});
       for(var i=0;i<dels.length;i++)await rest('DELETE','user_data?user_id=eq.'+uid+'&key=eq.'+encodeURIComponent(dels[i]));
-      keys.forEach(function(k){if(dirty[k])delete dirty[k]});saveDirty();
+      /* a key changed while uploading stays dirty, so the newer value goes up next round */
+      keys.forEach(function(k){if(dirty[k]&&lsGet('nt:'+k)===snap[k])delete dirty[k]});saveDirty();
     }catch(e){setTimeout(schedule,15000)}
     flushing=false;
     if(Object.keys(dirty).length)schedule();
@@ -781,6 +782,8 @@
     if(lsGet('ntaiok')!=='1'&&!(await aiNotice()))return new Response(JSON.stringify({type:'error',error:{type:'daily_limit',message:'AI features are off until you agree to the AI notice.'}}),{status:429,headers:{'Content-Type':'application/json'}});
     var t;try{t=await token()}catch(e){return new Response(JSON.stringify({error:{message:'Please log in again to use the coach'}}),{status:401,headers:{'Content-Type':'application/json'}})}
     opts=withReplyLanguage(opts);
+    /* the server reads diet + allergies from the cloud profile: send a pending change first (max 4 s, never blocks AI) */
+    if(dirty.profile){try{await Promise.race([flush(),new Promise(function(r){setTimeout(r,4000)})])}catch(e){}}
     var res;aiShow(aiTask(opts&&opts.body));
     try{res=await realFetch(SB_URL+'/functions/v1/ai-feature-test',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+t},body:opts&&opts.body,signal:opts&&opts.signal})}
     finally{aiHide()}
