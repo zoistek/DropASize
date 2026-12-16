@@ -100,6 +100,8 @@
       .finally(function(){refreshing=null});
     return refreshing;
   }
+  /* spec 005: Compare prices (premium-gated on the server) */
+  if(typeof window!=='undefined')window.ntPriceRpc=function(c,items){return rest('POST','rpc/price_compare',{p_country:c,p_items:items})};
   async function rest(method,path,body,extra){
     var t=await token();
     var h={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};
@@ -215,7 +217,7 @@
   /* Recipe library (Supabase recipe_library): fetched in the background, never awaited, so start-up and offline are untouched.
      The app reads window.ntRecLib (or the "ntreclib" cache) and re-renders on "nt-reclib". */
   function loadRecipeLib(){
-    rest("GET","recipe_library?active=eq.true&select=id,meal,cuisine,diet,data,photo&order=id.asc&limit=5000").then(function(rows){
+    rest("GET","recipe_library?active=eq.true&select=id,meal,cuisine,diet,data,photo,region,meal_types,diets,sugar&order=id.asc&limit=5000").then(function(rows){
       if(!Array.isArray(rows))return;window.ntRecLib=rows;try{rawSet.call(localStorage,"ntreclib",JSON.stringify(rows))}catch(e){}
       try{window.dispatchEvent(new Event("nt-reclib"))}catch(e){}
     }).catch(function(){});
