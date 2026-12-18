@@ -39,8 +39,8 @@ assert.deepEqual(JSON.parse(JSON.stringify(sec)),[{aisle:'Protein',items:[{item:
  // every food list opens the sheet
  const opens=(app.match(/ntOpenFood\(/g)||[]).length;assert(opens>=8,'entry points '+opens);
  for(const s of ['src:"Coach\'s meals"','src:"Recipes"','src:"Eating out"','src:t==="takeaway"?"Takeaway":"Picks"','src:"My day"','src:"Week"','h(NtBuildFoods,{r:build.result'])assert(app.includes(s),'missing '+s);
- // sheet: price is always labelled an estimate; compare reuses NtPriceCompare with a list
- assert(blk.includes('"Estimated price. "')&&blk.includes('Not a live shop price.'));assert(blk.includes('h(NtPriceCompare,{list:{title:n,sections:'));
+ // sheet: price is always labelled an estimate; compare shows one meal price per shop (109)
+ assert(blk.includes('"Estimated price. "')&&blk.includes('Not a live shop price.'));assert(blk.includes('h(NtMealCompare,{food:f,ing:ing,'));
  assert(blk.includes('v==null?"–"'),'missing values show a dash');
  // Shop AI asks for full macros; saved AI recipes keep them
  assert.equal((app.match(/"fib": "approx g fibre"/g)||[]).length,2);assert(app.includes('"sug":number,"salt":number,"why"'));assert(app.includes('"fib": number, "sug": number, "salt": number, "buy"'));
