@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync(__dirname+'/../../web/index.html','utf8');
 for(const [,code] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g))if(code.trim())new vm.Script(code);
 const helper=html.slice(html.indexOf('function ntBuilds()'),html.indexOf('function qi()'));
-const values=new Map(),states=[],ctx={localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)},Re:async p=>({heading:p,picks:[{name:'Meal',kcal:450}]}),Date,Math,Error,Object,Array,String,e:{},p:init=>{const i=states.length;states.push(init);return [init,v=>states[i]=v]},ye:fn=>fn(),React:{createElement:(type,props,...children)=>({type,props:props||{},children})}};
+const values=new Map(),states=[],ctx={localStorage:{getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)},Re:async p=>({heading:p,picks:[{name:'Meal',kcal:450}]}),Date,Math,Error,Object,Array,String,e:{},p:init=>{const i=states.length;states.push(init);return [init,v=>states[i]=v]},ye:fn=>fn(),NtBuildFoods:()=>null,React:{createElement:(type,props,...children)=>({type,props:props||{},children})}};
 vm.createContext(ctx);vm.runInContext(helper,ctx);
 (async()=>{
  const pages=['My day','Picks · My whole day','Picks · Single picks','Takeaway','Week · Dinner ideas','Week · Shopping list','Week · Recipe'];
