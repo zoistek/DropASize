@@ -18,7 +18,7 @@ async function ntEstMap(cc,names){var need=names.filter(function(q){return!((cc+
  for(var i=0;i<need.length;i+=40){var part=need.slice(i,i+40),r=await window.ntPriceEst(cc,part);((r&&r.items)||[]).forEach(function(x){NT_EI[cc+"|"+x.q]=typeof x.est==="number"?x.est:null});part.forEach(function(q){(cc+"|"+q) in NT_EI||(NT_EI[cc+"|"+q]=null)})}
  var o={};names.forEach(function(q){o[q]=NT_EI[cc+"|"+q]});return o}
 // rank meals by estimated ingredient cost; a meal needs most of its ingredients priced to be ranked
-function ntCheapRank(items,m){return items.map(function(x){var L=ntFoodIng(x.food).map(function(i){return i.q}),got=L.filter(function(q){return typeof m[q]==="number"});return Object.assign({},x,{cost:got.reduce(function(a,q){return a+m[q]},0),got:got.length,all:L.length})}).filter(function(x){return x.got>0&&x.got>=x.all*.6}).sort(function(a,b){return a.cost-b.cost})}
+function ntCheapRank(items,m){return items.map(function(x){var L=ntFoodIng(x.food).map(function(i){return i.q}),got=L.filter(function(q){return typeof m[q]==="number"});return Object.assign({},x,{cost:got.length?got.reduce(function(a,q){return a+m[q]},0)*L.length/got.length:0,got:got.length,all:L.length})}).filter(function(x){return x.got>0&&x.got>=x.all*.6}).sort(function(a,b){return a.cost-b.cost})}
 function NtCheapMeals(props){var h=React.createElement,s=React.useState(null),rows=s[0],setRows=s[1],e2=React.useState(""),err=e2[0],setErr=e2[1],cur=React.useRef("£");
  React.useEffect(function(){var live=!0;(async function(){var cc="uk";try{cc=JSON.parse(await ee("user-locale")||"{}").country||"uk"}catch(e){}if(!qe[cc])cc="uk";cur.current=qe[cc].currency||"£";
   if(typeof window.ntPriceEst!="function"){live&&setErr("Prices aren't available yet.");return}
@@ -35,11 +35,11 @@ function NtCheapMeals(props){var h=React.createElement,s=React.useState(null),ro
   p.one('function CoachMeals(){', HELP + 'function CoachMeals(){');
 
   // ---- state: chosen meal type (clock by default) + cheapest sheet
-  p.one('const[cook,setCook]=cmState(null);', 'const[cook,setCook]=cmState(null);const[sl,setSl]=cmState(()=>ntSlotNow()),[cheap,setCheap]=cmState(!1);');
+  p.one('const[cook,setCook]=cmState(null);', 'const[cook,setCook]=cmState(null);const[slP,setSl]=cmState(null),[cheap,setCheap]=cmState(!1);');
 
   // ---- Swap walks the filtered options
   p.one('async function Z(w){const N=_(w);if(N.length<2)return;const B=se(w),ne=N.findIndex(T=>T.id===B.id),ye={...y,[w]:N[(ne+1)%N.length].id};S(ye),u({...h,[w]:!1}),await W({picks:ye,logged:{...h,[w]:!1}});}',
-    'async function Z(w){const F=cf(w),N=F.length>1?F:_(w);if(N.length<2)return;const B=F.length>1?F[0]:se(w),ne=Math.max(0,N.findIndex(T=>T.id===B.id)),ye={...y,[w]:N[(ne+1)%N.length].id};S(ye),u({...h,[w]:!1}),await W({picks:ye,logged:{...h,[w]:!1}});}');
+    'async function Z(w){const F=cfR(w),N=F.length>1?F:_(w);if(N.length<2)return;const B=F.length>1?{id:cf(w)[0].id}:se(w),ne=Math.max(0,N.findIndex(T=>T.id===B.id)),ye={...y,[w]:N[(ne+1)%N.length].id};S(ye),u({...h,[w]:!1}),await W({picks:ye,logged:{...h,[w]:!1}});}');
 
   // ---- option card (swipe row): its own sheet key per recipe
   p.one('const ne=pe(w,N),key=B||w.id,', 'const ne=pe(w,N),key=v==="card"?B+":"+w.id:B||w.id,');
@@ -48,11 +48,12 @@ function NtCheapMeals(props){var h=React.createElement,s=React.useState(null),ro
 
   // ---- plan for what is left + summary card
   p.span('Le=ce("div",{className:"rd-cm-sum"},ce("div",{className:"rd-cm-stop"}', '"Short on time? See Eating out")),', String.raw`logAll=(typeof ntLog=="function"&&ntLog(H))||[],eatAll=Math.round(logAll.reduce((q,x)=>q+(Number(x&&x.kcal)||0),0)),left=Math.max(0,Math.round($-eatAll)),nowS=ntSlotNow(),
-ahead=ntSlotsAhead().filter(q=>!(h[q]||q!=="Snack"&&logAll.some(x=>x&&x.slot===q))),
+ahead=ntSlotsAhead().filter(q=>!(h[q]||q!=="Snack"&&logAll.some(x=>x&&x.slot===q))),sl=slP||ahead[0]||nowS,
 rfDay=Object.assign({},cmRf,{kc:null,meal:cmRf.meal.filter(q=>!NT_SLOT_OF[q])}),
 plan=ntMealPlan(left,Object.fromEntries(cmSplit.map(q=>[q[0],q[1]])),ahead,sl,cmRf.kc),
 cfAll=q=>{const sh=(plan.b[q]||0)/$,seen={},P=[];for(const N of[G,O])N.forEach(w=>{w.m===q&&!seen[w.id]&&(seen[w.id]=1,P.push(w))});let Q=P.filter(L);Q.length||(Q=P);return Q.map(w=>{const z=pe(w,sh);return Object.assign({},w,{__w:w,rf:Object.assign({},w.rf||w,{k:z.k,p:z.p,c:z.c,f:z.fat})})})},
-cfM={},cf=q=>cfM[q]||(cfM[q]=(()=>{const F=ntRfApply(cfAll(q),rfDay).map(w=>w.__w);if(!F.length)return F;const i0=(ke+q.length)%F.length,R=F.slice(i0).concat(F.slice(0,i0)),pk=R.find(w=>w.id===y[q]);return pk?[pk].concat(R.filter(w=>w!==pk)):R})()),
+cfRM={},cfR=q=>cfRM[q]||(cfRM[q]=(()=>{const F=ntRfApply(cfAll(q),rfDay).map(w=>w.__w);if(!F.length)return F;const i0=(ke+q.length)%F.length;return F.slice(i0).concat(F.slice(0,i0))})()),
+cfM={},cf=q=>cfM[q]||(cfM[q]=(()=>{const R=cfR(q),pk=R.find(w=>w.id===y[q]);return pk?[pk].concat(R.filter(w=>w!==pk)):R})()),
 car=cf(sl),shSel=(plan.b[sl]||0)/$,
 pPlan=plan.slots.reduce((q,z)=>{const r=cf(z)[0];return q+(r?pe(r,(plan.b[z]||0)/$).p:0)},0),planTot=Math.round(plan.slots.reduce((q,z)=>q+(plan.b[z]||0),0)),
 Le=ce("div",{className:"rd-cm-sum"},ce("div",{className:"rd-cm-stop"},ce("div",null,ce("div",{className:"rd-cm-big"},left.toLocaleString(),ce("small",null," kcal left")),ce("div",{className:"rd-cm-cap"},eatAll.toLocaleString()," of ",$.toLocaleString()," eaten")),ce("div",{style:{textAlign:"right"}},ce("div",{className:"rd-cm-mid"},Math.round(pPlan)," g"),ce("div",{className:"rd-cm-cap"},"protein planned"),a.protein?ce("div",{className:"rd-cm-cap"},"goal "+a.protein+" g"):null)),
@@ -112,7 +113,7 @@ function NtEatOut(){const h=React.createElement,[f0,setF0]=React.useState(ntEoLo
  let tg=0,pr={},cc="uk";try{tg=Number(JSON.parse(localStorage.getItem("nt:daily-target")||"{}").calories)||0}catch{}try{pr=JSON.parse(localStorage.getItem("nt:profile")||"{}")||{}}catch{}try{cc=JSON.parse(localStorage.getItem("nt:user-locale")||"{}").country||"uk"}catch{}
  const place=qe[cc]&&qe[cc].name||"your country",rows=ntEoRows(cc),eaten=Math.round((ntLog(ntDayKey(0))||[]).reduce((a,x)=>a+(Number(x.kcal)||0),0)),left=Math.max(0,tg-eaten),
   cus=[...new Set((rows||[]).map(r=>r[0]))],tys=[...new Set((rows||[]).map(r=>r[1]))],
-  f=f0.cu===null?{...f0,cu:(pr.cuisines||[]).filter(c=>cus.includes(c))}:f0,setF=v=>{setF0(v);try{localStorage.setItem("eo-filters",JSON.stringify(v))}catch{}},
+  f=f0.cu===null?{...f0,cu:(pr.cuisines||[]).filter(c=>cus.includes(c)).concat((pr.cuisines||[]).length&&cus.includes("Any (shop)")?["Any (shop)"]:[])}:f0,setF=v=>{setF0(v);try{localStorage.setItem("eo-filters",JSON.stringify(v))}catch{}},
   fits=ntEoFit(rows,left,f,pr.diet),shown=more?fits:fits.slice(0,8),fmt=n=>Number(n).toLocaleString("en-GB"),chips=ntEoChips(f);
  const log=async r=>{await Yi({slot:Qn(),name:r[2]+" (eating out)",kcal:r[3],p:r[4],c:r[5],f:r[6],fiber:0,sugar:0,salt:0});setDone(d=>({...d,[r[2]]:1}));try{Je()}catch{}};
  async function getLocal(){setBusy(!0);setErr("");try{const res=await Re("[DropASize:shop]\nList 40 popular dishes people order at restaurants, takeaways, cafés and supermarket counters in "+place+", across the cuisines common there, with realistic nutrition for a typical single portion. Mix lighter and higher-protein choices with everyday favourites. Name each dish with its portion.\nRespond ONLY with valid JSON, no markdown, compact: {\"dishes\":[[\"Cuisine\",\"Takeaway|Restaurant|Café|Supermarket\",\"dish with portion\",kcal,protein_g,carbs_g,fat_g,vegetarian_0_or_1,vegan_0_or_1,\"ordering tip, max 6 words\"]]}",0,2500),L=ntEoValid(res&&res.dishes);

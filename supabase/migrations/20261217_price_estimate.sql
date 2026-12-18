@@ -17,7 +17,7 @@ begin
       select unit into punit from public.price_products where id = pid;
       select round(avg(price)::numeric, 2) into est from public.store_prices where product_id = pid and country = p_country;
     end if;
-    if est is null then
+    if est is null and public.is_premium(auth.uid()) then -- only Premium (who can Compare) feeds the queue
       insert into public.price_unpriced (country, item) values (p_country, public.price_norm(it))
       on conflict (country, item) do update set seen = price_unpriced.seen + 1, last_seen = now();
     end if;
