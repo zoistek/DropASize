@@ -25,7 +25,7 @@
     },
     "android": {
       "package": "com.zoistek.nourishthrive",
-      "versionCode": 27,
+      "versionCode": 28,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",

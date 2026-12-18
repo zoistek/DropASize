@@ -19,3 +19,15 @@ assert(app.includes('cus.includes("Any (shop)")?["Any (shop)"]'),'shop meal deal
 assert(app.includes('key:f.__k')&&!app.includes('String(f.k)+Date.now()'),'food sheet key is fixed when opened');
 assert(/if est is null and public\.is_premium\(auth\.uid\(\)\)/.test(fs.readFileSync('supabase/migrations/20261217_price_estimate.sql','utf8')));
 console.log('review-fixes-008 ok');
+// 108: Meals filter counts every meal for any calorie band (calories set the portion); Browse opens Recipes filtered
+{const c2={window:{},React:{},console,localStorage:{s:{},setItem(k,v){this.s[k]=v},getItem(k){return this.s[k]??null}}};vm.createContext(c2);
+ const i=app.indexOf('NT_RF_MEAL=');const st=app.lastIndexOf('\n',app.lastIndexOf('var ',i));vm.runInContext(app.slice(app.indexOf('var NT_RF_KC')>0?app.indexOf('var NT_RF_KC'):st,app.indexOf('function NtRecFilter(')),c2);
+ let went=null;c2.ntGoFood=t=>went=t;c2.window.scrollTo=()=>{};c2.scrollTo=()=>{};
+ c2.Et=[{id:'x',n:'Fruit pot',meal:'Snacks',k:150,p:5,c:20,f:2,ing:['apple'],flags:[]}];vm.runInContext('ntBrowseRecipes("Snack",310,{kc:null,meal:["Lunch"],diet:["Vegetarian"],nut:[],cu:[],time:0,ex:[],exi:[]})',c2);
+ const v=JSON.parse(c2.localStorage.s['recipe-filters']);assert.deepEqual(v.meal,['Snacks']);assert.deepEqual(v.kc,[0,300]);assert.equal(went,'recipes');
+ vm.runInContext('ntBrowseRecipes("Lunch",600,{kc:[50,300],meal:[],diet:[],nut:[],cu:[],time:0,ex:[],exi:[]})',c2);
+ const v2=JSON.parse(c2.localStorage.s['recipe-filters']);assert.deepEqual(v2.kc,[50,300],'a calorie filter picked in Meals carries over');assert.deepEqual(v2.meal,[],'no lunch under 300 in Recipes: keep calories, drop meal type');}
+assert(app.includes('sized:t==="day",list:t==="day"?NT_SLOTS.reduce('),'Meals filter sheet counts all meal types');
+assert(app.includes('fc=function(g,v){return sized&&g==="kc"?'),'calorie options never show 0 when calories set the portion');
+assert(app.includes('v!=="card"&&ce("button",{className:"rd-btn soft rd-cm-fs",onClick:()=>Z(B)}'),'no dead Swap on swipe cards');
+console.log('108 ok');
