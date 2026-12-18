@@ -1,0 +1,16 @@
+# 008 tasks
+- [x] T1 Patch 105: NtFoodSheet, ntOpenFood host, ntPriceEst client with safe fallback.
+- [x] T2 Patch 105: wire Coach meals sheet, Recipes detail, Eating Out rows, Shop My day / Picks / Takeaway / Week / Saved.
+- [x] T3 Patch 105: Shop AI prompts return full macros; ntAiNorm keeps fibre, sugar, salt.
+- [x] T4 Patch 105: Goals "AI plan" line + Reset to AI plan.
+- [x] T5 Migration 20261217_price_estimate.sql (written; apply only with owner OK).
+- [x] T6 Test tools/tests/food-sheet.test.js (entry points, dash for missing, revert maths, compare list).
+- [x] T6b Patch 105: Make shopping list (Meals day, each Meals recipe, every food sheet); grams added up, grouped by aisle, saved to Lists, no AI.
+- [x] T7 Screenshots Part A, Android + iPhone, before/after.
+- [x] T8 Patch 106: Meals rebuild (calories left, clock slot, swipe, filters on day view, Cheapest options).
+- [x] T9 Patch 106: Eating Out filters + country dish list.
+- [x] T10 Tests: calorie totals vs calories left, every filter, compare maths.
+- [x] T11 Patch 107: Create food, Create recipe, Save opens My Recipes, Compare per ingredient.
+- [x] T12 Train builder end-to-end check.
+- [x] T13 Full suite, startup check, screenshots of edited tabs.
+- [ ] T14 Builds: only after the owner says yes.

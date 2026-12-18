@@ -1,0 +1,11 @@
+# 007 tasks
+- [x] T1 Patch 103: muscle/kit tagging, exercise list (ntExList), exercise library overlay (NtExLib).
+- [x] T2 Patch 103: Train home hero picture, week ring, quick actions, Explore tiles, lean formula, smaller More.
+- [x] T3 Patch 103: workout library opens on a filter or the builder; Menopause and Chair filters.
+- [x] T4 Test tools/tests/train-redesign.test.js; custom-training fixture updated for the new globals.
+- [x] T5 Screenshots: Android 360 + iPhone 390, before/after of edited screens only.
+- [x] T6 Patch 104: pick from the exercise library in the builder and quick log (pictures, timed moves log seconds).
+- [x] T7 Patch 104: training log Progress tab (minutes per week, 8 weeks; sets per muscle, 7 days) + PB pictures.
+- [x] T8 Patch 104: "Short on time" (about half the minutes) / "Low energy" (beginner level, about 70% of the minutes) on strength days, rebuilt by the plan engine _n.
+- [x] T9 Tests extended (progress maths, picker, tweak); screenshots Android 360 + iPhone 390.
+- [ ] T10 Builds: only after the owner says yes.

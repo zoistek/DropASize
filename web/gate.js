@@ -102,6 +102,8 @@
   }
   /* spec 005: Compare prices (premium-gated on the server) */
   if(typeof window!=='undefined')window.ntPriceRpc=function(c,items){return rest('POST','rpc/price_compare',{p_country:c,p_items:items})};
+  /* spec 008: estimated price for every member (average across shops only; per-shop compare stays premium) */
+  if(typeof window!=='undefined')window.ntPriceEst=function(c,items){return rest('POST','rpc/price_estimate',{p_country:c,p_items:items})};
   async function rest(method,path,body,extra){
     var t=await token();
     var h={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};
