@@ -4,8 +4,8 @@
 module.exports = (p) => {
   p.one('function NtRecFilter({list,value,onApply,onClose}){',
     'function ntBrowseRecipes(slot,size,f){var meal=slot==="Snack"?"Snacks":slot,kc=f&&f.kc||[0,Math.max(150,Math.round((size||0)/50)*50)];' +
-    'var v=Object.assign({},NT_RF0,f||{},{meal:[meal],kc:kc});try{typeof Et!="undefined"&&!ntRfApply(Et,v).length&&(v.meal=[])}catch(e){}' +
-    // shortcut: counts the built-in library only (not community/AI recipes); if none fit the meal type, keep calories and drop the meal type
+    // keeps the meal type even when nothing matches: Recipes' empty state offers a one-tap "Remove Lunch to see N"
+    'var v=Object.assign({},NT_RF0,f||{},{meal:[meal],kc:kc});' +
     'ntRfSave(v);window.scrollTo(0,0);ntGoFood("recipes")}\n' +
     'function NtRecFilter({list,value,onApply,onClose,sized}){');
   // sized: calories set the portion, so every meal can meet any calorie band

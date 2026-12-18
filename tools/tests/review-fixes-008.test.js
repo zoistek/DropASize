@@ -26,7 +26,7 @@ console.log('review-fixes-008 ok');
  c2.Et=[{id:'x',n:'Fruit pot',meal:'Snacks',k:150,p:5,c:20,f:2,ing:['apple'],flags:[]}];vm.runInContext('ntBrowseRecipes("Snack",310,{kc:null,meal:["Lunch"],diet:["Vegetarian"],nut:[],cu:[],time:0,ex:[],exi:[]})',c2);
  const v=JSON.parse(c2.localStorage.s['recipe-filters']);assert.deepEqual(v.meal,['Snacks']);assert.deepEqual(v.kc,[0,300]);assert.equal(went,'recipes');
  vm.runInContext('ntBrowseRecipes("Lunch",600,{kc:[50,300],meal:[],diet:[],nut:[],cu:[],time:0,ex:[],exi:[]})',c2);
- const v2=JSON.parse(c2.localStorage.s['recipe-filters']);assert.deepEqual(v2.kc,[50,300],'a calorie filter picked in Meals carries over');assert.deepEqual(v2.meal,[],'no lunch under 300 in Recipes: keep calories, drop meal type');}
+ const v2=JSON.parse(c2.localStorage.s['recipe-filters']);assert.deepEqual(v2.kc,[50,300],'a calorie filter picked in Meals carries over');assert.deepEqual(v2.meal,['Lunch'],'the meal type stays even when nothing matches');}
 assert(app.includes('sized:t==="day",list:t==="day"?NT_SLOTS.reduce('),'Meals filter sheet counts all meal types');
 assert(app.includes('fc=function(g,v){return sized&&g==="kc"?'),'calorie options never show 0 when calories set the portion');
 assert(app.includes('v!=="card"&&ce("button",{className:"rd-btn soft rd-cm-fs",onClick:()=>Z(B)}'),'no dead Swap on swipe cards');

@@ -28,7 +28,7 @@ function ntFoodIng(f){return(f.ing||[]).map(function(x){return Array.isArray(x)?
 function NtFoodSheet(props){var h=React.createElement,f=props.food||{},close=props.onClose,n=String(f.n||"Food"),
  k=ntFNum(f.k),pp=ntFNum(f.p),c=ntFNum(f.c),fa=ntFNum(f.f),fib=ntFNum(f.fib),sug=ntFNum(f.sug),salt=ntFNum(f.salt),slot=f.slot==="Snack"?"Snacks":f.slot,
  ing=ntFoodIng(f),items=ing.length?ing:[{q:ntFoodQ(n)||n,qty:""}],
- s1=React.useState(null),pr=s1[0],setPr=s1[1],s2=React.useState(!1),cmp=s2[0],setCmp=s2[1],s3=React.useState(""),done=s3[0],setDone=s3[1];
+ s1=React.useState(null),pr=s1[0],setPr=s1[1],s2=React.useState(!1),cmp=s2[0],setCmp=s2[1],s3=React.useState({}),done=s3[0],setDone=s3[1];
  React.useEffect(function(){var live=!0,key="";(async function(){var cc="uk";try{cc=JSON.parse(await ee("user-locale")||"{}").country||"uk"}catch(e){}if(!qe[cc])cc="uk";var cur=qe[cc].currency||"£";
   if(typeof window.ntPriceEst!="function"){live&&setPr({cur:cur,na:1});return}
   try{key=cc+"|"+items.map(function(x){return x.q}).join("|");var r=NT_FEST[key]||(NT_FEST[key]=await window.ntPriceEst(cc,items.map(function(x){return x.q})));
@@ -38,8 +38,8 @@ function NtFoodSheet(props){var h=React.createElement,f=props.food||{},close=pro
   tot=(pp||0)*4+(c||0)*4+(fa||0)*9,P=tot?(pp||0)*4/tot*100:0,C=tot?(c||0)*4/tot*100:0,
   ring={background:tot?"conic-gradient(#5DBC01 0 "+P+"%,#E9A23B "+P+"% "+(P+C)+"%,#7FB3E0 "+(P+C)+"% 100%)":"#EEF2EA"},
   money=function(v){return typeof ntPcMoney=="function"?ntPcMoney(pr.cur,v):pr.cur+v.toFixed(2)},
-  log=async function(){if(k==null||done==="log")return;await Yi({slot:slot||Qn(),name:n+(f.src?" ("+f.src+")":""),kcal:Math.round(k),p:Math.round(pp||0),c:Math.round(c||0),f:Math.round(fa||0),fiber:Math.round(fib||0),sugar:Math.round(sug||0),salt:Math.round((salt||0)*10)/10});setDone("log");window.ntToast&&window.ntToast("Logged to "+(slot||Qn()).toLowerCase())},
-  save=async function(){if(done==="save")return;await ntSaveAi({n:n,k:k,p:pp,c:c,f:fa,fib:fib,sug:sug,salt:salt,ing:ing.map(function(x){return x.qty?x.qty+" "+x.q:x.t}),steps:f.steps||[],meal:slot==="Snacks"?"Snack":slot||"Dinner"},f.src||"Saved food");setDone("save");window.ntToast&&window.ntToast("Saved to your recipes")};
+  log=async function(){if(k==null||done.log)return;await Yi({slot:slot||Qn(),name:n+(f.src?" ("+f.src+")":""),kcal:Math.round(k),p:Math.round(pp||0),c:Math.round(c||0),f:Math.round(fa||0),fiber:Math.round(fib||0),sugar:Math.round(sug||0),salt:Math.round((salt||0)*10)/10});setDone(function(d){return Object.assign({},d,{log:1})});try{window.dispatchEvent(new CustomEvent("nt-food-logged"))}catch(e){}window.ntToast&&window.ntToast("Logged to "+(slot||Qn()).toLowerCase())},
+  save=async function(){if(done.save)return;await ntSaveAi({n:n,k:k,p:pp,c:c,f:fa,fib:fib,sug:sug,salt:salt,ing:ing.map(function(x){return x.qty?x.qty+" "+x.q:x.t}),steps:f.steps||[],meal:slot==="Snacks"?"Snack":slot||"Dinner"},f.src||"Saved food");setDone(function(d){return Object.assign({},d,{save:1})});window.ntToast&&window.ntToast("Saved to your recipes")};
  return h(React.Fragment,null,h("div",{className:"rd-scrim",onClick:close}),
   h("div",{className:"rd-sheet rd-fs",role:"dialog","aria-modal":"true","aria-label":n,tabIndex:-1,ref:function(el){el&&!el.contains(document.activeElement)&&el.focus({preventScroll:!0})},onKeyDown:function(e){e.key==="Escape"&&!cmp&&close()}},
    h("div",{className:"rd-fs-h"},h("div",{style:{flex:1,minWidth:0}},f.src&&h("div",{className:"rd-fs-k"},f.src),h("h2",null,n),f.serv&&h("div",{className:"rd-fs-sv"},f.serv)),
@@ -51,8 +51,8 @@ function NtFoodSheet(props){var h=React.createElement,f=props.food||{},close=pro
     h("p",{role:"note"},h("b",null,"Estimated price. "),pr&&pr.got&&pr.got<pr.all?"Covers "+pr.got+" of "+pr.all+" ingredients. ":"",ing.length?"Whole packs, average across shops in your country. ":"Average across shops in your country. ","Not a live shop price."),
     h("div",{className:"rd-fs-two"},h("button",{type:"button",className:"rd-btn soft rd-fs-cmp",onClick:function(){setCmp(!0)}},"Cheapest shop"),h(NtListBtn,{title:n,foods:[f],label:"Shopping list",onOpen:close}))),
    ing.length>0&&h("details",{className:"rd-fs-ing"},h("summary",null,"Ingredients (",ing.length,")"),ing.map(function(x,i){return h("div",{key:i},h("span",null,x.t),x.qty&&h("b",null,x.qty))})),
-   h("div",{className:"rd-fs-acts"},h("button",{type:"button",className:"rd-btn soft",onClick:save,disabled:done==="save"},done==="save"?"✓ Saved":"Save"),
-    h("button",{type:"button",className:"rd-btn",onClick:log,disabled:k==null||done==="log"},done==="log"?"✓ Logged":k==null?"No calories to log":"Log it"))),
+   h("div",{className:"rd-fs-acts"},h("button",{type:"button",className:"rd-btn soft",onClick:save,disabled:done.save},done.save?"✓ Saved":"Save"),
+    h("button",{type:"button",className:"rd-btn",onClick:log,disabled:k==null||done.log},done.log?"✓ Logged":k==null?"No calories to log":"Log it"))),
   cmp&&h(NtPriceCompare,{list:{title:n,sections:[{items:items.map(function(x){return{item:x.q,qty:x.qty}})}]},onClose:function(){setCmp(!1)}}))}
 function ntBuildFoods(r){r=r||{};var L=[].concat(r.picks||[],r.meals||[],r.plan||[]).filter(function(x){return x&&x.name}).map(function(x){return{n:x.name,k:x.kcal,p:x.p!=null?x.p:x.protein,c:x.c,f:x.f,fib:x.fib,sug:x.sug,salt:x.salt,slot:x.slot||x.meal,ing:x.buy}});
  if(r.title&&r.per_serving){var s=r.per_serving;L.push({n:r.title,k:s.kcal,p:s.p,c:s.c,f:s.f,fib:s.fib,sug:s.sug,salt:s.salt,ing:r.ingredients,steps:r.method})}return L}
@@ -65,7 +65,7 @@ async function ntAiTarget(){var P={},ck=[];try{P=JSON.parse(await ee("profile")|
  return P.maintenance?{calories:x.tdee,protein:x.protein,carbs:null,fat:null}:{calories:x.calories,protein:x.protein,carbs:x.carbs,fat:x.fat}}
 function NtGoalsAi(props){var h=React.createElement,s=React.useState(null),ai=s[0],setAi=s[1],b=React.useState(!1),busy=b[0],setBusy=b[1];
  React.useEffect(function(){ntAiTarget().then(setAi).catch(function(){})},[]);if(!ai)return null;
- var g=props.g||{},same=Math.round(+g.calories)===ai.calories&&Math.round(+g.protein)===ai.protein;
+ var g=props.g||{},want=Object.assign({},g,{calories:ai.calories,protein:ai.protein,carbs:ai.carbs,fat:ai.fat});want=window.ntTargetFill?window.ntTargetFill(want):want;var same=["calories","protein","carbs","fat"].every(function(q){return Math.round(+g[q]||0)===Math.round(+want[q]||0)});
  return h("div",{className:"rd-goals-ai"},h("div",null,h("b",null,"Your AI plan"),h("span",null,ai.calories.toLocaleString("en-GB")," kcal · ",ai.protein," g protein",ai.carbs!=null?" · "+ai.carbs+" g carbs · "+ai.fat+" g fat":""),h("small",null,"Worked out from your age, height, latest weight, goal, activity and sex.")),
   same?h("em",null,"In use"):h("button",{type:"button",className:"rd-btn soft",disabled:busy,onClick:async function(){setBusy(!0);try{var d=await ie("daily-target",{}),x=Object.assign({},d,{calories:ai.calories,protein:ai.protein,carbs:ai.carbs,fat:ai.fat});await te("daily-target",JSON.stringify(window.ntTargetFill?window.ntTargetFill(x):x));window.ntToast&&window.ntToast("Back to your AI plan");props.onDone&&props.onDone()}catch(e){setBusy(!1)}}},busy?"Reverting…":"Revert to AI plan"))}
 /*}ntFood*/

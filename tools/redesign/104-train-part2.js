@@ -12,7 +12,7 @@ module.exports = (p) => {
     'className:"rd-exl-row",onClick:function(){props.onPick?props.onPick(x):setSel(x)}');
 
   // ---- progress view for the training log
-  const PROG = String.raw`function ntTimed(x){return x.m==="Cardio"||x.m==="Mobility"}
+  const PROG = String.raw`function ntTimed(x){return x.s>0||x.m==="Cardio"||x.m==="Mobility"}
 function NtTrainProg(props){var ce=React.createElement,S=props.sessions||[],day=function(d){var t=new Date(d+"T12:00:00");t.setDate(t.getDate()-(t.getDay()+6)%7);return pt(t)},now=day(pt(new Date())),weeks=[];for(var i=7;i>=0;i--){var w=new Date(now+"T12:00:00");w.setDate(w.getDate()-7*i);weeks.push({k:pt(w),d:w,m:0,n:0})}
 S.forEach(function(s){var k=s.date&&day(s.date);weeks.forEach(function(w){if(w.k===k){w.m+=Math.round((s.secs||0)/60);w.n++}})});
 var max=Math.max(30,Math.max.apply(null,weeks.map(function(w){return w.m}))),from=pt(new Date(Date.now()-6*864e5)),mus={};
@@ -30,14 +30,14 @@ ce("h3",null,"Sets per muscle, last 7 days"),mk.length?ce("div",{className:"rd-p
   p.one('React.createElement("span",{style:{fontWeight:700,color:e.mut,width:18}},r+1),',
     'ntExImg(w.n)?React.createElement("img",{src:ntExImg(w.n),alt:"Move "+(r+1),className:"rd-yi-th"}):React.createElement("span",{style:{fontWeight:700,color:e.mut,width:18}},r+1),');
   p.one('React.createElement("button",{onClick:()=>u({ex:[...i.ex,{n:"",r:"10"',
-    'React.createElement("button",{type:"button",className:"rd-pick-btn",onClick:()=>spk(!0),style:{...tt(e.leafLight,e.leaf),width:"100%",padding:"12px 0",fontSize:14,marginBottom:8}},"Pick from exercise library"),pk&&React.createElement(NtExLib,{onPick:x=>{const tm=ntTimed(x);u({ex:[...i.ex,{n:x.n,...(tm?{s:30}:{r:"10"}),sets:i.style==="sets"?3:i.rounds,rest:i.style==="sets"?60:i.rest}]});spk(!1)},onClose:()=>spk(!1)}),React.createElement("button",{onClick:()=>u({ex:[...i.ex,{n:"",r:"10"');
+    'React.createElement("button",{type:"button",className:"rd-pick-btn",onClick:()=>spk(!0),style:{...tt(e.leafLight,e.leaf),width:"100%",padding:"12px 0",fontSize:14,marginBottom:8}},"Pick from exercise library"),pk&&React.createElement(NtExLib,{onPick:x=>{const tm=ntTimed(x);u({ex:[...i.ex,{n:x.n,...(tm?{s:x.s||30}:{r:"10"}),sets:i.style==="sets"?3:i.rounds,rest:i.style==="sets"?60:i.rest}]});spk(!1)},onClose:()=>spk(!1)}),React.createElement("button",{onClick:()=>u({ex:[...i.ex,{n:"",r:"10"');
 
   // ---- quick log: thumbnails + pick from library (timed moves log seconds)
   p.one('[h,u]=p(t?t.mins:45),', '[h,u]=p(t?t.mins:45),[pk,spk]=p(!1),');
   p.one('React.createElement("input",{"aria-label":`Exercise ${f+1}`,',
     'ntExImg(c.n)&&React.createElement("img",{src:ntExImg(c.n),alt:"",className:"rd-yi-th"}),React.createElement("input",{"aria-label":`Exercise ${f+1}`,');
   p.one('React.createElement("button",{onClick:()=>y([...v,{n:"",timed:!1',
-    'React.createElement("button",{type:"button",className:"rd-pick-btn",onClick:()=>spk(!0),style:{...tt(e.leafLight,e.leaf),width:"100%",padding:"12px 0",fontSize:14,marginBottom:8}},"Pick from exercise library"),pk&&React.createElement(NtExLib,{stats:n,onPick:x=>{const tm=ntTimed(x),g=n.last[x.k];y([...v.filter(q=>q.n.trim()),{n:x.n,timed:tm,sets:tm?[{secs:30}]:[1,2,3].map(()=>({reps:g&&g.reps||10,kg:g&&g.kg||""}))}]);spk(!1)},onClose:()=>spk(!1)}),React.createElement("button",{onClick:()=>y([...v,{n:"",timed:!1');
+    'React.createElement("button",{type:"button",className:"rd-pick-btn",onClick:()=>spk(!0),style:{...tt(e.leafLight,e.leaf),width:"100%",padding:"12px 0",fontSize:14,marginBottom:8}},"Pick from exercise library"),pk&&React.createElement(NtExLib,{stats:n,onPick:x=>{const tm=ntTimed(x),g=n.last[x.k];y([...v.filter(q=>q.n.trim()),{n:x.n,timed:tm,sets:tm?[{secs:x.s||30}]:[1,2,3].map(()=>({reps:g&&g.reps||10,kg:g&&g.kg||""}))}]);spk(!1)},onClose:()=>spk(!1)}),React.createElement("button",{onClick:()=>y([...v,{n:"",timed:!1');
 
   // ---- training log: Progress tab + PB pictures
   p.one('[["sessions","Sessions"],["pbs","Personal bests"]]', '[["sessions","Sessions"],["prog","Progress"],["pbs","Personal bests"]]');
@@ -50,7 +50,10 @@ ce("h3",null,"Sets per muscle, last 7 days"),mk.length?ce("div",{className:"rd-p
   // ---- today: Short on time / Low energy, rebuilt by the plan engine
   p.one('[exO,exl]=p(!1);', '[exO,exl]=p(!1),[tw,stw]=p(null);');
   p.one('we=V[_],We=le(we),',
-    'we=V[_],twOk=we!=="LISS"&&we!=="REST"&&!t.customWorkout,We=(()=>{const b=le(we);if(!tw||!twOk||!b)return b;try{const X={...t.a,meno:t.a.meno||/meno/i.test(String(z.lifeStage||""))},M0=X.mins||30,m=tw==="short"?Math.max(12,Math.min(20,Math.round(M0/2))):Math.max(15,Math.round(M0*.7)),w=_n(we,tw==="short"?{...X,mins:m}:{...X,mins:m,level:1},C.block,C.week,C.bw,Y,t.swaps);return w?{...w,tweak:tw}:b}catch{return b}})(),');
+    'we=V[_],twOk=we!=="LISS"&&we!=="REST"&&!t.customWorkout,We=(()=>{const b=le(we);if(!tw||!twOk||!b)return b;try{const X={...t.a,meno:t.a.meno||/meno/i.test(String(z.lifeStage||""))},M0=X.mins||30;let m=tw==="short"?Math.max(12,Math.min(20,Math.round(M0/2))):Math.max(15,Math.round(M0*.7));for(;m>=8;m-=4){const XX=tw==="short"?{...X,mins:m}:{...X,mins:m,level:1},q=_n(we,XX,C.block,C.week,C.bw,Y,t.swaps);if(q&&(!(b.mins>0)||(tw==="short"?q.mins<b.mins:q.mins<=b.mins)))return{...q,tweak:tw,twX:XX}}return b}catch{return b}})(),');
+  // a swap (and its Undo) rebuilds from the tweaked inputs, so the session keeps Short on time / Low energy
+  p.one('const K=R.planKey+":"+G.slot,X={...t.a,', 'const K=R.planKey+":"+G.slot,X=R.twX||{...t.a,');
+  p.one('v(_n(R.planKey,X,C.block,C.week,C.bw,Y,W));}', 'v((w2=>w2&&R.tweak?{...w2,tweak:R.tweak,twX:R.twX}:w2)(_n(R.planKey,X,C.block,C.week,C.bw,Y,W)));}');
   p.one('):ce(React.Fragment,null,ce("h2",null,"Rest & recover")',
     ',twOk?ce("div",{className:"rd-train-tw",role:"group","aria-label":"Adjust today"},[["short","Short on time"],["low","Low energy"]].map(([k,lb])=>ce("button",{key:k,type:"button","aria-pressed":tw===k,className:tw===k?"on":"",onClick:()=>stw(tw===k?null:k)},lb))):null):ce(React.Fragment,null,ce("h2",null,"Rest & recover")');
 

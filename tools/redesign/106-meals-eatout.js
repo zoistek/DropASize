@@ -35,7 +35,8 @@ function NtCheapMeals(props){var h=React.createElement,s=React.useState(null),ro
   p.one('function CoachMeals(){', HELP + 'function CoachMeals(){');
 
   // ---- state: chosen meal type (clock by default) + cheapest sheet
-  p.one('const[cook,setCook]=cmState(null);', 'const[cook,setCook]=cmState(null);const[slP,setSl]=cmState(null),[cheap,setCheap]=cmState(!1);');
+  p.one('const ne={...h,[w]:Math.round(B.k)||!0};u(ne),await W({logged:ne});', 'w===slP&&setSl(null);const ne={...h,[w]:Math.round(B.k)||!0};u(ne),await W({logged:ne});');
+  p.one('const[cook,setCook]=cmState(null);', 'const[cook,setCook]=cmState(null);const[slP,setSl]=cmState(null),[cheap,setCheap]=cmState(!1),[,cmBump]=cmState(0);cmEffect(()=>{const g=()=>cmBump(x=>x+1);window.addEventListener("nt-food-logged",g);return()=>window.removeEventListener("nt-food-logged",g)},[]);');
 
   // ---- Swap walks the filtered options
   p.one('async function Z(w){const N=_(w);if(N.length<2)return;const B=se(w),ne=N.findIndex(T=>T.id===B.id),ye={...y,[w]:N[(ne+1)%N.length].id};S(ye),u({...h,[w]:!1}),await W({picks:ye,logged:{...h,[w]:!1}});}',
@@ -109,7 +110,7 @@ function NtEoFilter(props){var h=React.createElement,s=React.useState(props.f),d
   h("div",{className:"rd-eof-foot"},h("button",{type:"button",className:"rd-btn soft",onClick:function(){setD(Object.assign({},NT_EO_F0,{cu:[]}))}},"Clear"),
    h("button",{type:"button",className:"rd-btn",onClick:function(){props.onApply(d)}},n?"Show "+n+" dish"+(n===1?"":"es"):"No dishes match"))))}
 /*}ntEo*/
-function NtEatOut(){const h=React.createElement,[f0,setF0]=React.useState(ntEoLoad),[fo,setFo]=React.useState(!1),[done,setDone]=React.useState({}),[more,setMore]=React.useState(!1),[busy,setBusy]=React.useState(!1),[err,setErr]=React.useState(""),[,bump]=React.useState(0);
+function NtEatOut(){const h=React.createElement,[f0,setF0]=React.useState(ntEoLoad),[fo,setFo]=React.useState(!1),[done,setDone]=React.useState({}),[more,setMore]=React.useState(!1),[busy,setBusy]=React.useState(!1),[err,setErr]=React.useState(""),[,bump]=React.useState(0);React.useEffect(()=>{const g=()=>bump(x=>x+1);window.addEventListener("nt-food-logged",g);return()=>window.removeEventListener("nt-food-logged",g)},[]);
  let tg=0,pr={},cc="uk";try{tg=Number(JSON.parse(localStorage.getItem("nt:daily-target")||"{}").calories)||0}catch{}try{pr=JSON.parse(localStorage.getItem("nt:profile")||"{}")||{}}catch{}try{cc=JSON.parse(localStorage.getItem("nt:user-locale")||"{}").country||"uk"}catch{}
  const place=qe[cc]&&qe[cc].name||"your country",rows=ntEoRows(cc),eaten=Math.round((ntLog(ntDayKey(0))||[]).reduce((a,x)=>a+(Number(x.kcal)||0),0)),left=Math.max(0,tg-eaten),
   cus=[...new Set((rows||[]).map(r=>r[0]))],tys=[...new Set((rows||[]).map(r=>r[1]))],

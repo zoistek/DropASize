@@ -32,6 +32,8 @@ assert.equal(ctx.ntFdFind('red onion'),'Onions');
 assert.equal(ctx.ntFdFind('basmati'),'Basmati rice (dry)');
 assert.equal(ctx.ntFdFind('rice'),null,'ambiguous names go to the AI');
 assert.equal(ctx.ntFdFind('oat milk'),null,'oats is not oat milk');
+assert.notEqual(ctx.ntFdFind('cooked basmati rice'),'Basmati rice (dry)','cooked never uses dry macros');
+assert.notEqual(ctx.ntFdFind('egg noodles'),'Whole eggs','egg noodles are not eggs');
 
 // macros per serving from the food table: 300g chicken + 4 eggs + 1 tbsp oil, serves 2
 let m=ctx.ntRecMacros(['300g chicken breast','4 eggs','1 tbsp olive oil','salt and pepper'],2);
@@ -55,6 +57,7 @@ assert.deepEqual([...m.miss],['2 garlic cloves','100g rice'],'unmatched lines ar
  assert(/^Add the calories/.test(ctx.ntMakeItem('recipe',{...d,mac:{...d.mac,k:''}})));
  const it=JSON.parse(JSON.stringify(ctx.ntMakeItem('recipe',d)));
  assert.deepEqual(it,{n:'Chicken curry',k:312,p:24.4,c:30,f:9,fib:4,sug:null,salt:1.3,meal:'Dinner',ing:['300g chicken breast','1 jar curry sauce'],steps:['Brown the chicken','Add the sauce']});
+ assert.deepEqual(JSON.parse(JSON.stringify(ctx.ntMakeItem('recipe',{...d,serv:2}))).ing,['150g chicken breast','0.5 jar curry sauce'],'ingredients saved per serving');
  const food=JSON.parse(JSON.stringify(ctx.ntMakeItem('food',{name:'Protein bar',serving:'1 bar (60g)',mac:{k:220,p:20,c:'',f:7,fib:'',sug:'',salt:''},slot:'Snack'})));
  assert.deepEqual(food.ing,['1 bar (60g) Protein bar']);assert.equal(food.c,0);assert.equal(food.meal,'Snack');
 
