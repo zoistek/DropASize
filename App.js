@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Linking, PermissionsAndroid, Platform, StyleSheet } from 'react-native';
+import { AppState, BackHandler, Linking, PermissionsAndroid, Platform, Share, StyleSheet } from 'react-native';
 import StartupOverlay from './native/StartupOverlay';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -179,6 +179,8 @@ async function handleMessage(raw, web, reload) {
     return;
   }
   if (msg.type === 'reload') { reload(); return; }
+  // phone's own share sheet for a meal / list link
+  if (msg.type === 'share') { Share.share({ message: String(msg.text || '').slice(0, 2000) }).catch(() => {}); return; }
   if (msg.type === 'pick') { await pickPhoto(msg.id, web); return; }
   if (msg.type === 'google') { await googleSignIn(msg.url, web); return; }
   if (msg.type === 'hc') { await healthConnect(String(msg.action), web); return; }
