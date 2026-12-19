@@ -28,7 +28,7 @@ function Fi(){var s=React.useState("home"),v=s[0],setV=s[1];React.useEffect(func
   // Log manually: Cardio or Strength first; Strength is the existing form, Cardio is a short timed entry
   p.one('function vo({w:t,stats:n,onSave:o,onClose:a}){', String.raw`var NT_CARDIO=[["Brisk walk",4.3],["Running",9.8],["Cycling",7.5],["Swimming",7],["Exercise class",6],["Dancing",5],["Rowing",7],["Other cardio",5]];
 function vo(P){var h=React.createElement,S=React.useState(P.w?"strength":"pick"),m=S[0],setM=S[1],A=React.useState(0),ai=A[0],setAi=A[1],M=React.useState(30),mins=M[0],setMins=M[1],
-  K=React.useState(""),kc=K[0],setKc=K[1],kg=Number((ntRead("profile",null)||{}).weightKg)||70,est=Math.round(NT_CARDIO[ai][1]*kg*(Number(mins)||0)/60);
+  K=React.useState(""),kc=K[0],setKc=K[1],PR=ntRead("profile",null)||{},kg=Number(PR.weightKg)||(Number(PR.weight)>0?Number(PR.weight)*(PR.weightUnit==="lbs"?.4536:1):70),est=Math.round(NT_CARDIO[ai][1]*kg*(Number(mins)||0)/60);
  if(m==="strength")return h(voS,P);
  var opt=function(t,sub,fn){return h("button",{type:"button",className:"rd-ts-row",onClick:fn},h("span",{className:"rd-ts-t"},h("b",null,t),h("small",null,sub)),h(NtIcon,{name:"chev",size:18,stroke:2}))};
  if(m==="pick")return ft(P.onClose,h("div",{className:"rd-ts-log"},h("h2",null,"Log a workout"),h("div",{className:"rd-card rd-ts-list"},
@@ -78,4 +78,11 @@ function voS({w:t,stats:n,onSave:o,onClose:a}){`);
 #root .rd-ts-log label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5b6b60;font-weight:600}
 #root .rd-ts-log select,#root .rd-ts-log input{font:inherit;font-size:16px;padding:12px;border:1px solid #d9e1d4;border-radius:12px;background:#fff;color:#0E351D;min-height:48px}
 #root .rd-ts-log .rd-mut{margin:0;font-size:13px}#root .rd-ts-log .rd-btn{width:100%;min-height:52px}`);
+  // manual cardio: keep the calories the member set on the saved session
+  p.one("onSave:({name:k,entries:U,secs:L})=>Oe(b===\"blank\"?null:b,k,U,L)", "onSave:({name:k,entries:U,secs:L,kcal:KC})=>Oe(b===\"blank\"?null:b,k,U,L,KC)");
+  p.one("name:U,secs:ae,sets:L,pbs:Se}", "name:U,secs:ae,sets:L,pbs:Se,...(arguments[4]>0?{kcal:Math.round(arguments[4])}:{})}");
+  p.one("onSave:({name:R,entries:G,secs:E})=>Ce(m.blank?{id:null,n:R}:m,G,E)", "onSave:({name:R,entries:G,secs:E,kcal:KC})=>Ce(m.blank?{id:null,n:R}:m,G,E,KC)");
+  p.one("Ce=async(R,G,E)=>{const ge=await ki(R,R.n,G,E);", "Ce=async(R,G,E,KC)=>{const ge=await ki(R,R.n,G,E,KC);");
+  p.one("async function ki(t,n,o,a){", "async function ki(t,n,o,a,kc){");
+  p.one("name:n,secs:a,sets:o,pbs:d}", "name:n,secs:a,sets:o,pbs:d,...(kc>0?{kcal:Math.round(kc)}:{})}");
 };

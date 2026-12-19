@@ -4,7 +4,7 @@
 // Meals ("Cook with what I have"); cravings, family toggle, fridge box and the explore list are gone.
 module.exports = (p) => {
   p.one('[se,pe]=p(["Lunch","Dinner"])',
-    '[se,pe]=p(()=>{const L=ntLog(ntDayKey(0))||[],A=ntSlotsAhead().filter(q=>q!=="Breakfast"&&!L.some(x=>x&&(x.slot===q||q==="Snack"&&x.slot==="Snacks")));return A.length?A:["Dinner"]})');
+    '[se,pe]=p(()=>{const L=ntLog(ntDayKey(0))||[],A=ntSlotsAhead().filter(q=>q!=="Breakfast"&&!L.some(x=>x&&(x.slot===q||q==="Snack"&&x.slot==="Snacks")));return A})');
   p.one('["lists","Lists"],["compare","Compare"]]', '["lists","Lists"]]');
   p.one('ve=!!X||!!x||ntRfOn(rf),rfB=E.filter(k=>', 've=!0,LLr=ntKcalLeft(),rfB=E.filter(k=>(LLr==null||!(+k.k>LLr))&&');
   p.one('[["ai","My recipes"],["makeover","Makeover"]].map(tb)', '[["ai","My recipes"]].map(tb)');

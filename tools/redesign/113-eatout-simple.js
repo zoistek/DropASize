@@ -6,11 +6,12 @@ module.exports = (p) => {
   p.one('function NtCheapMeals(props){', String.raw`function ntUsualShop(){try{var l=JSON.parse(localStorage.getItem("nt:user-locale")||"{}")||{},c=qe[l.country]||qe.uk;return(l.stores||[]).filter(function(n){return!(c.stores||[]).some(function(s){return s.name===n&&/^(Rapid|Delivery)/.test(s.type||"")})})[0]||""}catch(e){return""}}
 function ntEoWhereTxt(w){return(w||[]).map(function(x){return x==="@r"?"any restaurant or café":x==="@t"?"any takeaway":x}).join(", ")}
 function ntEoFiltTxt(f,diet){var r=[];f.max&&r.push("at most "+f.max+" kcal");f.p&&r.push("at least "+f.p+" g protein");f.lc&&r.push("low carb");f.lf&&r.push("low fat");(f.cu||[]).length&&r.push("cuisine: "+f.cu.join(" or "));(f.ty||[]).length&&r.push("from: "+f.ty.join(" or "));diet&&!/^(none|no restrictions)$/i.test(diet)&&r.push("diet: "+diet);return r.join("; ")}
+function ntEoNutOk(x,f){var k=+x.kcal||0;return!(f.max&&k>f.max)&&!(f.p&&(+x.p||0)<f.p)&&!(f.lc&&k&&(+x.c||0)*4>k*.26)&&!(f.lf&&k&&(+x.f||0)*9>k*.3)}
 function NtCheaper(props){var h=React.createElement,S=React.useState(null),st=S[0],setSt=S[1],T=React.useState(0),tick=T[0],setTick=T[1];
  React.useEffect(function(){var live=!0;setSt(null);(async function(){var cc=props.cc||"uk",C=qe[cc]||qe.uk,cur=(C.currency||"£").trim(),ft=ntEoFiltTxt(props.f||{},props.diet),wh=ntEoWhereTxt(props.where),
   key="cheaper|"+cc+"|"+Math.round(props.left/50)+"|"+ft+"|"+wh+"|"+ntAllergyNow(),rows=ntMpCache(key);
   try{if(!rows){var r=await Re("[DropASize:shop]\nYou are a food price analyst in "+C.name+". Suggest 6 of the cheapest filling meals someone can buy ready to eat there (restaurants, takeaways, cafés or supermarket ready meals), each under "+Math.round(props.left)+" kcal"+(ft?" and "+ft:"")+"."+(wh?" Only from: "+wh+".":"")+" Use real chains or shops that exist in "+C.name+"."+Ee(props.diet||"no restrictions")+" Typical current prices in "+cur+'. Cheapest first. Return JSON only: {"items":[{"dish":"...","place":"...","price":3.5,"kcal":450,"p":30,"c":40,"f":15}]}',0,900);
-    rows=((r&&r.items)||[]).filter(function(x){return x&&x.dish&&+x.price>0&&+x.price<500&&!(+x.kcal>props.left)&&ntDietOk({n:x.dish,ing:[]},String(props.diet||"")+" "+ntAllergyNow())}).map(function(x){return{n:String(x.dish).slice(0,80),where:String(x.place||"").slice(0,40),price:Math.round(+x.price*100)/100,k:+x.kcal||0,p:+x.p||0,c:+x.c||0,f:+x.f||0}}).sort(function(a,b){return a.price-b.price});rows.length&&ntMpCache(key,rows)}
+    rows=((r&&r.items)||[]).filter(function(x){return x&&x.dish&&+x.price>0&&+x.price<500&&!(+x.kcal>props.left)&&ntEoNutOk(x,props.f||{})&&ntDietOk({n:x.dish,ing:[]},String(props.diet||"")+" "+ntAllergyNow())}).map(function(x){return{n:String(x.dish).slice(0,80),where:String(x.place||"").slice(0,40),price:Math.round(+x.price*100)/100,k:+x.kcal||0,p:+x.p||0,c:+x.c||0,f:+x.f||0}}).sort(function(a,b){return a.price-b.price});rows.length&&ntMpCache(key,rows)}
    live&&setSt({cur:cur,rows:rows})}catch(e){live&&setSt({cur:cur,err:e&&e.message||"Couldn’t get ideas. Check your connection and try again."})}})();return function(){live=!1}},[tick]);
  var m=function(v){return ntPcMoney(st.cur,v)},rows=st&&st.rows||[];
  return h(React.Fragment,null,h("div",{className:"rd-scrim",onClick:props.onClose}),h("div",{className:"rd-sheet rd-fs rd-cheap",role:"dialog","aria-modal":"true","aria-label":"Cheapest meals",tabIndex:-1,onKeyDown:function(e){e.key==="Escape"&&props.onClose()}},
@@ -34,7 +35,7 @@ function NtCheapMeals(props){`);
   whList=[["@r","Restaurants"],["@t","Takeaways"]].concat(((qe[cc]&&qe[cc].stores)||[]).filter(s=>!/^(Rapid|Delivery)/.test(s.type||"")).map(s=>[s.name,s.name]))`);
 
   p.one('fits.length?shown.map((r,i)=>row(r,i===0))',
-    'fits.length?shown.map((r,i)=>h("div",Object.assign({key:r[2],className:"rd-eo-sw"},ntSwipe(()=>swipe(r))),row(r,i===0&&!eqL)))');
+    'fits.length?(shown.length?shown.map((r,i)=>h("div",Object.assign({key:r[2],className:"rd-eo-sw"},ntSwipe(()=>swipe(r))),row(r,i===0&&!eqL))):h("div",{className:"rd-card rd-eo-box"},h("p",null,"You hid all these dishes."),h("button",{type:"button",className:"rd-link",onClick:()=>{setSkip({});setOff(0)}},"Show them again")))');
   p.one('fits.length>8&&h("button",{className:"rd-link rd-eo-more",onClick:()=>setMore(!more)},more?"Show less":"Show "+(fits.length-8)+" more")',
     'pool.length>6&&h("button",{className:"rd-link rd-eo-more",onClick:()=>setOff(off+6)},"Show other dishes")');
 

@@ -31,7 +31,7 @@ function n(v){return String(v==null?'':v).replace(/[^\d.]/g,'')}
 function li(a,tag){return a&&a.length?'<'+tag+'>'+a.map(function(x){return '<li>'+e(x)+'</li>'}).join('')+'</'+tag+'>':''}
 var id=(location.search.slice(1).match(/^[a-z0-9]{6}/)||[''])[0];
 if(!id){c.innerHTML='<p class="sub">This link looks incomplete.</p>'}else
-fetch(SB+'/rest/v1/shared_meals?select=kind,data&id=eq.'+id,{headers:{apikey:KEY,Authorization:'Bearer '+KEY}}).then(function(r){return r.json()}).then(function(r){
+fetch(SB+'/rest/v1/rpc/get_shared_meal',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:id})}).then(function(r){return r.json()}).then(function(r){
  var x=r&&r[0];if(!x){c.innerHTML='<p class="sub">This share has expired or was removed.</p>';return}var d=x.data||{};
  if(x.kind==='list'){document.title=(d.title||'Shopping list')+' \u00B7 DropASize';
   c.innerHTML='<h1>'+e(d.title||'Shopping list')+'</h1><p class="sub">Shared from DropASize</p>'+(d.sections||[]).map(function(s){return '<h2>'+e(s.aisle)+'</h2>'+li((s.items||[]).map(function(i){return (i.qty?i.qty+' ':'')+i.item}),'ul')}).join('');return}

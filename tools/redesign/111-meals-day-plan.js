@@ -15,8 +15,8 @@ function NtCheapMeals(props){`);
     'const[cook,setCook]=cmState(null);const[cmOwn,setCmOwn]=cmState({}),[cmCk,setCmCk]=cmState(null),[cmUndo,setCmUndo]=cmState(null),[cmPick,setCmPick]=cmState(null),[cmAll,setCmAll]=cmState(!1),[cmAi,setCmAi]=cmState("");');
 
   p.one('S(B.picks||{}),u(B.logged||{});','S(B.picks||{}),u(B.logged||{}),setCmOwn(B.own||{});');
-  p.one('const ce=React.createElement,ic=(d,sz)=>',String.raw`const cmLN=n=>n+" (Coach's meals)",cmIsLog=n=>(ntLog(H)||[]).some(x=>x&&x.name===cmLN(n));
-async function cmUnlog(w,n){const L=(ntLog(H)||[]).slice(),i=L.findIndex(x=>x&&x.name===cmLN(n));if(i>=0){L.splice(i,1);await te("food-log-"+H,JSON.stringify(L))}const ne={...h,[w]:!1};u(ne);await W({logged:ne});try{window.dispatchEvent(new Event("nt-food-logged"))}catch{}}
+  p.one('const ce=React.createElement,ic=(d,sz)=>',String.raw`const cmLN=n=>n+" (Coach's meals)",cmIsLog=n=>(ntLog(H)||[]).some(x=>x&&(x.name===cmLN(n)||x.name===n+" (My recipe)"));
+async function cmUnlog(w,n){const L=(ntLog(H)||[]).slice(),i=L.findIndex(x=>x&&(x.name===cmLN(n)||x.name===n+" (My recipe)"));if(i>=0){L.splice(i,1);await te("food-log-"+H,JSON.stringify(L))}const ne={...h,[w]:!1};u(ne);await W({logged:ne});try{window.dispatchEvent(new Event("nt-food-logged"))}catch{}}
 const ce=React.createElement,ic=(d,sz)=>`);
   p.one('done=!!(B&&h[B])','done=!!(B&&cmIsLog(w.n))');
   p.one('disabled:done,"aria-label":done?"Logged":"Ate this",onClick:ate}','"aria-label":done?"Undo, not eaten":"Ate this",onClick:done?()=>cmUnlog(B,w.n):ate}');
@@ -29,7 +29,8 @@ swap=async q=>{const R=cf(q);if(R.length<2)return;await setPick(q,R[1].id,!0);se
 makeOwn=async(q,have)=>{if(cmAi)return;setCmAi(q);try{const sh=(cmSplit.find(s=>s[0]===q)||[0,.25])[1],kc=Math.round($*sh),cu=d.length?d.join(" or "):"any",al=[].concat(o.allergies||o.allergens||[]).join(", ")||"none",
  r=cmJ(await Re("You are a nutrition coach. Write ONE "+q.toLowerCase()+" recipe for one person, about "+kc+" kcal."+(have?" Use mainly what the client has at home: "+have+". You may add basics like oil, salt, spices and water.":"")+" Cuisine they like: "+cu+"."+Ee(j)+(al!=="none"?" Must not contain: "+al+".":"")+' Use simple everyday words. Return JSON only: {"n":"short name","k":kcal,"p":protein_g,"c":carbs_g,"f":fat_g,"ing":[["ingredient",grams]],"steps":["short step"]}',0,1000));
  if(!r||!r.n)throw Error("no recipe");const ow={n:String(r.n).slice(0,80),k:Math.round(+r.k||kc),p:Math.round(+r.p||0),c:Math.round(+r.c||0),f:Math.round(+r.f||0),ing:(r.ing||[]).filter(Array.isArray).map(([T,Q])=>[String(T),+Q||0]),steps:(r.steps||[]).map(String)},no={...cmOwn,[q]:ow};
- setCmOwn(no);await W({own:no});setCmCk(null);window.ntToast&&window.ntToast("Your "+q.toLowerCase()+" is in today's plan")}catch(e){alert("Couldn't make a recipe right now. Try again.")}setCmAi("")},
+ if(window.ntDietOk&&!ntDietOk({n:ow.n,ing:ow.ing},String(j||"")+" "+ntAllergyNow()))throw Error("diet");
+ setCmOwn(no);await W({own:no});setCmCk(null);window.ntToast&&window.ntToast("Your "+q.toLowerCase()+" is in today's plan")}catch(e){alert(e&&e.message==="diet"?"That recipe didn't fit your diet or allergies. Try again.":"Couldn't make a recipe right now. Try again.")}setCmAi("")},
 dropOwn=async q=>{const no={...cmOwn};delete no[q];setCmOwn(no);await W({own:no})},
 openOwn=(q,ow)=>ntOpenFood({n:ow.n,k:ow.k,p:ow.p,c:ow.c,f:ow.f,ing:ow.ing,steps:ow.steps,slot:q,src:"My recipe"}),
 ownRow=x=>{const ow=x.own,lg=cmIsLog(ow.n);return ce("div",Object.assign({key:x.q,className:"rd-dp-row"},ntSwipe(()=>{dropOwn(x.q);setCmUndo({q:x.q,own:ow,msg:"Your recipe removed"});clearTimeout(window.__dpT);window.__dpT=setTimeout(()=>setCmUndo(null),5e3)})),ce("div",{className:"rd-card rd-cm-row"},ce("button",{className:"rd-cm-rb",onClick:()=>openOwn(x.q,ow)},ce("div",{className:"rd-photo rd-cm-rp rd-dp-ownp","aria-hidden":!0},"\u{1F373}"),ce("div",{className:"rd-cm-rt"},ce("div",{className:"rd-cm-kick"},x.q,ce("span",null," \xB7 Your recipe")),ce("div",{className:"rd-cm-mt"},ow.n),ce("div",{className:"rd-cm-meta"},ce("b",null,ow.k)," kcal \xB7 ",ce("b",null,ow.p,"g")," protein"))),
