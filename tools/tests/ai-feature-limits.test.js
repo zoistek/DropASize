@@ -53,5 +53,6 @@ const build=prompt=>handler(new Request('https://test/ai',{method:'POST',body:JS
  active=false;const callsBeforeBan=apiCalls;assert.equal((await build('blocked request')).status,403);assert.equal(apiCalls,callsBeforeBan);active=true;
  user=null;assert.equal((await build('no login')).status,401);
  const gate=fs.readFileSync(__dirname+'/../../web/gate.js','utf8');assert(gate.includes("SB_URL+'/functions/v1/ai-feature-test'"));
+ const app=fs.readFileSync(__dirname+'/../../web/index.html','utf8');assert(app.includes('Free: 10 Coach chats a day. Premium: 50.'),'chat screen shows the free 10 a day');assert(!app.includes('20 Coach messages per account'),'old 20 a day copy is gone');
  console.log('Feature limits passed: free = 10 food logs + 10 short chats and "upgrade" for everything else; Premium = 50 chats, 50 food logs, 20 recipes, 50 of the rest; refunds, retry on lookup trouble, authentication');
 })().catch(e=>{console.error(e);process.exitCode=1});

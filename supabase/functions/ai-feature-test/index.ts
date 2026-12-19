@@ -10,17 +10,38 @@ const KIND_WORDS: Record<string, string> = {
   recipe: "recipe builds", makeover: "recipe makeovers", checkin: "check-in feedbacks",
   insights: "weekly insights", mindset: "mindset notes", exercise: "exercise guides",
   food_estimate: "food estimates", food_photo: "food photo scans", step_scan: "step scans",
-  equipment_scan: "equipment scans", other: "other AI builds",
+  equipment_scan: "equipment scans", rewrite: "recipe rewrites", other: "other AI builds",
 };
 // Daily allowances. Free accounts only get coach chat and food logging (typed, voice and photo share one "food_log" count);
 // every other AI feature is Premium only. Premium: 50 coach messages, 50 food logs, 20 recipes (and recipe makeovers), 50 of anything else.
 const FREE_LIMITS: Record<string, number> = { chat: 10, food_log: 10 };
-const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20 };
+const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20, rewrite: 10 }; // rewrite = "cook without these" recipe rewrites (Premium only)
 const PREMIUM_DEFAULT = 50;
 const FREE_CHAT_MAX_CHARS = 600;
 const limitFor = (counter: string, premium: boolean) => premium ? (PREMIUM_LIMITS[counter] ?? PREMIUM_DEFAULT) : (FREE_LIMITS[counter] ?? 0);
 // Typed food, voice and photo food logs count against the same allowance.
 const counterOf = (kind: string) => kind === "food_estimate" || kind === "food_photo" ? "food_log" : kind;
+// 004 FR-13: the member's diet and allergies (from sign-up / settings) go into every food answer, read here so the app can't skip it.
+const DIET_KINDS = new Set(["chat", "recipe", "makeover", "rewrite", "shop", "shopping_list", "insights", "other"]);
+const parseVal = (v: unknown) => { if (typeof v !== "string") return v && typeof v === "object" ? v : {}; try { const j = JSON.parse(v); return j && typeof j === "object" ? j : {}; } catch { return {}; } };
+async function dietRuleFor(admin: any, uid: string, kind: string): Promise<string> {
+  if (!DIET_KINDS.has(kind) || typeof admin?.from !== "function") return "";
+  try {
+    const { data, error } = await admin.from("user_data").select("key,value").eq("user_id", uid).in("key", ["daily-target", "profile"]);
+    if (error) throw error;
+    const by: Record<string, any> = {}; for (const r of data || []) by[r.key] = parseVal(r.value);
+    const diet = String(by["daily-target"]?.diet || by.profile?.diet || "").trim().slice(0, 80);
+    const raw = by.profile?.allergies ?? by.profile?.intolerances ?? by["daily-target"]?.allergies;
+    const allergies = (Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : []).map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 80).join(", ").slice(0, 600); // bounds cover the app's 9 chips + 120-char "other" field, so nothing is dropped
+    const hasDiet = diet && !/^no restrictions$/i.test(diet);
+    if (!hasDiet && !allergies) return "";
+    return `MEMBER DIETARY RULES, MANDATORY, ZERO EXCEPTIONS:${hasDiet ? ` diet: ${diet}.` : ""}${allergies ? ` Allergies/intolerances: ${allergies}.` : ""} Never suggest food, ingredients, recipes or shopping items that break these, including hidden forms in sauces, stocks, desserts and drinks (e.g. halal: no pork, gelatine or alcohol; vegetarian: no meat or fish; vegan: also no dairy, eggs or honey; lactose: no milk, cheese, yoghurt, butter, cream, ghee or whey; nuts: no nuts or nut oils). If unsure whether something complies, leave it out.`;
+  } catch (e) {
+    // Lookup failed: fail safe rather than answer as if the member had no restrictions.
+    console.error("diet lookup failed", (e as Error)?.message);
+    return "MEMBER DIETARY RULES: respect any dietary restrictions, allergies or intolerances the member mentions, including hidden forms in sauces, stocks, desserts and drinks. If unsure whether something complies, leave it out.";
+  }
+}
 async function isPremium(admin: any, uid: string): Promise<boolean | null> {
   const { data, error } = await admin.rpc("is_premium", { p_user: uid });
   if (error) { console.error("is_premium failed", error.message); return null; }
@@ -98,9 +119,11 @@ function hasImage(messages: any[]): boolean {
 // Which daily allowance a request uses. Decided here on the server, so the app can't change it.
 function kindOf(messages: any[]): string {
   const t = textOf(messages[0]).trim();
-  if (messages.length > 1 || /Her message:/.test(t)) return "chat";
+  // Explicit tags first, so a multi-message request can't relabel a tagged operation as chat.
   if (t.startsWith("[DropASize:shopping_list]")) return "shopping_list";
   if (t.startsWith("[DropASize:shop]")) return "shop";
+  if (t.startsWith("[DropASize:rewrite]")) return "rewrite";
+  if (messages.length > 1 || /Her message:/.test(t)) return "chat";
   if (/^You are a meal-planning coach/.test(t) && t.includes('"sections"')) return "shopping_list";
   if (/^You are a warm, supportive weight-loss coach/.test(t)) return "checkin";
   if (/^You are a warm UK weight-loss coach/.test(t)) return "insights";
@@ -212,6 +235,8 @@ Deno.serve(async (req: Request) => {
   const messages: any[] = [{ role: "system", content: SAFETY }];
   if (typeof body.system === "string" && body.system) messages.push({ role: "system", content: body.system.slice(0, 4000) });
   if (!premium && kind === "chat") messages.push({ role: "system", content: "Keep this answer short: under 120 words." });
+  const dietRule = await dietRuleFor(admin, user.id, kind);
+  if (dietRule) messages.push({ role: "system", content: dietRule });
   for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content) });
 
   const model = await pickModel(key);
@@ -224,13 +249,15 @@ Deno.serve(async (req: Request) => {
   };
 
   let r: Response;
-  try { r = await callOpenAI(key, payload); } catch { await refund(); return err("AI service unavailable. Please try again.", 502); }
-  if (r.status === 400) {
-    const t = await r.text();
-    if (/reasoning/i.test(t)) { delete payload.reasoning_effort; r = await callOpenAI(key, payload); }
-    else if (/minimal/i.test(t)) { payload.reasoning_effort = "low"; r = await callOpenAI(key, payload); }
-    else { console.error("OpenAI 400", t.slice(0, 500)); await refund(); return err("The coach could not answer that", 400); }
-  }
+  try {
+    r = await callOpenAI(key, payload);
+    if (r.status === 400) {
+      const t = await r.text();
+      if (/reasoning/i.test(t)) { delete payload.reasoning_effort; r = await callOpenAI(key, payload); }
+      else if (/minimal/i.test(t)) { payload.reasoning_effort = "low"; r = await callOpenAI(key, payload); }
+      else { console.error("OpenAI 400", t.slice(0, 500)); await refund(); return err("The coach could not answer that", 400); }
+    }
+  } catch { await refund(); return err("AI service unavailable. Please try again.", 502); }
   if (!r.ok) {
     const t = await r.text();
     console.error("OpenAI error", r.status, t.slice(0, 500));
