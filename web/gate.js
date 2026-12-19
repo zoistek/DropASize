@@ -104,6 +104,13 @@
   if(typeof window!=='undefined')window.ntPriceRpc=function(c,items){return rest('POST','rpc/price_compare',{p_country:c,p_items:items})};
   /* spec 008: estimated price for every member (average across shops only; per-shop compare stays premium) */
   if(typeof window!=='undefined')window.ntPriceEst=function(c,items){return rest('POST','rpc/price_estimate',{p_country:c,p_items:items})};
+  /* short share link: saves a meal/list snapshot under a 6-letter id, page /m/?id shows it + app download */
+  if(typeof window!=='undefined')window.ntShareSave=async function(kind,data){
+    if(!session||!session.user)throw new Error('Sign in to share');
+    var A='abcdefghjkmnpqrstuvwxyz23456789',e;
+    for(var t=0;t<3;t++){var b=crypto.getRandomValues(new Uint8Array(6)),id='';for(var i=0;i<6;i++)id+=A[b[i]%A.length];
+      try{await rest('POST','shared_meals',{id:id,kind:kind,data:data},{Prefer:'return=minimal'});return 'https://dropasize-drop-as-ize.vercel.app/m/?'+id}catch(x){e=x}}
+    throw e};
   async function rest(method,path,body,extra){
     var t=await token();
     var h={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};

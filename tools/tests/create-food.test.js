@@ -75,7 +75,7 @@ assert.deepEqual([...m.miss],['2 garlic cloves','100g rice'],'unmatched lines ar
  assert(app.includes('aiOk=aiL.filter(k=>/^My (recipe|food)$/.test(k.source)||'));
  assert(app.includes('["ai","My recipes"]')&&!app.includes('Made for you'));
  assert(app.includes('React.createElement("div",null,Oe,React.createElement(NtMakeRow,null),'));
- assert(app.includes('carEl,restEl,ce(NtMakeOwn,null),'));
+ assert(app.includes('"Cook with what I have"'));
  assert(app.includes('sug:k.sg??k.sug,salt:k.salt,'),'recipes sheet shows own sugar and salt');
  console.log('create-food ok');
 })().catch(e=>{console.error(e);process.exit(1)});
