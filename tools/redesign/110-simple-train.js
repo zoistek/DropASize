@@ -28,7 +28,7 @@ function Fi(){var s=React.useState("home"),v=s[0],setV=s[1];React.useEffect(func
   // Log manually: Cardio or Strength first; Strength is the existing form, Cardio is a short timed entry
   p.one('function vo({w:t,stats:n,onSave:o,onClose:a}){', String.raw`var NT_CARDIO=[["Brisk walk",4.3],["Running",9.8],["Cycling",7.5],["Swimming",7],["Exercise class",6],["Dancing",5],["Rowing",7],["Other cardio",5]];
 function vo(P){var h=React.createElement,S=React.useState(P.w?"strength":"pick"),m=S[0],setM=S[1],A=React.useState(0),ai=A[0],setAi=A[1],M=React.useState(30),mins=M[0],setMins=M[1],
-  K=React.useState(""),kc=K[0],setKc=K[1],PR=ntRead("profile",null)||{},kg=Number(PR.weightKg)||(Number(PR.weight)>0?Number(PR.weight)*(PR.weightUnit==="lbs"?.4536:1):70),est=Math.round(NT_CARDIO[ai][1]*kg*(Number(mins)||0)/60);
+  K=React.useState(""),kc=K[0],setKc=K[1],PR=ntRead("profile",null)||{},kg=Number(PR.weightKg)||Number(PR.weight)||70,est=Math.round(NT_CARDIO[ai][1]*kg*(Number(mins)||0)/60);
  if(m==="strength")return h(voS,P);
  var opt=function(t,sub,fn){return h("button",{type:"button",className:"rd-ts-row",onClick:fn},h("span",{className:"rd-ts-t"},h("b",null,t),h("small",null,sub)),h(NtIcon,{name:"chev",size:18,stroke:2}))};
  if(m==="pick")return ft(P.onClose,h("div",{className:"rd-ts-log"},h("h2",null,"Log a workout"),h("div",{className:"rd-card rd-ts-list"},

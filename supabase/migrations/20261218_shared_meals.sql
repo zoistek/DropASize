@@ -27,3 +27,7 @@ returns table(kind text, data jsonb) language sql stable security definer set se
 $$;
 revoke all on function public.get_shared_meal(text) from public;
 grant execute on function public.get_shared_meal(text) to anon, authenticated;
+
+-- owners can withdraw one share by id: DELETE ... WHERE id = $1 needs SELECT on the columns it filters on.
+-- RLS ("owners read their own") still limits this to the owner's own rows; anon stays without any read.
+grant select (id, owner) on public.shared_meals to authenticated;

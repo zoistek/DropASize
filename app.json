@@ -3,7 +3,7 @@
     "name": "DropASize",
     "slug": "nourish-thrive",
     "scheme": "dropasize",
-    "version": "1.0.25",
+    "version": "1.0.26",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.zoistek.dropasize",
-      "buildNumber": "16",
+      "buildNumber": "17",
       "appleTeamId": "W9ZAM2NPAB",
       "usesAppleSignIn": true,
       "config": {
@@ -25,7 +25,7 @@
     },
     "android": {
       "package": "com.zoistek.nourishthrive",
-      "versionCode": 31,
+      "versionCode": 32,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",

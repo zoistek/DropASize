@@ -2,12 +2,12 @@
 
 ## Prerequisites
 
-Run from `C:\Users\OMI\DropASize`:
+Run from the repo root:
 
-1. `cp scratchpad/bak-110/index.html web/index.html && node tools/redesign/apply.js web/index.html`
-2. `NODE_PATH=C:/Users/OMI/DropASize/node_modules node web/build.js`
-3. `for f in tools/tests/*.test.js; do node "$f"; done`: everything passes except recipe-library, which already failed before this work.
-4. Harness: `scratchpad/shots`, `NT_NOW=2026-12-17T21:00:00Z node startup.js <out>`. All 18 cases must be clean.
+1. Build the page: `node tools/redesign/apply.js web/index.html` (run it on a clean `web/index.html` from before patch 110, since each patch must hit its anchor exactly once), then `node web/build.js` (`npm ci` first).
+2. Tests, stopping on any unexpected failure (recipe-library has a known old failure):
+   `fail=0; for f in tools/tests/*.test.js; do node "$f" >/dev/null || { case "$f" in *recipe-library*) ;; *) echo "FAIL $f"; fail=1;; esac; }; done; exit $fail`
+3. Screens: open `web/index.html` in a phone-sized browser (360 px wide) and walk the scenarios below. The screenshot harness used for this spec lives outside the repo; any browser at that width works.
 
 ## Scenarios
 

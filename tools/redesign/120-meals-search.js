@@ -2,6 +2,8 @@
 // the plan picks from: diet, allergies and filters already applied) by name or ingredient, across all four meals.
 // While there is text, the results replace today's plan; clearing it brings the plan back. Rows open like plan rows.
 module.exports = (p) => {
+  // search rows get their own sheet key (slot+id), so two matches for one slot never open together
+  p.one('key=v==="card"?B+":"+w.id:B||w.id','key=v==="card"||w.__srch?B+":"+w.id:B||w.id');
   p.one('[F,R]=cmState(""),', '[F,R]=cmState(""),[cmQ,setCmQ]=cmState(""),');
   p.one('t==="day"&&ce(React.Fragment,null,Le,We,planEl,cookEl,', String.raw`t==="day"&&ce(React.Fragment,null,Le,
    ce("div",{className:"rd-ms",role:"search"},ce("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round","aria-hidden":"true"},ce("circle",{cx:11,cy:11,r:7}),ce("path",{d:"M20 20l-3.5-3.5"})),
@@ -10,7 +12,7 @@ module.exports = (p) => {
    We,
    cmQ.trim()?(()=>{const s=cmQ.trim().toLowerCase(),seen={},hits=[];NT_SLOTS.forEach(q=>cf(q).forEach(r=>{if(seen[r.id])return;(String(r.n).toLowerCase().includes(s)||(r.ing||[]).some(g=>String(Array.isArray(g)?g[0]:g).toLowerCase().includes(s)))&&(seen[r.id]=1,hits.push({r,q}))}));
      return hits.length?ce("section",{className:"rd-ms-res","aria-label":"Search results"},ce("p",{className:"rd-ms-n",role:"status"},hits.length>40?"40+ meals match":hits.length+(hits.length===1?" meal matches":" meals match")),
-       hits.slice(0,40).map(x=>ce("div",{key:x.r.id,className:"rd-dp-row"},ce(we,{r:x.r,share:(cmSplit.find(z=>z[0]===x.q)||[0,.25])[1],slot:x.q,v:"row"}))))
+       hits.slice(0,40).map(x=>ce("div",{key:x.r.id,className:"rd-dp-row"},ce(we,{r:Object.assign({},x.r,{__srch:1}),share:(cmSplit.find(z=>z[0]===x.q)||[0,.25])[1],slot:x.q,v:"row"}))))
       :ce("div",{className:"rd-card rd-ms-none",role:"status"},ce("b",null,"No meals match “",cmQ.trim(),"”"),ce("p",null,"Try another word, or clear your filters."),ce("button",{type:"button",className:"rd-btn soft",onClick:()=>setCmQ("")},"Clear search"))})()
    :ce(React.Fragment,null,planEl,cookEl),`);
   p.css(`#root .rd-ms{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:0 6px 0 14px;min-height:48px;border-radius:14px;border:1.5px solid var(--line,#dfe6dc);background:#fff;color:var(--mut,#5b6b60)}

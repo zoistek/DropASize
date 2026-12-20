@@ -8,18 +8,18 @@ module.exports = (p) => {
 function ntWkDayName(made,i){var d=new Date(made||Date.now());return NT_WK_DAYS[(d.getDay()+i)%7]}
 // the week's ingredients added up by name, for the people count (grams)
 function ntWkIng(plan){var by={},order=[];(plan&&plan.days||[]).forEach(function(d){(d.items||[]).forEach(function(x){(x.ing||[]).forEach(function(g){if(!Array.isArray(g))return;var t=String(g[0]||"").trim(),k=t.toLowerCase();if(!t)return;if(!by[k]){by[k]={t:t,g:0};order.push(k)}by[k].g+=(+g[1]>0?+g[1]:0)*(plan.people||1)})})});
- return order.slice(0,45).map(function(k){var x=by[k];return{t:x.t,q:x.t,qty:x.g>0?(x.g>=1e3?Math.round(x.g/100)/10+" kg":Math.round(x.g)+" g"):""}})}
+ return order.map(function(k){var x=by[k];return{t:x.t,q:x.t,qty:x.g>0?(x.g>=1e3?Math.round(x.g/100)/10+" kg":Math.round(x.g)+" g"):""}})}
 function ntWkItem(x,slot){var n=x&&String(x.n||x.name||"").trim().slice(0,80);if(!n)return null;return{slot:slot,n:n,k:Math.round(+x.k||+x.kcal||0),p:Math.round(+x.p||0),c:Math.round(+x.c||0),f:Math.round(+x.f||0),
  ing:(Array.isArray(x.ing)?x.ing:[]).filter(function(g){return Array.isArray(g)&&g[0]}).slice(0,15).map(function(g){return[String(g[0]).slice(0,60),Math.round(+g[1]||0)]}),steps:(Array.isArray(x.steps)?x.steps:[]).slice(0,6).map(function(s){return String(s).slice(0,240)})}}
-// an item fits when the diet/allergy check passes and it is within 25% of its slot's calories
-function ntWkFits(x,target,dietTxt){return!!x&&x.k>0&&x.k<=target*1.25+20&&ntDietOk({n:x.n,ing:x.ing},dietTxt)}
+// an item fits when the diet/allergy check passes and it is within 25% (either way) of its slot's calories
+function ntWkFits(x,target,dietTxt){return!!x&&x.k>=target*.75-20&&x.k<=target*1.25+20&&ntDietOk({n:x.n,ing:x.ing},dietTxt)}
 function ntWkPrompt(o){return"[DropASize:shop]\nWEEK PLAN. You are a nutrition coach in "+Ye+". Make a meal plan for "+o.days+" days for ONE person, cooked at home from food sold at "+o.shop+". Each day has exactly 4 items in this order: "+NT_WK_SLOTS.map(function(s){return s[0]+" about "+Math.round(o.kcal*s[1])+" kcal"}).join(", ")+" (each within 10%)."+(o.protein?" Aim for at least "+o.protein+" g protein a day.":"")+" Simple, realistic "+Ye+" home cooking; no dish more than twice in the week."+Ee(o.diet)+
  '\nIngredient amounts are grams for ONE person. At most 3 short steps. Return JSON only: {"days":[{"items":[{"slot":"Breakfast","n":"dish name","k":350,"p":25,"c":40,"f":10,"ing":[["Oats",50]],"steps":["..."]}]}]}'}
 function NtWeekPlan(props){var h=React.createElement,U=React.useState,_p=U(1),people=_p[0],setPeople=_p[1],_d=U(7),days=_d[0],setDays=_d[1],_w=U(null),plan=_w[0],setPlan=_w[1],_b=U(!1),busy=_b[0],setBusy=_b[1],_e=U(""),err=_e[0],setErr=_e[1],_s=U(""),swapping=_s[0],setSwapping=_s[1],_c=U(!1),cmp=_c[0],setCmp=_c[1],_t=U({kcal:0,protein:0}),tg=_t[0],setTg=_t[1];
  var dietTxt=String(props.diet||"")+" "+ntAllergyNow(),kcal=tg.kcal||props.kcal||1800;
- React.useEffect(function(){(async function(){try{var t=JSON.parse(await ee("daily-target")||"{}");setTg({kcal:Number(t.calories)||0,protein:Number(t.protein)||0})}catch(e){}try{var w=JSON.parse(await ee("week-plan")||"null");w&&w.days&&w.days.length&&(setPlan(w),setPeople(w.people||1),setDays(w.days.length))}catch(e){}})()},[]);
- function save(w){setPlan(w);te("week-plan",JSON.stringify(w))}
- async function swapOne(w,di,si){var x=w.days[di].items[si],target=Math.round(kcal*NT_WK_SLOTS[si][1]),names=[];w.days.forEach(function(d){d.items.forEach(function(y){names.push(y.n)})});
+ React.useEffect(function(){(async function(){try{var t=JSON.parse(await ee("daily-target")||"{}");setTg({kcal:Number(t.calories)||0,protein:Number(t.protein)||0})}catch(e){}try{var w=JSON.parse(await ee("wk-plan")||"null");w&&w.days&&w.days.length&&(setPlan(w),setPeople(w.people||1),setDays(w.days.length))}catch(e){}})()},[]);
+ function save(w){setPlan(w);te("wk-plan",JSON.stringify(w))}
+ async function swapOne(w,di,si){var x=w.days[di].items[si],target=Math.round(kcal*NT_WK_SLOTS[si][1]),names=[];w.days.forEach(function(d){d.items.forEach(function(y){y&&y.n&&names.push(y.n)})});
   var r=await Re("[DropASize:shop]\nYou are a nutrition coach in "+Ye+". Suggest ONE different "+NT_WK_SLOTS[si][0].toLowerCase()+" cooked at home from food sold at "+w.shop+", to replace \""+x.n+"\". Do not suggest any of: "+names.join("; ")+". Aim for about "+target+" kcal and never more than "+Math.round(target*1.15)+" kcal."+Ee(props.diet)+'\nIngredient amounts are grams for ONE person. Respond ONLY with valid JSON, one object: {"n":"dish name","k":350,"p":25,"c":40,"f":10,"ing":[["Oats",50]],"steps":["..."]}',0,900),
    n=ntWkItem(r&&(r.n||r.name)?r:Array.isArray(r)?r[0]:null,NT_WK_SLOTS[si][0]);
   if(!n||names.indexOf(n.n)>=0||!ntWkFits(n,target,dietTxt))throw Error("no fit");return n}
@@ -34,14 +34,15 @@ function NtWeekPlan(props){var h=React.createElement,U=React.useState,_p=U(1),pe
    bad.slice(6).forEach(function(b){w.days[b[0]].items[b[1]]=null});
    w.days.forEach(function(d){d.items=d.items.map(function(x,si){return x||{slot:NT_WK_SLOTS[si][0],n:"",gap:1}})});
    save(w)}catch(e){setErr(/premium|upgrade|limit/i.test(e&&e.message||"")?e.message:"Couldn’t make your week. Check your connection and try again.")}setBusy(!1)}
- async function change(di,si){var key=di+"-"+si;if(swapping)return;setSwapping(key);
-  try{var n=await swapOne(plan,di,si);save(Object.assign({},plan,{days:plan.days.map(function(d,i){return i!==di?d:{items:d.items.map(function(x,j){return j===si?n:x})}})}))}catch(e){setSwapping("err:"+key);setTimeout(function(){setSwapping(function(v){return v==="err:"+key?"":v})},3e3);return}setSwapping("")}
+ async function change(di,si){var key=di+"-"+si,base=plan;if(busy||swapping&&swapping.indexOf("err:")<0)return;setSwapping(key);
+  // commit only onto the week this Change started from (a new week made meanwhile wins)
+  try{var n=await swapOne(base,di,si);setPlan(function(cur){if(!cur||cur.made!==base.made)return cur;var w=Object.assign({},cur,{days:cur.days.map(function(d,i){return i!==di?d:{items:d.items.map(function(x,j){return j===si?n:x})}})});te("wk-plan",JSON.stringify(w));return w})}catch(e){setSwapping("err:"+key);setTimeout(function(){setSwapping(function(v){return v==="err:"+key?"":v})},3e3);return}setSwapping("")}
  var chips=function(n,on,set,lab){return h("button",{key:n,type:"button",className:on?"on":"","aria-pressed":on,"aria-label":lab,onClick:set},n)},
   inputs=h("div",{className:"rd-card rd-wk-in"},
    h(NtChoice,{id:"ntc-store-wk",label:"Which supermarket?",value:props.shop,options:ntShopOptions(),onChange:props.setShop}),
    h("div",{className:"rd-wk-f"},h("span",{className:"rd-wk-l"},"People"),h(NtServ,{value:people,onChange:function(v){setPeople(Math.max(1,Math.min(20,v)))},presets:[1,2,4],label:"People",max:20})),
    h("div",{className:"rd-wk-f"},h("span",{className:"rd-wk-l"},"Days"),h("div",{className:"rd-wk-days",role:"group","aria-label":"Days"},[1,2,3,4,5,6,7].map(function(n){return chips(n,days===n,function(){setDays(n)},n+(n===1?" day":" days"))}))),
-   h("button",{type:"button",className:"rd-btn rd-wk-go",disabled:busy||!props.shop,onClick:make},busy?"Making your week…":plan?"Make a new week":"Make my week"),
+   h("button",{type:"button",className:"rd-btn rd-wk-go",disabled:busy||!!swapping&&swapping.indexOf("err:")<0||!props.shop,onClick:make},busy?"Making your week…":plan?"Make a new week":"Make my week"),
    h("p",{className:"rd-wk-sub"},"Breakfast, lunch, dinner and a snack each day from ",props.shop||"your shop",", about ",Math.round(kcal).toLocaleString()," kcal a day",props.diet&&!/^(none|no restrictions)$/i.test(props.diet)?" · "+props.diet:"","."));
  return h("div",{className:"rd-wk"},inputs,
   busy&&h(NtAiTicker,{k:"plan",first:"Planning your week…"}),

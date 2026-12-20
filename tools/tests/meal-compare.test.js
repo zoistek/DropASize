@@ -21,3 +21,8 @@ const sm=ctx.ntMpPrompt({n:'Chicken pieces',src:'Eating out',serv:'Any (shop) ·
 // cache round trip
 ctx.ntMpCache('k1',[{shop:'Aldi',price:1}]);assert.equal(ctx.ntMpCache('k1')[0].shop,'Aldi');assert.equal(ctx.ntMpCache('nope'),null);
 console.log('meal-compare ok');
+// 011 review: an omitted ingredient counts as not found; part totals never win "cheapest" or a saving
+const pad=ctx.ntMpRows({prices:[{shop:'Aldi',lines:[{t:'rice',price:1}]},{shop:'Tesco',lines:[{t:'rice',price:2},{t:'chicken',price:8}]}]},[{t:'rice'},{t:'chicken'}]);
+assert.equal(pad[0].shop,'Tesco');assert.equal(pad[1].miss,1);assert.equal(pad[1].lines.length,2);
+const part=ctx.ntWeekSave(pad,'Tesco');assert.equal(part.best.shop,'Tesco');assert.equal(part.save,0);
+assert.equal(ctx.ntWeekSave(pad,'Aldi').chosen,null);

@@ -10,7 +10,7 @@
 ## Phase 2: Foundational
 
 - [X] T003 Add `ntNearest(shop)`, which renders an `<a>` link "Nearest" to the Google Maps search URL (target _blank). Put it in tools/redesign/118-shop-breakdown.js
-- [X] T004 Add the pure helpers `ntBdTotal(lines)` and `ntWeekSave(rows, chosen)` in tools/redesign/118-shop-breakdown.js, and write tests for them and `ntNearest` in tools/tests/week-compare.test.js
+- [X] T004 Add the pure helpers `ntBdTotal(lines)` and `ntWeekSave(rows, chosen)` in tools/redesign/118-shop-breakdown.js, and write tests for them and `ntNearest` in tools/tests/meal-compare.test.js
 
 ## Phase 3: US1 – tap a shop to see the breakdown (P1)
 

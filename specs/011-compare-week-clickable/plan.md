@@ -98,7 +98,7 @@ App-screen rules (design-taste-frontend):
    - A sweep of Shop Picks/Takeaway/Whole day/My day rows.
    - Any row that shows a food name and is not already a tap target gets `onClick: ntOpenFood(...)`.
 5. **Tests**:
-   - `tools/tests/week-compare.test.js`: line-sum totals, saving message, week prompt slot count, Nearest URL encoding.
+   - `tools/tests/meal-compare.test.js`: line-sum totals, saving message, week prompt slot count, Nearest URL encoding.
    - Extend `simplify-009.test.js` with string asserts.
 
 ## Project Structure
@@ -106,7 +106,7 @@ App-screen rules (design-taste-frontend):
 ```text
 specs/011-compare-week-clickable/  spec.md plan.md research.md data-model.md quickstart.md tasks.md
 tools/redesign/118-shop-breakdown.js 119-week-simple.js 120-meals-search.js 121-tap-every-food.js
-tools/tests/week-compare.test.js
+tools/tests/meal-compare.test.js
 ```
 
 ## Complexity Tracking
