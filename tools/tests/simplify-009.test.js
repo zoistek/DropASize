@@ -17,3 +17,7 @@ for(const s of ['ALLERGIES: the client is allergic','function ntKcalLeft(','ntDi
 for(const s of ['function ntSwipe(fn)','function NtAiSwap(','React.createElement(NtAiSwap,{item:D,slot:D.slot','React.createElement(NtAiSwap,{item:D,slot:D.meal','React.createElement(NtAiSwap,{item:D,slot:"dinner"','realistic ${Ye} home cooking','function NtShareBtn(','h(NtShareBtn,{data:()=>ntShareData(f,ing)})','kind:"list",cls:"rd-share-pill"','"rd-share-top"','window.ntShareSave=async function'])assert.ok(html.includes(s),s);
 assert.ok(!html.includes('realistic UK home'),'week prompt follows the country');
 console.log('Spec 009 passed: day plan maths, Train entries, silent workouts with beeps.');
+// 011: shop breakdown + Nearest, simple Week, Meals search
+for (const s of ['function NtNear(', 'className:"pc-row-x"},h(NtNear,{shop:s.store})', 'x.where&&h(NtNear,{shop:x.where})', 'Prices are estimates and may differ in store.',
+  'React.createElement(NtWeekPlan,{diet:r,shop:o,setShop:a,kcal:f})', '"Make my week"', '"Compare cheapest options"', 'placeholder:"Search meals or ingredients"', '"Clear search"'])
+  require('assert')(require('fs').readFileSync('web/index.html', 'utf8').includes(s), '011 missing ' + s);

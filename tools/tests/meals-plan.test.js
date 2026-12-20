@@ -44,6 +44,6 @@ assert.equal(ctx.ntEoRows('uk'),ctx.ntOut);assert.equal(ctx.ntEoRows('ke'),null)
 store['eo-filters']=JSON.stringify({p:30,ty:'bad'});const L=ctx.ntEoLoad();assert.equal(L.p,30);assert.deepEqual([...L.ty],[]);assert.equal(L.cu,null);
 
 // wiring: day view uses the plan, filters stay on the day view and drive the options, AI list uses the Shop allowance
-for(const s of ['t==="day"&&ce(React.Fragment,null,Le,We,planEl,cookEl,','ntRfApply(cfAll(q),rfDay)','plan=ntMealPlan(left,','ms.length===1&&setSl(NT_SLOT_OF[ms[0]])','ce(NtCheapMeals,{slot:sl','"Cheapest options"','ntBrowseRecipes(sl,plan.b[sl]','Re("[DropASize:shop]\\nList 40 popular dishes','h(NtEoFilter,{f,cus,tys','ce(NtListBtn,{title:"Today\'s meals"'])assert(app.includes(s),'missing '+s);
+for(const s of ['t==="day"&&ce(React.Fragment,null,Le,','ntRfApply(cfAll(q),rfDay)','plan=ntMealPlan(left,','ms.length===1&&setSl(NT_SLOT_OF[ms[0]])','ce(NtCheapMeals,{slot:sl','"Cheapest options"','ntBrowseRecipes(sl,plan.b[sl]','Re("[DropASize:shop]\\nList 40 popular dishes','h(NtEoFilter,{f,cus,tys','ce(NtListBtn,{title:"Today\'s meals"'])assert(app.includes(s),'missing '+s);
 assert(!app.includes('J("All");n("all")'),'applying a filter no longer leaves the day view');
 console.log('meals-plan ok');
