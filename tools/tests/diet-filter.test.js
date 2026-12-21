@@ -16,7 +16,7 @@ const cn=r('Stir fry','1 tbsp Light soy sauce','1 tsp Sesame oil');assert.equal(
 // server adds the member's rules to AI prompts
 const source=stripTypeScriptTypes(fs.readFileSync(__dirname+'/../../supabase/functions/ai-feature-test/index.ts','utf8').replace(/^import .*;\r?\n/gm,''));
 let handler,sent=null;const q={select:()=>q,eq:()=>q,in:async()=>({data:[{key:'profile',value:JSON.stringify({diet:'halal',allergies:['lactose']})}]})};
-const admin={from:()=>q,auth:{getUser:async()=>({data:{user:{id:'u1'}}})},rpc:async n=>n==='account_status'?{data:'active'}:n==='is_premium'?{data:true}:n==='ai_feature_take'?{data:1}:{data:null}};
+const admin={from:()=>q,auth:{getUser:async()=>({data:{user:{id:'u1'}}})},rpc:async n=>n==='account_status'?{data:'active'}:n==='is_premium'?{data:true}:n==='ai_feature_take'?{data:1}:n==='ai_gate'?{data:{paused:false,burst_ok:true}}:{data:null}};
 const ctx={createClient:()=>admin,Deno:{env:{get:k=>({OPENAI_API_KEY:'t',OPENAI_MODEL:'m'}[k]||'t')},serve:f=>handler=f},Response,Request,console,fetch:async(u,o)=>{if(!u.includes('/moderations'))sent=JSON.parse(o.body);return Response.json({results:[{categories:{}}],choices:[{message:{content:'{}'}}]})}};
 vm.createContext(ctx);vm.runInContext(source,ctx);
 (async()=>{
