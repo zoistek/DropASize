@@ -68,22 +68,40 @@
     if (!t.plan) { act = 'H_.setup()'; lbl = 'Set up my plan' } else if (!t.w) { act = "changeFocus('All')"; lbl = 'Choose a workout' }
     return h.replace('start(routines[0])', act).replace('Start workout', lbl);
   };
-  window.startFormula = function () { var t = T(); if (!t.w) return; var r = Object.assign({}, t.w, { items: t.w.items.map(asEx), formula: true }); start(r) };
+  window.startFormula = function () { var t = T(); if (!t.w) return; if (t.w.startsOn) { (parent.ntAlert || alert)('Your coach\u2019s plan starts on ' + t.w.startsOn + '.'); return } var r = Object.assign({}, t.w, { items: t.w.items.map(asEx), formula: true, focus: t.w.liss30 ? 'LISS' : t.w.focus }); start(r) };
   formulaModal = function () { H.legacy('coach') };
 
   // remember what is running, then log finished workouts into the app
   var cur = {}, s0 = start;
-  start = function (r, nav) { cur = { formula: !!(r && r.formula), id: r && r.id, liss: !!(r && (r.liss30 || r.focus === 'LISS')) }; return s0.apply(this, arguments) };
+  start = function (r, nav) {
+    var a = arguments, go = function () { cur = { formula: !!(r && r.formula), id: r && r.id, liss: !!(r && (r.liss30 || r.focus === 'LISS')) }; effort = {}; return s0.apply(window, a) };
+    var busy = page !== 'complete' && active.some(function (e) { return e.rows.some(function (x) { return x.done || x.edited }) });
+    if (!busy) return go();
+    Promise.resolve(parent.ntConfirm ? parent.ntConfirm('Start a new workout? Your unfinished one will be discarded.') : confirm('Start a new workout? Your unfinished one will be discarded.')).then(function (ok) { if (ok) go(); else if (page !== 'live') { page = 'live'; render() } });
+  };
+  // a cleared field is stored as empty, and a set needs its reps before it can be ticked
+  setValue = function (ex, n, key, val) { var r = active[ex] && active[ex].rows[n]; if (!r) return; r.edited = true; if (val === '') { r[key] = 0; r['no_' + key] = 1 } else { r[key] = Math.max(0, Number(val) || 0); delete r['no_' + key] } };
+  var g0 = toggleSet;
+  toggleSet = function (ex, n) { var r = active[ex] && active[ex].rows[n]; if (r && !r.done && r.no_reps) { showToast(active[ex].metric === 'time' ? 'Add the seconds first' : 'Add your reps first'); return } return g0(ex, n) };
+  window.logBlock = function (i) { var n = active[i].rows.findIndex(function (r) { return !r.done }); if (n < 0) { showToast('All activity blocks logged'); return } toggleSet(i, n) };
   var w0 = saveWorkout;
   saveWorkout = function () {
+    var met = {}; active.forEach(function (e) { met[e.id] = e.metric });
     w0.apply(this, arguments);
+    try {
+      if (summary && summary.exerciseLog) {
+        summary.volume = summary.exerciseLog.reduce(function (a, x) { return met[x.id] === 'time' ? a : a + x.rows.reduce(function (b, r) { return b + r.kg * r.reps }, 0) }, 0);
+        if (history[0] && history[0].timestamp === summary.timestamp) history[0].volume = summary.volume;
+        persist(); render();
+      }
+    } catch (e) { }
     try {
       var s = summary; if (!s || s.demo) return;
       var sets = []; (s.exerciseLog || []).forEach(function (x) {
-        var e = eBy(x.id) || {}, n = e.n || x.name;
-        x.rows.forEach(function (r) { sets.push(e.metric === 'time' ? { n: n, secs: r.reps } : { n: n, kg: r.kg, reps: r.reps }) });
+        var e = eBy(x.id) || {}, n = e.n || x.name, m = met[x.id] || e.metric;
+        x.rows.forEach(function (r) { sets.push(m === 'time' ? { n: n, secs: r.reps } : { n: n, kg: r.kg, reps: r.reps }) });
       });
-      H.log({ formula: cur.formula, id: cur.id, name: s.name, sets: sets, secs: Math.max(60, (s.duration || 1) * 60), liss: cur.liss });
+      H.log({ formula: cur.formula, id: cur.id, name: s.name, sets: sets, secs: Math.max(60, (s.duration || 1) * 60), liss: cur.liss, focus: cur.liss ? 'walk' : void 0 });
     } catch (e) { }
   };
 
@@ -92,13 +110,19 @@
   var RUN = 'dasT4Run';
   try {
     var sv = JSON.parse(localStorage.getItem(RUN) || 'null');
-    if (sv && sv.active && sv.active.length && Date.now() - sv.at < 432e5) { active = sv.active; idx = sv.idx || 0; activeName = sv.activeName; structure = sv.structure || structure; runningSince = sv.runningSince || Date.now(); notes = sv.notes || {}; mode = sv.mode || mode; cur = sv.cur || {}; page = 'live' }
+    if (sv && sv.active && sv.active.length && Date.now() - sv.at < 432e5) { active = sv.active; idx = sv.idx || 0; activeName = sv.activeName; structure = sv.structure || structure; runningSince = sv.runningSince || Date.now(); notes = sv.notes || {}; effort = sv.effort || {}; mode = sv.mode || mode; cur = sv.cur || {}; page = 'live' }
   } catch (e) { }
+  var snap = function () {
+    try { if (page === 'live' && active.length) localStorage.setItem(RUN, JSON.stringify({ active: active, idx: idx, activeName: activeName, structure: structure, runningSince: runningSince, notes: notes, effort: effort, mode: mode, cur: cur, at: Date.now() })); else if (page === 'complete' || !active.length) localStorage.removeItem(RUN) } catch (e) { }
+  };
   var rr = render;
   render = function () {
     rr(); var a = document.querySelector('#top .avatar'); if (a) { try { a.textContent = H.initial() || a.textContent } catch (e) { } a.onclick = function () { H.profile() } }
-    try { if (page === 'live' && active.length) localStorage.setItem(RUN, JSON.stringify({ active: active, idx: idx, activeName: activeName, structure: structure, runningSince: runningSince, notes: notes, mode: mode, cur: cur, at: Date.now() })); else if (page === 'complete' || !active.length) localStorage.removeItem(RUN) } catch (e) { }
+    snap();
   };
+  // inputs that change state without a render: save after their own handler has run
+  ['input', 'change'].forEach(function (k) { document.addEventListener(k, function () { setTimeout(snap, 0) }, true) });
+  window.addEventListener('pagehide', snap);
   try { parent.addEventListener('nt-train-today', function () { if (page === 'train') render() }) } catch (e) { }
   window.ntT4Back = function () { if (!document.querySelector('#modal.hidden')) { closeModal(); return true } if (page !== 'train') { back(); return true } return false };
   render();

@@ -16,31 +16,32 @@ module.exports = (p) => {
 
   // today's Formula session, from the old Train (hidden) for the new hero
   const TODAY = `;try{var ntT4n={plan:!0,week:C.week,weeks:C.bw,block:C.block,done:xe(_),where:t.a&&t.a.place==="gym"?"Gym":t.a&&t.a.place==="home"?"Home":"",raw:We||null,
- w:We?{id:We.id,name:We.n,type:"Formula",sub:"Week "+C.week+" of "+C.bw,time:String(We.mins||30),focus:"Formula",level:"",items:ntT4Items(We)}:null},ntT4s=JSON.stringify([ntT4n.week,ntT4n.weeks,ntT4n.done,ntT4n.where,ntT4n.w]);
+ w:We?{id:We.id,name:We.n,type:"Formula",sub:"Week "+C.week+" of "+C.bw,time:String(We.mins||30),focus:"Formula",level:"",items:ntT4Items(We),liss30:We.focus==="walk",startsOn:We.coachCustom&&t.start&&ntDay()<t.start?t.start:""}:null},ntT4s=JSON.stringify([ntT4n.week,ntT4n.weeks,ntT4n.done,ntT4n.where,ntT4n.w]);
  if(window.__ntT4s!==ntT4s){window.__ntT4s=ntT4s;window.ntTrainToday=ntT4n;setTimeout(function(){window.dispatchEvent(new Event("nt-train-today"))},0)}}catch(e){}`;
   p.one('return ce("div",null,ce("div",{className:"rd-card rd-ink rd-train-today"}', TODAY + 'return ce("div",null,ce("div",{className:"rd-card rd-ink rd-train-today"}');
 
   const HOST = String.raw`/*ntTrain4{*/
 function ntT4Img(n){try{var a=ntArt(n);if(!a)return null;var u=function(f){return f?NtTraining.imageUrl(/^https:\/\//.test(f)?f:window.NT_SITE+"exercises/"+f+".webp"):null},b=u(a[0]);return b?[b,u(a[1])||b]:null}catch(e){return null}}
 function ntT4Items(w){var x=xt(w),out=[],M={Arms:"Biceps"},Q={"No kit":"Bodyweight",Dumbbells:"Dumbbell",Gym:"Machine",Chair:"Bodyweight"},
- add=function(i,sets,rest){if(!i||i.isRest||!i.n)return;var s=+i.s||0,q=ntEquip(i.n,i.eq);out.push({n:i.n,name:i.n+(i.each?" (each side)":""),sets:sets||1,reps:s||jt(i.r)||10,kg:+i.kg||0,rest:rest==null?0:+rest||0,tempo:i.tempo?String(i.tempo).replace(/-/g,"\u2013"):"",cue:i.cue||i.why||"",metric:s?"time":"strength",img:ntT4Img(i.n),muscle:M[ntMuscle(i.n,i.pat)]||ntMuscle(i.n,i.pat),equipment:Q[q]||q})};
- x.warm.forEach(function(i){add(i,1,0)});x.ex.forEach(function(i){add(i,i.sets,i.rest)});x.cool.forEach(function(i){add(i,1,0)});return out}
+ add=function(i,sets,rest){if(!i||i.isRest||!i.n)return;var s=+i.s||0,q=ntEquip(i.n,i.eq);if(i.each&&s&&!i.side){add(Object.assign({},i,{side:"left"}),sets,rest);add(Object.assign({},i,{side:"right"}),sets,rest);return}out.push({n:i.n,name:i.n+(i.side?" ("+i.side+")":i.each?" (each side)":""),sets:sets||1,reps:s||jt(i.r)||10,kg:+i.kg||0,rest:rest==null?0:+rest||0,tempo:i.tempo?String(i.tempo).replace(/-/g,"\u2013"):"",cue:i.cue||i.why||"",metric:s?"time":"strength",img:ntT4Img(i.n),muscle:M[ntMuscle(i.n,i.pat)]||ntMuscle(i.n,i.pat),equipment:Q[q]||q})};
+ x.warm.forEach(function(i){add(i,1,0)});x.ex.forEach(function(i){add(i,i.sets,i.rest)});(x.fin||[]).forEach(function(i){add(i,2,15)});x.cool.forEach(function(i){add(i,1,0)});return out}
 window.ntTrainHost={
  img:function(names){return names.map(ntT4Img)},
  today:function(){return window.ntTrainToday||{plan:!1}},
  workouts:function(){var F={full:"Full body",mobility:"Stretching",lower:"Lower body",upper:"Upper body",core:"Core",glutes:"Glutes",cardio:"Cardio",walk:"LISS",abs:"Abs"};
   return it.map(function(w){var s=w.id+" "+w.n+" "+(w.why||"");return{id:w.id,name:w.n,type:/chair|seated/i.test(s)?"Chair":/meno/i.test(s)?"Menopause":w.place==="gym"?"Gym":/low.impact|joint/i.test(s)?"Low impact":"Home",
    sub:(w.level||"All levels")+" \xB7 "+(w.equip||"No kit"),time:String(w.mins||20),focus:F[w.focus]||"Full body",level:/^(Beginner|Intermediate|Advanced)$/.test(w.level)?w.level:"Beginner",items:ntT4Items(w),liss30:w.focus==="walk"}})},
- log:async function(p){try{var T=window.ntTrainToday||{},w=p.formula&&T.raw?T.raw:{id:p.id||"t4",n:p.name,focus:p.liss?"walk":void 0},
+ log:async function(p){try{var T=window.ntTrainToday||{},w=p.formula&&T.raw&&T.raw.id===p.id?T.raw:{id:p.id||"t4",n:p.name,focus:p.liss?"walk":p.focus},liss=p.liss||w.focus==="walk",
   sets=(p.sets||[]).map(function(s){var o={k:Ze(s.n),n:s.n};s.secs?o.secs=+s.secs:(o.kg=+s.kg||0,o.reps=+s.reps||0);return o}),pr=await ie("profile",{}),
-  kg=Number(pr&&pr.weight)||Number(pr&&pr.stats&&pr.stats.weight)||75;await ki(w,p.name,sets,p.secs,(p.liss?3.8:5)*kg*p.secs/3600)}catch(e){}
-  window.dispatchEvent(new Event("nt-train-logged"))},
+  kg=Number(pr&&pr.weight)||Number(pr&&pr.stats&&pr.stats.weight)||75;await ki(w,p.name,sets,p.secs,(liss?3.8:5)*kg*p.secs/3600)}catch(e){return!1}
+  window.dispatchEvent(new Event("nt-train-logged"));return!0},
  setup:function(){window.ntTrainLegacy&&window.ntTrainLegacy("setup")},
  legacy:function(v){window.ntTrainLegacy&&window.ntTrainLegacy(v||"coach")},
  profile:function(){var b=document.querySelector('button[aria-label="Your account"]');b&&b.click()},
  initial:function(){var b=document.querySelector('button[aria-label="Your account"]');return b?b.innerText.trim().slice(0,2):""}};
-function NtTrain4(){var r=React.useRef(null);React.useEffect(function(){var n=document.querySelector(".nt-bottomnav"),f=function(){n&&document.documentElement.style.setProperty("--nt-t4-nav",n.offsetHeight+"px")};f();window.addEventListener("resize",f);return function(){window.removeEventListener("resize",f)}},[]);
- return React.createElement("div",{className:"nt-t4"},React.createElement("iframe",{ref:r,title:"Train",srcDoc:window.NT_T4_HTML||""}))}
+function NtTrain4(){var r=React.useRef(null),O=React.useState(0),ok=O[0],setOk=O[1];
+ React.useEffect(function(){ie("account",{}).then(function(a){var u=String(a&&a.email||"").toLowerCase();try{var o=localStorage.getItem("dasT4Uid");if(u&&o&&o!==u){localStorage.removeItem("dasTrainDemo");localStorage.removeItem("dasT4Run")}u&&localStorage.setItem("dasT4Uid",u)}catch(e){}setOk(1)},function(){setOk(1)})},[]);React.useEffect(function(){var n=document.querySelector(".nt-bottomnav"),f=function(){n&&document.documentElement.style.setProperty("--nt-t4-nav",n.offsetHeight+"px")};f();window.addEventListener("resize",f);return function(){window.removeEventListener("resize",f)}},[]);
+ return React.createElement("div",{className:"nt-t4"},ok?React.createElement("iframe",{ref:r,title:"Train",srcDoc:window.NT_T4_HTML||""}):null)}
 function Fi(){var L=React.useState(0),leg=L[0],setLeg=L[1],K=React.useState(0),k=K[0],setK=K[1];
  React.useEffect(function(){window.ntTrainLegacy=function(v){setLeg(v||0);window.scrollTo(0,0)};var f=function(){setK(function(x){return x+1})};window.addEventListener("nt-train-logged",f);
   return function(){window.ntTrainLegacy=null;window.removeEventListener("nt-train-logged",f)}},[]);
