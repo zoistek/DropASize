@@ -17,6 +17,7 @@ const KIND_WORDS: Record<string, string> = {
 const FREE_LIMITS: Record<string, number> = { chat: 10, food_log: 10 };
 const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20, rewrite: 10 }; // rewrite = "cook without these" recipe rewrites (Premium only)
 const PREMIUM_DEFAULT = 50;
+const BURST_PER_MINUTE = 20; // week plans and compares send several requests at once
 const FREE_CHAT_MAX_CHARS = 600;
 const limitFor = (counter: string, premium: boolean) => premium ? (PREMIUM_LIMITS[counter] ?? PREMIUM_DEFAULT) : (FREE_LIMITS[counter] ?? 0);
 // Typed food, voice and photo food logs count against the same allowance.
@@ -48,6 +49,15 @@ async function isPremium(admin: any, uid: string): Promise<boolean | null> {
   return data === true;
 }
 const MAX_TOKENS_CAP = 8000; // week plans + per-ingredient shop compares need long JSON replies
+// USD per million tokens [input, output]; unknown models priced high so the daily cap pauses early, not late.
+const PRICES: Record<string, [number, number]> = {
+  "gpt-4o-mini": [0.15, 0.6], "gpt-4.1-mini": [0.4, 1.6], "gpt-5-mini": [0.25, 2], "gpt-5.1-mini": [0.25, 2],
+};
+const FALLBACK_PRICE: [number, number] = [1.25, 10];
+function costUsd(model: string, usage: any): number {
+  const [i, o] = PRICES[model] ?? FALLBACK_PRICE;
+  return ((Number(usage?.prompt_tokens) || 0) * i + (Number(usage?.completion_tokens) || 0) * o) / 1e6;
+}
 const PREFERRED_MODELS = [
   "gpt-6-luna", "gpt-5.6-luna", "gpt-5.5-mini", "gpt-5.4-mini", "gpt-5.1-mini",
   "gpt-5-mini", "gpt-4.1-mini", "gpt-4o-mini",
@@ -206,6 +216,12 @@ Deno.serve(async (req: Request) => {
   const key = await openAIKey(admin);
   if (!key) return err("AI is not available right now", 500);
 
+  // Kill switch, daily spend cap and burst limit, before any paid call.
+  const { data: gate, error: gateErr } = await admin.rpc("ai_gate", { p_user: user.id, p_burst: BURST_PER_MINUTE });
+  if (gateErr || !gate) { console.error("ai_gate failed", gateErr?.message); return err("Please try again in a moment", 503); }
+  if (gate.paused) return err("AI is taking a short break. Please try again later.", 503, "ai_paused");
+  if (!gate.burst_ok) return err("Slow down a little and try again in a minute.", 429, "rate_limited");
+
   const kind = kindOf(body.messages);
   const counter = counterOf(kind);
   const premium = await isPremium(admin, user.id);
@@ -270,6 +286,8 @@ Deno.serve(async (req: Request) => {
   const choice = d.choices?.[0] ?? {};
   const text = typeof choice.message?.content === "string" ? choice.message.content : "";
   if (d.usage) console.log("usage", kind, model, d.usage.prompt_tokens, d.usage.completion_tokens);
+  const spend = await admin.rpc("ai_spend_add", { p_usd: costUsd(model, d.usage) });
+  if (spend.error) console.error("ai_spend_add failed", spend.error.message);
   return json({
     id: d.id, type: "message", role: "assistant", model,
     content: [{ type: "text", text }],
