@@ -260,7 +260,8 @@ Deno.serve(async (req: Request) => {
   const payload: Record<string, unknown> = {
     model,
     messages,
-    max_completion_tokens: Math.max(wanted, 900),
+    // reasoning models spend part of this on thinking; double it so the visible answer still fits what the app asked for
+    max_completion_tokens: Math.min(16000, Math.max(wanted, 900) * 2),
     reasoning_effort: wanted >= 1500 ? "low" : "minimal",
   };
 
@@ -285,7 +286,7 @@ Deno.serve(async (req: Request) => {
   const d = await r.json();
   const choice = d.choices?.[0] ?? {};
   const text = typeof choice.message?.content === "string" ? choice.message.content : "";
-  if (d.usage) console.log("usage", kind, model, d.usage.prompt_tokens, d.usage.completion_tokens);
+  if (d.usage) console.log("usage", kind, model, d.usage.prompt_tokens, d.usage.completion_tokens, choice.finish_reason);
   const spend = await admin.rpc("ai_spend_add", { p_usd: costUsd(model, d.usage) });
   if (spend.error) console.error("ai_spend_add failed", spend.error.message);
   return json({

@@ -12,7 +12,7 @@ module.exports = (p) => {
   const doc = design.replace('</body>', '<script>' + bridge.replace(/<\/script/gi, '<\\/script') + '</script></body>');
   // the iframe document, as a JS string in its own script tag (no </script> inside)
   const lit = JSON.stringify(doc).replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  p.one('</head>', '<script>window.NT_T4_HTML=' + lit + ';</script>\n<style id="nt-t4">.nt-t4{position:fixed;left:0;right:0;top:0;bottom:var(--nt-t4-nav,66px);z-index:50;background:#f6f7f1;padding-top:env(safe-area-inset-top)}.nt-t4 iframe{display:block;width:100%;height:100%;border:0;background:#f6f7f1}.nt-t4-old{display:none}.nt-t4-back{margin:8px 0 4px}</style>\n</head>');
+  p.one('</head>', '<script>window.NT_T4_HTML=' + lit + ';</script>\n<style id="nt-t4">.nt-t4{position:fixed;left:0;right:0;top:0;bottom:var(--nt-t4-nav,66px);z-index:50;background:#f6f7f1;padding-top:env(safe-area-inset-top)}.nt-t4 iframe{display:block;width:100%;height:100%;border:0;background:#f6f7f1}.nt-t4-old{display:none}.nt-t4-back{margin:8px 0 4px}.nt-t4-man{position:fixed;inset:0;z-index:90;background:#f6f7f1;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 16px 24px}</style>\n</head>');
 
   // today's Formula session, from the old Train (hidden) for the new hero
   const TODAY = `;try{var ntT4n={plan:!0,week:C.week,weeks:C.bw,block:C.block,done:xe(_),where:t.a&&t.a.place==="gym"?"Gym":t.a&&t.a.place==="home"?"Home":"",raw:We||null,
@@ -35,6 +35,11 @@ window.ntTrainHost={
   sets=(p.sets||[]).map(function(s){var o={k:Ze(s.n),n:s.n};s.secs?o.secs=+s.secs:(o.kg=+s.kg||0,o.reps=+s.reps||0);return o}),pr=await ie("profile",{}),
   kg=Number(pr&&pr.weight)||Number(pr&&pr.stats&&pr.stats.weight)||75;await ki(w,p.name,sets,p.secs,(liss?3.8:5)*kg*p.secs/3600)}catch(e){return!1}
   window.dispatchEvent(new Event("nt-train-logged"));return!0},
+ play:function(p){var T=window.ntTrainToday||{},w=p.formula&&T.raw&&T.raw.id===p.id?T.raw:null;
+  if(!w)w=(it||[]).find(function(x){return x.id===p.id})||null;
+  if(!w)w={id:p.id||"t4",n:p.name||"Workout",style:"sets",focus:p.liss?"walk":void 0,warm:[],cool:[],ex:(p.items||[]).map(function(x){var tm=x.metric==="time";return{n:x.n||x.name,s:tm?(+x.reps||30):0,r:tm?void 0:String(+x.reps||10),sets:+x.sets||1,rest:x.rest!=null?+x.rest:30,kg:+x.kg||0}})};
+  window.ntT4PlaySet&&window.ntT4PlaySet({w:w})},
+ manual:function(){window.ntT4PlaySet&&window.ntT4PlaySet({manual:1})},
  setup:function(){window.ntTrainLegacy&&window.ntTrainLegacy("setup")},
  legacy:function(v){window.ntTrainLegacy&&window.ntTrainLegacy(v||"coach")},
  profile:function(){var b=document.querySelector('button[aria-label="Your account"]');b&&b.click()},
@@ -42,13 +47,21 @@ window.ntTrainHost={
 function NtTrain4(){var r=React.useRef(null),O=React.useState(0),ok=O[0],setOk=O[1];
  React.useEffect(function(){ie("account",{}).then(function(a){var u=String(a&&a.email||"").toLowerCase();try{var o=localStorage.getItem("dasT4Uid");if(u&&o&&o!==u){localStorage.removeItem("dasTrainDemo");localStorage.removeItem("dasT4Run")}u&&localStorage.setItem("dasT4Uid",u)}catch(e){}setOk(1)},function(){setOk(1)})},[]);React.useEffect(function(){var n=document.querySelector(".nt-bottomnav"),f=function(){n&&document.documentElement.style.setProperty("--nt-t4-nav",n.offsetHeight+"px")};f();window.addEventListener("resize",f);return function(){window.removeEventListener("resize",f)}},[]);
  return React.createElement("div",{className:"nt-t4"},ok?React.createElement("iframe",{ref:r,title:"Train",srcDoc:window.NT_T4_HTML||""}):null)}
-function Fi(){var L=React.useState(0),leg=L[0],setLeg=L[1],K=React.useState(0),k=K[0],setK=K[1];
+// the app's own workout player and manual log, opened from the new Train screen
+function NtT4Play(P){var ce=React.createElement,S=React.useState(null),st=S[0],setSt=S[1];
+ React.useEffect(function(){var on=1;(async function(){var ss=[],vid={};try{ss=await ie("workout-sessions",[])}catch(e){}try{var R=await yt();if(R.db){var G=await R.db.doc("config/videos").get();G.exists&&(vid=G.data().map||{})}}catch(e){}on&&setSt({stats:en(ss),videos:vid})})();return function(){on=0}},[]);
+ if(!st)return null;
+ var done=async function(w,entries,secs,kc){try{var pr=await ie("profile",{}),kg=Number(pr&&pr.weight)||Number(pr&&pr.stats&&pr.stats.weight)||75;await ki(w,w.n,entries||[],secs||0,kc>0?kc:(w.focus==="walk"?3.8:5)*kg*(secs||0)/3600);(window.ntToast||function(){})("Workout saved")}catch(e){(window.ntToast||function(){})("Couldn\u2019t save that workout")}window.dispatchEvent(new Event("nt-train-logged"));P.onExit()};
+ return P.manual?ce("div",{className:"nt-t4-man"},ce(vo,{w:null,stats:st.stats,onSave:function(o){done({id:null,n:o.name},o.entries,o.secs,o.kcal)},onClose:P.onExit}))
+  :ce(bo,{w:P.w,stats:st.stats,videos:st.videos,onClose:P.onExit,onDone:function(R,G){done(P.w,R,G)}})}
+function Fi(){var L=React.useState(0),leg=L[0],setLeg=L[1],K=React.useState(0),k=K[0],setK=K[1],PL=React.useState(null),pl=PL[0],setPl=PL[1];
+ React.useEffect(function(){window.ntT4PlaySet=setPl;return function(){window.ntT4PlaySet=null}},[]);
  React.useEffect(function(){window.ntTrainLegacy=function(v){setLeg(v||0);window.scrollTo(0,0)};var f=function(){setK(function(x){return x+1})};window.addEventListener("nt-train-logged",f);
   return function(){window.ntTrainLegacy=null;window.removeEventListener("nt-train-logged",f)}},[]);
  var home=function(){setLeg(0)};
  if(leg)return React.createElement("div",null,leg==="setup"?React.createElement("button",{type:"button",className:"rd-link nt-t4-back",onClick:home},"\u2190 Train"):null,React.createElement(FiOld,{key:"o"+leg,v:leg==="setup"?"home":leg,onHome:home}));
  if(!window.ntTrainToday)window.ntTrainToday={plan:!1};
- return React.createElement("div",{className:"rd-train"},React.createElement("div",{className:"nt-t4-old","aria-hidden":"true"},React.createElement(FiBody,{key:k})),React.createElement(NtTrain4,null))}
+ return React.createElement("div",{className:"rd-train"},React.createElement("div",{className:"nt-t4-old","aria-hidden":"true"},React.createElement(FiBody,{key:k})),React.createElement(NtTrain4,null),pl?React.createElement(NtT4Play,{w:pl.w,manual:pl.manual,onExit:function(){setPl(null)}}):null)}
 /*}ntTrain4*/`;
   // old Train becomes FiOld (opened from the new one for setup / Your Formula); its "Train" back goes to the new Train
   p.one('function Fi(){var s=React.useState("home"),v=s[0],setV=s[1];', HOST + '\nfunction FiOld(pr){var s=React.useState(pr&&pr.v||"home"),v=s[0],setV0=s[1],setV=function(x){x==="home"&&pr&&pr.onHome?pr.onHome():setV0(x)};');

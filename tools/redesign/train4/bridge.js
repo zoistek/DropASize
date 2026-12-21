@@ -66,7 +66,7 @@
     var h = c0(); if (active.length) return h;
     var t = T(), act = 'startFormula()', lbl = t.done ? 'Do it again' : 'Start workout';
     if (!t.plan) { act = 'H_.setup()'; lbl = 'Set up my plan' } else if (!t.w) { act = "changeFocus('All')"; lbl = 'Choose a workout' }
-    return h.replace('start(routines[0])', act).replace('Start workout', lbl);
+    return h.replace('start(routines[0])', act).replace('Start workout', lbl) + (H.manual ? '<button class="secondary" style="margin-top:10px" onclick="H_.manual()">＋ Log a workout I did</button>' : '');
   };
   window.startFormula = function () { var t = T(); if (!t.w) return; if (t.w.startsOn) { (parent.ntAlert || alert)('Your coach\u2019s plan starts on ' + t.w.startsOn + '.'); return } var r = Object.assign({}, t.w, { items: t.w.items.map(asEx), formula: true, focus: t.w.liss30 ? 'LISS' : t.w.focus }); start(r) };
   formulaModal = function () { H.legacy('coach') };
@@ -76,6 +76,12 @@
   start = function (r, nav) {
     var a = arguments, go = function () { cur = { formula: !!(r && r.formula), id: r && r.id, liss: !!(r && (r.liss30 || r.focus === 'LISS')) }; effort = {}; return s0.apply(window, a) };
     var busy = page !== 'complete' && active.some(function (e) { return e.rows.some(function (x) { return x.done || x.edited }) });
+    // workouts play in the app's own player (exercise photos/animation, timer, rep counter, Next)
+    if (H.play && r && !busy) {
+      var its = r.items || (r.ids || []).map(eBy);
+      H.play({ formula: !!r.formula, id: r.id, name: r.name, liss: !!(r.liss30 || r.focus === 'LISS'), items: its.filter(Boolean).map(function (e) { return { n: e.n || e.name, name: e.name, metric: e.metric, reps: e.reps, sets: e.sets, rest: e.rest, kg: e.kg } }) });
+      return;
+    }
     if (!busy) return go();
     Promise.resolve(parent.ntConfirm ? parent.ntConfirm('Start a new workout? Your unfinished one will be discarded.') : confirm('Start a new workout? Your unfinished one will be discarded.')).then(function (ok) { if (ok) go(); else if (page !== 'live') { page = 'live'; render() } });
   };

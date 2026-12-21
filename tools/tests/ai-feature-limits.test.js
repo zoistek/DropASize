@@ -5,6 +5,8 @@ source=stripTypeScriptTypes(source);
 let handler,user='member-a',fail=false,apiCalls=0,active=true,premiumDown=false;const premiumUsers=new Set();
 const counts=new Map(),mockClient={auth:{getUser:async()=>({data:{user:user?{id:user}:null}})},rpc:async(name,p)=>{
  if(name==='account_status')return {data:active?'active':'banned'};
+ if(name==='ai_gate')return {data:{paused:false,burst_ok:true}};
+ if(name==='ai_spend_add')return {data:null};
  if(name==='is_premium')return premiumDown?{error:{message:'db down'}}:{data:premiumUsers.has(p.p_user)};
  const key=user+':'+p.p_kind,n=counts.get(key)||0;
  if(name==='ai_feature_take'){if(n>=p.p_limit)return {data:-1};counts.set(key,n+1);return {data:n+1}}
