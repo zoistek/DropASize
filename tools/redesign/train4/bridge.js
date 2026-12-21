@@ -1,0 +1,105 @@
+// Runs inside the client's Train design (iframe). Connects it to the app through parent.ntTrainHost:
+// real exercise photos, our workout library, today's Formula session, workout logging, avatar.
+// Opened on its own (no host) the design is left exactly as delivered.
+(function () {
+  var H = null; try { H = parent && parent !== window && parent.ntTrainHost } catch (e) { }
+  if (!H) return;
+  window.H_ = H;
+  var st = document.createElement('style');
+  st.textContent = '.aside,#screenmenu,.nav{display:none!important}html,body{background:#f6f7f1!important}.shell{display:block!important;padding:0!important;min-height:0!important}' +
+    '.phone,.phone.hybrid{height:100vh!important;height:100dvh!important;width:100%!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important}' +
+    '.top .avatar{cursor:pointer;border:0;font:inherit}' +
+    '.exicon.photo{padding:0;overflow:hidden;background:#fff}.exicon.photo img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.player.photo{padding:0;overflow:hidden;background:#fff;min-height:0;aspect-ratio:4/3;display:block}.player.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}' +
+    '.player.photo img.b{animation:t4flip 2.4s steps(1) infinite}@keyframes t4flip{0%{opacity:0}50%{opacity:1}}' +
+    '.player.photo .cap{position:absolute;left:10px;bottom:9px;background:#ffffffd9;color:#305e46;font-weight:700;font-size:11px;border-radius:99px;padding:4px 9px}';
+  document.head.appendChild(st);
+
+  var low = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() };
+  // exercise photos for the design's own library
+  try { var ims = H.img(exercises.map(function (e) { return e.name })); exercises.forEach(function (e, i) { if (ims[i]) e.img = ims[i] }) } catch (e) { }
+
+  // our exercises/workouts as design exercises (matched by name, else added to the library)
+  var byName = {}; exercises.forEach(function (e) { byName[low(e.name)] = e });
+  var nid = 5000;
+  function asEx(x) {
+    var e = byName[low(x.name)] || byName[low(x.n)];
+    if (!e) {
+      e = { id: nid++, name: x.name, muscle: x.muscle || 'Full body', equipment: x.equipment || 'Bodyweight', icon: x.metric === 'time' ? '◷' : '◈', kg: 0, reps: x.reps, sets: x.sets, rest: x.rest, tempo: x.tempo || '2–1–2', cue: x.cue || '', metric: x.metric, img: x.img, n: x.n };
+      exercises.push(e); byName[low(x.name)] = e;
+    }
+    if (!e.img && x.img) e.img = x.img;
+    if (!e.n) e.n = x.n;
+    return Object.assign({}, e, { sets: x.sets || e.sets, reps: x.reps || e.reps, kg: x.kg > 0 ? x.kg : e.kg, rest: x.rest != null ? x.rest : e.rest, tempo: x.tempo || e.tempo, cue: x.cue || e.cue, metric: x.metric || e.metric || 'strength' });
+  }
+  try { (H.workouts() || []).forEach(function (w) { w.items = w.items.map(asEx); routines.push(w) }) } catch (e) { }
+  exercises.sort(function (a, b) { return a.name.localeCompare(b.name) });
+
+  // photos in exercise rows, details and the live logger
+  var photo = function (e, cls) { return e && e.img ? '<div class="' + cls + ' photo"><img src="' + esc(e.img[0]) + '" alt="" loading="lazy">' + (e.img[1] && e.img[1] !== e.img[0] ? '<img class="b" src="' + esc(e.img[1]) + '" alt="" loading="lazy">' : '') : null };
+  var r0 = rowExercise;
+  rowExercise = function (e, action, sub) { var h = r0(e, action, sub); return e.img ? h.replace('<div class="exicon">' + e.icon + '</div>', '<div class="exicon photo"><img src="' + esc(e.img[0]) + '" alt="" loading="lazy"></div>') : h };
+  var withPlayer = function (h, e) {
+    if (!e || !e.img) return h;
+    return h.replace(/<div class="player"><div><div class="body">[\s\S]*?<\/small><\/div><\/div>/, photo(e, 'player') + '<span class="cap">' + (e.metric === 'time' ? 'Keep a steady pace' : 'Start · finish position') + '</span></div>');
+  };
+  var d0 = details; details = function () { return withPlayer(d0(), eBy(detail)).replace('Example previous session', 'Suggested starting point').replace('Example activity duration', 'Suggested duration') };
+  var l0 = live; live = function () { var h = l0(); return active.length ? withPlayer(h, getActive()) : h };
+
+  // hero: today's Formula session from the app
+  var T = function () { try { return H.today() || {} } catch (e) { return {} } };
+  var t0 = train;
+  train = function () {
+    var t = T(), h = t0(), tag = 'YOUR FORMULA', title, meta;
+    if (!t.plan) { title = 'Build your plan'; meta = '5 quick questions · about 1 minute' }
+    else {
+      tag = 'YOUR FORMULA · WEEK ' + t.week + '/' + t.weeks;
+      if (!t.w) { title = 'Rest &amp; recover'; meta = 'Muscles grow on rest days. Still hit your steps.' }
+      else { title = esc(t.w.name); meta = t.w.time + ' min · ' + t.w.items.length + ' exercises' + (t.where ? ' · ' + esc(t.where) : '') + (t.done ? ' · ✓ done today' : '') }
+    }
+    h = h.replace(/YOUR FORMULA · WEEK \d+\/\d+/, tag).replace('<p>35 min · 4 exercises · Gym</p>', '<p>' + meta + '</p>');
+    if (!active.length) h = h.replace('Full body<br>strength', title);
+    return h;
+  };
+  var c0 = cta;
+  cta = function () {
+    var h = c0(); if (active.length) return h;
+    var t = T(), act = 'startFormula()', lbl = t.done ? 'Do it again' : 'Start workout';
+    if (!t.plan) { act = 'H_.setup()'; lbl = 'Set up my plan' } else if (!t.w) { act = "changeFocus('All')"; lbl = 'Choose a workout' }
+    return h.replace('start(routines[0])', act).replace('Start workout', lbl);
+  };
+  window.startFormula = function () { var t = T(); if (!t.w) return; var r = Object.assign({}, t.w, { items: t.w.items.map(asEx), formula: true }); start(r) };
+  formulaModal = function () { H.legacy('coach') };
+
+  // remember what is running, then log finished workouts into the app
+  var cur = {}, s0 = start;
+  start = function (r, nav) { cur = { formula: !!(r && r.formula), id: r && r.id, liss: !!(r && (r.liss30 || r.focus === 'LISS')) }; return s0.apply(this, arguments) };
+  var w0 = saveWorkout;
+  saveWorkout = function () {
+    w0.apply(this, arguments);
+    try {
+      var s = summary; if (!s || s.demo) return;
+      var sets = []; (s.exerciseLog || []).forEach(function (x) {
+        var e = eBy(x.id) || {}, n = e.n || x.name;
+        x.rows.forEach(function (r) { sets.push(e.metric === 'time' ? { n: n, secs: r.reps } : { n: n, kg: r.kg, reps: r.reps }) });
+      });
+      H.log({ formula: cur.formula, id: cur.id, name: s.name, sets: sets, secs: Math.max(60, (s.duration || 1) * 60), liss: cur.liss });
+    } catch (e) { }
+  };
+
+  // avatar opens the app profile; repaint when the app's plan arrives
+  // a workout in progress survives leaving the Train tab (the iframe reloads): kept for 12 hours
+  var RUN = 'dasT4Run';
+  try {
+    var sv = JSON.parse(localStorage.getItem(RUN) || 'null');
+    if (sv && sv.active && sv.active.length && Date.now() - sv.at < 432e5) { active = sv.active; idx = sv.idx || 0; activeName = sv.activeName; structure = sv.structure || structure; runningSince = sv.runningSince || Date.now(); notes = sv.notes || {}; mode = sv.mode || mode; cur = sv.cur || {}; page = 'live' }
+  } catch (e) { }
+  var rr = render;
+  render = function () {
+    rr(); var a = document.querySelector('#top .avatar'); if (a) { try { a.textContent = H.initial() || a.textContent } catch (e) { } a.onclick = function () { H.profile() } }
+    try { if (page === 'live' && active.length) localStorage.setItem(RUN, JSON.stringify({ active: active, idx: idx, activeName: activeName, structure: structure, runningSince: runningSince, notes: notes, mode: mode, cur: cur, at: Date.now() })); else if (page === 'complete' || !active.length) localStorage.removeItem(RUN) } catch (e) { }
+  };
+  try { parent.addEventListener('nt-train-today', function () { if (page === 'train') render() }) } catch (e) { }
+  window.ntT4Back = function () { if (!document.querySelector('#modal.hidden')) { closeModal(); return true } if (page !== 'train') { back(); return true } return false };
+  render();
+})();

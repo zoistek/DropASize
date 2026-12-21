@@ -47,7 +47,7 @@ async function isPremium(admin: any, uid: string): Promise<boolean | null> {
   if (error) { console.error("is_premium failed", error.message); return null; }
   return data === true;
 }
-const MAX_TOKENS_CAP = 2500;
+const MAX_TOKENS_CAP = 8000; // week plans + per-ingredient shop compares need long JSON replies
 const PREFERRED_MODELS = [
   "gpt-6-luna", "gpt-5.6-luna", "gpt-5.5-mini", "gpt-5.4-mini", "gpt-5.1-mini",
   "gpt-5-mini", "gpt-4.1-mini", "gpt-4o-mini",
