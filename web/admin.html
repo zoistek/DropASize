@@ -358,13 +358,13 @@ async function start(){
   }catch(e){saveSession(null);loginView(e.message);return}
   var h=location.hash.slice(1);
   if(h.indexOf('member-')===0){state.tab='members';state.member=h.slice(7)}
-  else if(['members','library','meals','plans','community','squad','reports','admins'].indexOf(h)>=0)state.tab=h;
+  else if(['members','library','meals','plans','community','squad','reports','prices','admins'].indexOf(h)>=0)state.tab=h;
   render();
 }
 
 /* ---------- shell ---------- */
 function shell(inner){
-  var tabs=[['members','Members'],['library','Recipes'],['meals','Coach\u2019s meals'],['plans','Training plans'],['squad','Squads & leaderboard'],['community','Community'],['reports','Reports']];
+  var tabs=[['members','Members'],['library','Recipes'],['meals','Coach\u2019s meals'],['plans','Training plans'],['squad','Squads & leaderboard'],['community','Community'],['reports','Reports'],['prices','Prices']];
   if(isMainAdmin())tabs.push(['admins','Admins']);
   app.innerHTML='<header class="top"><div class="top-in"><div class="brand"><img src="'+NT_LOGO+'" alt="DropASize"><small>Coach</small></div>'+
     '<nav class="tabs">'+tabs.map(function(t){return '<button class="tab" data-tab="'+t[0]+'" aria-current="'+(state.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</nav>'+
@@ -383,6 +383,27 @@ function render(){
   if(state.tab==='plans')return plansView();
   if(state.tab==='reports')return reportsView();
   if(state.tab==='admins')return adminsView();
+  if(state.tab==='prices')return pricesView();
+}
+/* ---------- prices (spec 005): items the app couldn't price yet; a manual price is never overwritten by the AI job ---------- */
+async function pricesView(){
+  shell(section('Prices','Items members compared that have no price yet. The AI job links most of them within a few hours; set a price by hand for anything it can’t. All prices in the app are shown as estimates.','<div id="pl" class="list"><div class="empty">Loading…</div></div>'));
+  /* every update goes to the list (and card) this view drew; a reply that lands after leaving or reloading the tab changes nothing */
+  var pl=$('#pl'),rows;
+  try{rows=await rest('POST','rpc/price_admin_unpriced',{})||[]}catch(e){if(pl.isConnected)pl.innerHTML='<div class="err">'+esc(e.message)+'</div>';return}
+  if(!pl.isConnected)return;
+  if(!rows.length){pl.innerHTML='<div class="empty">Nothing waiting. Every compared item has a price.</div>';return}
+  pl.innerHTML=rows.map(function(r,i){return '<div class="card" data-pr="'+i+'" style="margin:0 0 8px"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.item)+'</b><div class="mut small">'+esc(r.country.toUpperCase())+' · asked '+(+r.seen||0)+'× · AI tries '+(+r.tries||0)+'</div></div>'+
+    '<div class="row"><button class="btn ghost sm" data-pd="'+i+'">Dismiss</button><button class="btn sm" data-ps="'+i+'">Set price</button></div></div><div data-pf hidden></div></div>'}).join('');
+  function done(card,t){if(card.isConnected)card.hidden=true;toast(t)}
+  pl.querySelectorAll('[data-pd]').forEach(function(b){b.onclick=async function(){var r=rows[+b.dataset.pd],card=b.closest('[data-pr]');try{await rest('POST','rpc/price_admin_dismiss',{p_country:r.country,p_item:r.item});done(card,'Dismissed')}catch(e){toast(e.message)}}});
+  pl.querySelectorAll('[data-ps]').forEach(function(b){b.onclick=function(){var i=+b.dataset.ps,r=rows[i],card=b.closest('[data-pr]'),el=card.querySelector('[data-pf]');el.hidden=false;
+    el.innerHTML='<div class="fields" style="margin-top:10px">'+'<div><label class="f" for="pp'+i+'">Product name</label><input class="i" id="pp'+i+'" maxlength="80" value="'+esc(r.item)+'"></div><div><label class="f" for="pu'+i+'">Pack (e.g. 1kg bag, each)</label><input class="i" id="pu'+i+'" maxlength="40"></div>'+'</div>'+
+      '<div class="fields">'+(r.stores||[]).map(function(s,k){return '<div><label class="f" for="pv'+i+'_'+k+'">'+esc(s)+'</label><input class="i" id="pv'+i+'_'+k+'" type="number" inputmode="decimal" min="0" step="0.01"></div>'}).join('')+'</div>'+
+      '<div class="row end"><button class="btn" data-pk>Save prices</button></div>';
+    el.querySelector('[data-pk]').onclick=async function(){var pr={};(r.stores||[]).forEach(function(s,k){var v=el.querySelector('#pv'+i+'_'+k).value;if(v!==''&&+v>=0)pr[s]=+v});
+      if(!Object.keys(pr).length){toast('Add at least one price');return}
+      try{await rest('POST','rpc/price_admin_set',{p_country:r.country,p_item:r.item,p_product:el.querySelector('#pp'+i).value||r.item,p_unit:el.querySelector('#pu'+i).value,p_prices:pr});done(card,'Saved')}catch(e){toast(e.message)}}}});
 }
 
 /* ---------- members list ---------- */
@@ -553,7 +574,9 @@ function tabOverview(M,el){
   html+=section('Goal and membership','','<div class="fields">'+fld('pg','Goal weight (kg)',p.goal)+'<div><label class="f" for="pt">Membership</label><select class="i" id="pt"><option value="blueprint"'+(p.tier!=='inner'?' selected':'')+'>Blueprint</option><option value="inner"'+(p.tier==='inner'?' selected':'')+'>Inner circle</option></select></div></div>'+
     '<label class="row small" style="margin-top:12px;gap:8px"><input type="checkbox" id="pm"'+(p.maintenance?' checked':'')+'> Maintenance mode (goal reached)</label><div class="row end"><button class="btn" id="ps">Save</button></div>');
   html+='</div></div>';
+  html+=section('Sign-up answers','','<div id="sua"><div class="empty">Loading…</div></div>','signup-answers');
   el.innerHTML=html;
+  loadSignupAnswers(M);
   $('#ts').onclick=async function(){
     var t=Object.assign({},tgt,{calories:num($('#tc').value),protein:num($('#tp').value),carbs:num($('#tcb').value),fat:num($('#tf').value),diet:$('#td').value.trim()||tgt.diet});
     this.disabled=true;try{await db.userSet(M.uid,'daily-target',t);M.data['daily-target']=t;toast('Targets saved')}catch(e){toast(e.message)}this.disabled=false;
@@ -563,6 +586,49 @@ function tabOverview(M,el){
     try{var fresh=obj((await db.userGet(M.uid,['profile'])).profile);var np=await rest('POST','rpc/coach_patch_profile',{p_user:M.uid,p_patch:{goal:$('#pg').value.trim()||fresh.goal,tier:$('#pt').value,maintenance:$('#pm').checked}});M.data.profile=np;M.user.profile=np;toast('Saved')}catch(e){toast(e.message)}
     this.disabled=false;
   };
+}
+
+/* Sign-up answers (004 FR-9): every quiz answer, read through rpc/coach_signup_answers (every coach sees every member’s answers) */
+var SU_ORDER=[['name','Name'],['joined','Signed up'],['age','Age'],['sex','Sex'],['height','Height'],['weight','Starting weight'],['goal','Goal weight'],['activity','Activity level'],['style','Eating style'],['diet','Dietary requirements'],['allergies','Allergies'],
+  ['cookPref','Cooking'],['cuisines','Favourite food'],['country','Country'],['stores','Where they shop'],['train','Training week'],['sleep','Sleep on a typical night'],['stress','Stress lately'],['health','Safety check'],
+  ['why','Their why'],['forWho','Doing it for'],['event','Event coming up'],['tier','Membership'],['inviteUsed','Invite code'],['inviteTyped','Invite code typed'],['consent','Agreements']];
+var SU_SKIP={v:1,source:1,at:1,allergiesChanged:1,heightUnit:1,weightUnit:1};
+function cap(s){s=String(s);return s.charAt(0).toUpperCase()+s.slice(1)}
+function suValue(k,v,a){
+  if(v===undefined||v===null||v==='')return '';
+  switch(k){
+    case 'joined':return esc(fmtDate(v));
+    case 'height':return esc(v)+' cm'+(a.heightUnit==='ft'?' <span class="mut small">(uses feet and inches)</span>':'');
+    case 'weight':case 'goal':return esc(v)+' kg'+(a.weightUnit&&a.weightUnit!=='kg'?' <span class="mut small">(uses '+esc(a.weightUnit)+')</span>':'');
+    case 'sex':case 'activity':case 'style':case 'diet':case 'stress':return esc(cap(v));
+    case 'cookPref':return esc({love:'Loves cooking',some:'Cooks a bit',rarely:'Rarely cooks'}[v]||v);
+    case 'sleep':return esc({u5:'Under 5 h','5-6':'5–6 h','7-8':'7–8 h','9+':'9 h or more'}[v]||v);
+    case 'country':return esc(COUNTRY[v]||v);
+    case 'tier':return esc(TIER[v]||v);
+    case 'allergies':v=Array.isArray(v)?v:String(v).split(',');return v.length?esc(v.join(', ')):'None';
+    case 'stores':case 'cuisines':return esc(arr(v).join(', ')||'');
+    case 'train':v=obj(v);return esc([v.daysN?v.daysN+' days a week':'',v.mins?v.mins+' min a session':'',v.place?{home:'at home',gym:'at the gym',both:'home and gym'}[v.place]||v.place:''].filter(Boolean).join(' · '));
+    case 'why':return typeof v==='object'?(v.statement?'“'+esc(v.statement)+'”':''):esc(v);
+    case 'event':v=obj(v);return esc([v.type?cap(String(v.type).replace(/[-_]/g,' ')):'',v.name||'',v.date?fmtDate(v.date):''].filter(Boolean).join(' · '));
+    case 'health':v=obj(v);var h=[];if(v.ed)h.push(['Eating disorder','red']);if(v.preg)h.push(['Pregnant or breastfeeding','red']);if(v.cond)h.push([v.cleared?'Medical condition, doctor says OK':'Medical condition','amber']);if(v.meds)h.push(['Prescription medicine','amber']);
+      return h.length?h.map(function(x){return '<span class="chip '+x[1]+'">'+esc(x[0])+'</span>'}).join(''):(v.none?'None of these apply':'');
+    case 'consent':v=obj(v);return esc([v.privacyPolicy?'Privacy policy':'',v.adult?'18 or over':'',v.notAdvice?'Not medical advice':'',v.healthData?'Use of health data':'',v.emails?'Tips by email':'No marketing emails'].filter(Boolean).join(', '))+(v.at?' <span class="mut small">('+esc(fmtDate(v.at))+')</span>':'');
+  }
+  return show(v,k);
+}
+function signupAnswersHtml(r){
+  r=obj(r);
+  var a=obj(r.answers);
+  if(!Object.keys(a).length)return '<div class="empty">No sign-up answers saved yet. They appear after the member next opens the app.</div>';
+  var pairs=SU_ORDER.map(function(x){return [x[1],suValue(x[0],a[x[0]],a)]});
+  Object.keys(a).forEach(function(k){if(!SU_SKIP[k]&&!SU_ORDER.some(function(x){return x[0]===k}))pairs.push([words(k),show(a[k],k)])});
+  var note=a.source==='signup'?'Saved when they finished sign-up'+(a.at?' on '+fmtDate(a.at):'')+'.':'Rebuilt from their saved profile, because they signed up before answers were stored on their own.';
+  return '<p class="mut small" style="margin:-4px 0 10px">'+esc(note)+'</p>'+kvGrid(pairs);
+}
+async function loadSignupAnswers(M){
+  var box=$('#sua');if(!box)return;
+  try{var r=await rest('POST','rpc/coach_signup_answers',{p_user:M.uid});if(box.isConnected)box.innerHTML=signupAnswersHtml(r)}
+  catch(e){if(box.isConnected)box.innerHTML='<div class="err">Couldn’t load sign-up answers: '+esc(e.message)+'</div>'}
 }
 
 /* Progress */

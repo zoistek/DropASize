@@ -5,6 +5,8 @@ source=stripTypeScriptTypes(source);
 let handler,user='member-a',fail=false,apiCalls=0,active=true,premiumDown=false;const premiumUsers=new Set();
 const counts=new Map(),mockClient={auth:{getUser:async()=>({data:{user:user?{id:user}:null}})},rpc:async(name,p)=>{
  if(name==='account_status')return {data:active?'active':'banned'};
+ if(name==='ai_gate')return {data:{paused:false,burst_ok:true}};
+ if(name==='ai_spend_add')return {data:null};
  if(name==='is_premium')return premiumDown?{error:{message:'db down'}}:{data:premiumUsers.has(p.p_user)};
  const key=user+':'+p.p_kind,n=counts.get(key)||0;
  if(name==='ai_feature_take'){if(n>=p.p_limit)return {data:-1};counts.set(key,n+1);return {data:n+1}}
@@ -53,5 +55,6 @@ const build=prompt=>handler(new Request('https://test/ai',{method:'POST',body:JS
  active=false;const callsBeforeBan=apiCalls;assert.equal((await build('blocked request')).status,403);assert.equal(apiCalls,callsBeforeBan);active=true;
  user=null;assert.equal((await build('no login')).status,401);
  const gate=fs.readFileSync(__dirname+'/../../web/gate.js','utf8');assert(gate.includes("SB_URL+'/functions/v1/ai-feature-test'"));
+ const app=fs.readFileSync(__dirname+'/../../web/index.html','utf8');assert(app.includes('Free: 10 Coach chats a day. Premium: 50.'),'chat screen shows the free 10 a day');assert(!app.includes('20 Coach messages per account'),'old 20 a day copy is gone');
  console.log('Feature limits passed: free = 10 food logs + 10 short chats and "upgrade" for everything else; Premium = 50 chats, 50 food logs, 20 recipes, 50 of the rest; refunds, retry on lookup trouble, authentication');
 })().catch(e=>{console.error(e);process.exitCode=1});
