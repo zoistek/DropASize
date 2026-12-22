@@ -119,16 +119,11 @@
       sendLog({ formula: cur.formula, id: cur.id, name: s.name, sets: sets, secs: Math.max(60, (s.duration || 1) * 60, timed), liss: cur.liss, focus: cur.liss ? 'walk' : void 0 });
     } catch (e) { }
   };
-  // a finished workout is kept until the app confirms it was saved; retried on the next open
-  var PEND = 'dasT4Pending';
+  // the app confirms the save; if it can't, say so (no silent auto-retry: it could log twice or into another account)
   function sendLog(p) {
-    try { localStorage.setItem(PEND, JSON.stringify(p)) } catch (e) { }
-    Promise.resolve(H.log(p)).then(function (ok) {
-      if (ok) { try { localStorage.removeItem(PEND) } catch (e) { } }
-      else showToast("Couldn't save this workout to your diary yet. We'll try again next time you open Train.");
-    }, function () { showToast("Couldn't save this workout to your diary yet. We'll try again next time you open Train.") });
+    var bad = function () { showToast("Couldn't save this workout to your diary. Check your connection, then log it with \u201cLog a workout I did\u201d.") };
+    Promise.resolve(H.log(p)).then(function (ok) { if (!ok) bad() }, bad);
   }
-  try { var pend = JSON.parse(localStorage.getItem(PEND) || 'null'); if (pend) setTimeout(function () { sendLog(pend) }, 1500) } catch (e) { }
 
   // avatar opens the app profile; repaint when the app's plan arrives
   // a workout in progress survives leaving the Train tab (the iframe reloads): kept for 12 hours

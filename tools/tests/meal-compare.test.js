@@ -17,6 +17,8 @@ assert.equal(ctx.ntMpMac({kcal:400,p:25,c:null,f:33}),null);
 assert.equal(ctx.ntMpMac({kcal:85,p:25,c:0,f:0}).k,85);
 assert.equal(ctx.ntMpMac({kcal:117,p:25,c:0,f:0}),null);
 assert.equal(ctx.ntMpMac({kcal:115,p:25,c:0,f:0}).k,115);
+assert.equal(ctx.ntMpMac({kcal:400,p:1e308,c:0,f:0}),null);
+assert.equal(ctx.ntMpMac({kcal:32.2,p:7,c:0,f:0}).k,32);
 assert.equal(ctx.ntMpDiff({k:370,p:21},{k:330,p:27}),'40 kcal more, 6g less protein');
 const w=ctx.ntMpRows({prices:[{shop:'Lidl',lines:[{t:'a',price:1.2},{t:'b',price:null},{t:'c',price:'0.555'}]}]})[0];assert.equal(w.price,1.76);assert.equal(w.miss,1);assert.equal(ctx.ntBdTotal(w.lines),1.76);
 const sv=ctx.ntWeekSave([{shop:'Aldi',price:40},{shop:'Tesco',price:52.5}],'tesco');assert.equal(sv.save,12.5);assert.equal(sv.best.shop,'Aldi');assert.equal(ctx.ntWeekSave([{shop:'Aldi',price:40}],'Aldi').save,0);
