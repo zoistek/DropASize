@@ -88,7 +88,7 @@
   start = function (r, nav) {
     var a = arguments, go = function () { cur = { formula: !!(r && r.formula), id: r && r.id, liss: !!(r && (r.liss30 || r.focus === 'LISS')) }; effort = {}; return s0.apply(window, a) };
     var busy = page !== 'complete' && active.some(function (e) { return e.rows.some(function (x) { return x.done || x.edited }) });
-    // workouts open the manual logger (type reps/kg, tick sets, Log block, Save); photos show in rows and on open
+    // workouts open the live session (type reps/kg, tick sets, Save); photos show in rows and on open
     if (!busy) return go();
     Promise.resolve(parent.ntConfirm ? parent.ntConfirm('Start a new workout? Your unfinished one will be discarded.') : confirm('Start a new workout? Your unfinished one will be discarded.')).then(function (ok) { if (ok) go(); else if (page !== 'live') { page = 'live'; render() } });
   };
@@ -114,9 +114,21 @@
         var e = eBy(x.id) || {}, n = e.n || x.name, m = met[x.id] || e.metric;
         x.rows.forEach(function (r) { sets.push(m === 'time' ? { n: n, secs: r.reps } : { n: n, kg: r.kg, reps: r.reps }) });
       });
-      H.log({ formula: cur.formula, id: cur.id, name: s.name, sets: sets, secs: Math.max(60, (s.duration || 1) * 60), liss: cur.liss, focus: cur.liss ? 'walk' : void 0 });
+      // length = wall-clock time, or the timed blocks if they add up to more (e.g. a 30-min walk logged early)
+      var timed = sets.reduce(function (a, x) { return a + (x.secs || 0) }, 0);
+      sendLog({ formula: cur.formula, id: cur.id, name: s.name, sets: sets, secs: Math.max(60, (s.duration || 1) * 60, timed), liss: cur.liss, focus: cur.liss ? 'walk' : void 0 });
     } catch (e) { }
   };
+  // a finished workout is kept until the app confirms it was saved; retried on the next open
+  var PEND = 'dasT4Pending';
+  function sendLog(p) {
+    try { localStorage.setItem(PEND, JSON.stringify(p)) } catch (e) { }
+    Promise.resolve(H.log(p)).then(function (ok) {
+      if (ok) { try { localStorage.removeItem(PEND) } catch (e) { } }
+      else showToast("Couldn't save this workout to your diary yet. We'll try again next time you open Train.");
+    }, function () { showToast("Couldn't save this workout to your diary yet. We'll try again next time you open Train.") });
+  }
+  try { var pend = JSON.parse(localStorage.getItem(PEND) || 'null'); if (pend) setTimeout(function () { sendLog(pend) }, 1500) } catch (e) { }
 
   // avatar opens the app profile; repaint when the app's plan arrives
   // a workout in progress survives leaving the Train tab (the iframe reloads): kept for 12 hours

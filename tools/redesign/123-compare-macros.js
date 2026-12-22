@@ -30,8 +30,8 @@ module.exports = (p) => {
    h("p",{className:"rd-cheap-note",role:"note"},h("b",null,"Estimated prices. "),"AI estimates, not live prices. Real prices vary by branch and offers.")`,
     `h("b",{className:"rd-cheap-p"},m(x.price))),x.where&&h(NtNear,{shop:x.where}))}),
    h("p",{className:"rd-cheap-note",role:"note"},h("b",null,"Estimated prices. "),"AI estimates, not live prices. Real prices vary by branch and offers.")`);
-  p.one('function ntBdTotal(ln){',String.raw`// macros from one compare row; null when missing, negative or not adding up (kcal more than 15% off 4p+4c+9f)
-function ntMpMac(x){var k=Number(x&&x.kcal),P=Number(x&&x.p),C=Number(x&&x.c),F=Number(x&&x.f);if(![k,P,C,F].every(function(v){return isFinite(v)&&v>=0})||!(k>0)||Math.abs(k-(4*P+4*C+9*F))>k*.15)return null;return{k:Math.round(k),p:Math.round(P),c:Math.round(C),f:Math.round(F)}}
+  p.one('function ntBdTotal(ln){',String.raw`// macros from one compare row; null when missing, negative or not adding up (kcal more than 15% off 4p+4c+9f, measured from 4p+4c+9f)
+function ntMpMac(x){if(!x||[x.kcal,x.p,x.c,x.f].some(function(v){return v==null||v===""||typeof v==="boolean"}))return null;var k=Number(x.kcal),P=Number(x.p),C=Number(x.c),F=Number(x.f),e=4*P+4*C+9*F;if(![k,P,C,F].every(function(v){return isFinite(v)&&v>=0})||!(k>0)||!(e>0)||Math.abs(k-e)>e*.15)return null;return{k:Math.round(k),p:Math.round(P),c:Math.round(C),f:Math.round(F)}}
 function ntMpMacTxt(x){return Math.round(x.k)+" kcal · "+Math.round(x.p)+"g protein · "+Math.round(x.c)+"g carbs · "+Math.round(x.f)+"g fat"}
 function ntMpSort(rows,k){return rows.slice().sort(function(a,b){if(!a.mac!==!b.mac)return a.mac?-1:1;if(!a.mac)return a.price-b.price;var d=k==="p"?b.mac.p-a.mac.p:a.mac[k]-b.mac[k];return d||a.price-b.price})}
 // "40 kcal more, 6g less protein": how a shop's version differs from the food the member opened

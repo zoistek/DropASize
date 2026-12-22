@@ -15,7 +15,7 @@ const part=r2.find(x=>x.id==='part');assert.equal(part.cost,4*5/3,'unpriced item
 assert.deepEqual(r2.map(x=>x.id),['full','part']);
 assert(app.includes('async function Z(w){const F=cfR(w)'),'Swap walks the stable order');
 assert(app.includes('sl=slP||ahead[0]||nowS'),'meal type defaults to the next meal still to eat');
-assert(app.includes('cus.includes("Any (shop)")?["Any (shop)"]'),'shop meal deals stay in the default cuisines');
+assert(app.includes('have.includes("Any (shop)")?["Any (shop)"]'),'shop meal deals stay in the default cuisines');
 assert(app.includes('key:f.__k')&&!app.includes('String(f.k)+Date.now()'),'food sheet key is fixed when opened');
 assert(/if est is null and public\.is_premium\(auth\.uid\(\)\)/.test(fs.readFileSync('supabase/migrations/20261217_price_estimate.sql','utf8')));
 console.log('review-fixes-008 ok');

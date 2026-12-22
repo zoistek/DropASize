@@ -157,11 +157,11 @@ function latestUserText(messages: any[]): string {
   return (i >= 0 ? t.slice(i + 12) : t).slice(-2000);
 }
 
-function toOpenAIContent(content: unknown): unknown {
+function toOpenAIContent(content: unknown, allowHigh = false): unknown {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
-  // menu scans need sharp text; everything else stays at the cheaper low detail
-  const detail = content.some((b: any) => b?.type === "text" && String(b.text ?? "").includes("[menu-scan]")) ? "high" : "low";
+  // only Premium menu scans (the shop allowance) get sharp, pricier high detail; everything else stays low
+  const detail = allowHigh && content.some((b: any) => b?.type === "text" && String(b.text ?? "").includes("[menu-scan]")) ? "high" : "low";
   return content.map((b: any) => {
     if (b?.type === "text") return { type: "text", text: String(b.text ?? "") };
     if (b?.type === "image" && b.source?.type === "base64") {
@@ -255,7 +255,7 @@ Deno.serve(async (req: Request) => {
   if (!premium && kind === "chat") messages.push({ role: "system", content: "Keep this answer short: under 120 words." });
   const dietRule = await dietRuleFor(admin, user.id, kind);
   if (dietRule) messages.push({ role: "system", content: dietRule });
-  for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content) });
+  for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content, kind === "shop" && premium) });
 
   const model = await pickModel(key);
   const wanted = Math.min(Number(body.max_tokens) || 1000, MAX_TOKENS_CAP);
