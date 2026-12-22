@@ -157,15 +157,19 @@ function latestUserText(messages: any[]): string {
   return (i >= 0 ? t.slice(i + 12) : t).slice(-2000);
 }
 
-function toOpenAIContent(content: unknown): unknown {
+function toOpenAIContent(content: unknown, allowHigh = false): unknown {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
+  // only Premium menu scans (the shop allowance) get sharp, pricier high detail; everything else stays low
+  // and only the first image: one allowance never buys several high-detail images
+  let high = allowHigh && content.some((b: any) => b?.type === "text" && String(b.text ?? "").includes("[menu-scan]"));
+  const next = () => { const d = high ? "high" : "low"; high = false; return d; };
   return content.map((b: any) => {
     if (b?.type === "text") return { type: "text", text: String(b.text ?? "") };
     if (b?.type === "image" && b.source?.type === "base64") {
-      return { type: "image_url", image_url: { url: `data:${b.source.media_type || "image/jpeg"};base64,${b.source.data}`, detail: "low" } };
+      return { type: "image_url", image_url: { url: `data:${b.source.media_type || "image/jpeg"};base64,${b.source.data}`, detail: next() } };
     }
-    if (b?.type === "image" && b.source?.type === "url") return { type: "image_url", image_url: { url: b.source.url, detail: "low" } };
+    if (b?.type === "image" && b.source?.type === "url") return { type: "image_url", image_url: { url: b.source.url, detail: next() } };
     return { type: "text", text: "" };
   });
 }
@@ -253,7 +257,7 @@ Deno.serve(async (req: Request) => {
   if (!premium && kind === "chat") messages.push({ role: "system", content: "Keep this answer short: under 120 words." });
   const dietRule = await dietRuleFor(admin, user.id, kind);
   if (dietRule) messages.push({ role: "system", content: dietRule });
-  for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content) });
+  for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content, kind === "shop" && premium) });
 
   const model = await pickModel(key);
   const wanted = Math.min(Number(body.max_tokens) || 1000, MAX_TOKENS_CAP);

@@ -12,7 +12,9 @@
     '.exicon.photo{padding:0;overflow:hidden;background:#fff}.exicon.photo img{width:100%;height:100%;object-fit:cover;display:block}' +
     '.player.photo{padding:0;overflow:hidden;background:#fff;min-height:0;aspect-ratio:4/3;display:block}.player.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}' +
     '.player.photo img.b{animation:t4flip 2.4s steps(1) infinite}@keyframes t4flip{0%{opacity:0}50%{opacity:1}}' +
-    '.player.photo .cap{position:absolute;left:10px;bottom:9px;background:#ffffffd9;color:#305e46;font-weight:700;font-size:11px;border-radius:99px;padding:4px 9px}';
+    '.player.photo .cap{position:absolute;left:10px;bottom:9px;background:#ffffffd9;color:#305e46;font-weight:700;font-size:11px;border-radius:99px;padding:4px 9px}' +
+    // the hero grows to fit the extra buttons (Workout library, Log a workout I did) instead of hiding them
+    '.studiohero{height:auto!important;min-height:220px;gap:10px}.studiohero .secondary{color:#fff;background:#ffffff1f;border-color:#ffffffb3}';
   document.head.appendChild(st);
 
   var low = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() };
@@ -66,7 +68,17 @@
     var h = c0(); if (active.length) return h;
     var t = T(), act = 'startFormula()', lbl = t.done ? 'Do it again' : 'Start workout';
     if (!t.plan) { act = 'H_.setup()'; lbl = 'Set up my plan' } else if (!t.w) { act = "changeFocus('All')"; lbl = 'Choose a workout' }
-    return h.replace('start(routines[0])', act).replace('Start workout', lbl) + (H.manual ? '<button class="secondary" style="margin-top:10px" onclick="H_.manual()">＋ Log a workout I did</button>' : '');
+    return h.replace('start(routines[0])', act).replace('Start workout', lbl) + '<button class="secondary" style="margin-top:10px" onclick="changeFocus(\'All\')">Workout library</button>' + (H.manual ?'<button class="secondary" style="margin-top:10px" onclick="H_.manual()">＋ Log a workout I did</button>' : '');
+  };
+  // Workout library: with no filter or search, list every workout under its category (focus) heading
+  var rh0 = resultHTML;
+  resultHTML = function () {
+    if (focusFilter !== 'All' || category !== 'All' || levelFilter !== 'All' || searchWorkouts.trim()) return rh0();
+    var arr = workoutMatches(), groups = {}, order = [];
+    arr.forEach(function (r) { var k = r.ci !== undefined ? 'My workouts' : (r.focus || 'Other'); if (!groups[k]) { groups[k] = []; order.push(k) } groups[k].push(r) });
+    order.sort(function (a, b) { return a === 'My workouts' ? -1 : b === 'My workouts' ? 1 : a.localeCompare(b) });
+    var card = function (r) { return '<button class="card routinecard" onclick="previewRoutine(' + (r.ci !== undefined ? r.ci : r.ri) + ',' + (r.ci !== undefined) + ')"><div class="cover ' + String(r.type || '').toLowerCase().replace(' ', '-') + '"></div><div class="rcinfo"><div class="split-tags"><span class="tag category">' + esc(r.type || 'Custom') + '</span><span class="tag level">' + esc(!r.level || r.level === 'All' ? 'Custom' : r.level) + '</span></div><h3>' + esc(r.name) + '</h3><div class="small muted">' + esc(r.time) + ' min · ' + (r.items || r.ids).length + ' exercises' + (r.focus === 'LISS' ? ' · steady-state' : '') + '</div></div></button>' };
+    return '<div class="filter-result"><h3>' + arr.length + ' workouts</h3></div>' + order.map(function (k) { return '<h2 style="margin:18px 0 9px;font-size:18px">' + esc(k) + ' <span class="small muted">' + groups[k].length + '</span></h2><div class="stack" style="gap:9px">' + groups[k].sort(function (a, b) { return a.name.localeCompare(b.name) }).map(card).join('') + '</div>' }).join('');
   };
   window.startFormula = function () { var t = T(); if (!t.w) return; if (t.w.startsOn) { (parent.ntAlert || alert)('Your coach\u2019s plan starts on ' + t.w.startsOn + '.'); return } var r = Object.assign({}, t.w, { items: t.w.items.map(asEx), formula: true, focus: t.w.liss30 ? 'LISS' : t.w.focus }); start(r) };
   formulaModal = function () { H.legacy('coach') };
@@ -76,12 +88,7 @@
   start = function (r, nav) {
     var a = arguments, go = function () { cur = { formula: !!(r && r.formula), id: r && r.id, liss: !!(r && (r.liss30 || r.focus === 'LISS')) }; effort = {}; return s0.apply(window, a) };
     var busy = page !== 'complete' && active.some(function (e) { return e.rows.some(function (x) { return x.done || x.edited }) });
-    // workouts play in the app's own player (exercise photos/animation, timer, rep counter, Next)
-    if (H.play && r && !busy) {
-      var its = r.items || (r.ids || []).map(eBy);
-      H.play({ formula: !!r.formula, id: r.id, name: r.name, liss: !!(r.liss30 || r.focus === 'LISS'), items: its.filter(Boolean).map(function (e) { return { n: e.n || e.name, name: e.name, metric: e.metric, reps: e.reps, sets: e.sets, rest: e.rest, kg: e.kg } }) });
-      return;
-    }
+    // workouts open the live session (type reps/kg, tick sets, Save); photos show in rows and on open
     if (!busy) return go();
     Promise.resolve(parent.ntConfirm ? parent.ntConfirm('Start a new workout? Your unfinished one will be discarded.') : confirm('Start a new workout? Your unfinished one will be discarded.')).then(function (ok) { if (ok) go(); else if (page !== 'live') { page = 'live'; render() } });
   };
@@ -107,9 +114,16 @@
         var e = eBy(x.id) || {}, n = e.n || x.name, m = met[x.id] || e.metric;
         x.rows.forEach(function (r) { sets.push(m === 'time' ? { n: n, secs: r.reps } : { n: n, kg: r.kg, reps: r.reps }) });
       });
-      H.log({ formula: cur.formula, id: cur.id, name: s.name, sets: sets, secs: Math.max(60, (s.duration || 1) * 60), liss: cur.liss, focus: cur.liss ? 'walk' : void 0 });
+      // length = wall-clock time, or the timed blocks if they add up to more (e.g. a 30-min walk logged early)
+      var timed = sets.reduce(function (a, x) { return a + (x.secs || 0) }, 0);
+      sendLog({ formula: cur.formula, id: cur.id, name: s.name, sets: sets, secs: Math.max(60, (s.duration || 1) * 60, timed), liss: cur.liss, focus: cur.liss ? 'walk' : void 0 });
     } catch (e) { }
   };
+  // the app confirms the save; if it can't, say so (no silent auto-retry: it could log twice or into another account)
+  function sendLog(p) {
+    var bad = function () { showToast("Couldn't save this workout to your diary. Check your connection, then log it with \u201cLog a workout I did\u201d.") };
+    Promise.resolve(H.log(p)).then(function (ok) { if (!ok) bad() }, bad);
+  }
 
   // avatar opens the app profile; repaint when the app's plan arrives
   // a workout in progress survives leaving the Train tab (the iframe reloads): kept for 12 hours
