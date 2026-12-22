@@ -160,12 +160,14 @@ function latestUserText(messages: any[]): string {
 function toOpenAIContent(content: unknown): unknown {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
+  // menu scans need sharp text; everything else stays at the cheaper low detail
+  const detail = content.some((b: any) => b?.type === "text" && String(b.text ?? "").includes("[menu-scan]")) ? "high" : "low";
   return content.map((b: any) => {
     if (b?.type === "text") return { type: "text", text: String(b.text ?? "") };
     if (b?.type === "image" && b.source?.type === "base64") {
-      return { type: "image_url", image_url: { url: `data:${b.source.media_type || "image/jpeg"};base64,${b.source.data}`, detail: "low" } };
+      return { type: "image_url", image_url: { url: `data:${b.source.media_type || "image/jpeg"};base64,${b.source.data}`, detail } };
     }
-    if (b?.type === "image" && b.source?.type === "url") return { type: "image_url", image_url: { url: b.source.url, detail: "low" } };
+    if (b?.type === "image" && b.source?.type === "url") return { type: "image_url", image_url: { url: b.source.url, detail } };
     return { type: "text", text: "" };
   });
 }
