@@ -305,7 +305,7 @@
     var R = document.documentElement.style;
     [['gym', 'cat-gym'], ['home', 'cat-home'], ['chair', 'cat-chair'], ['menopause', 'cat-menopause'], ['lowimp', 'cat-low-impact']].forEach(function (x) { var u = P('icons/' + x[1]); if (u) R.setProperty('--' + x[0], 'url("' + u + '")') });
     var st = document.createElement('style');
-    st.textContent = '.cover.low-impact{background-image:var(--lowimp)}.ph{background-size:cover!important;background-position:center 25%!important;color:transparent!important;overflow:hidden}' +
+    st.textContent = 'button[onclick="speakCue()"]{display:none!important}.cover.low-impact{background-image:var(--lowimp)}.ph{background-size:cover!important;background-position:center 25%!important;color:transparent!important;overflow:hidden}' +
       '.smart-icon.ph{width:52px!important;height:52px!important;border-radius:16px!important;flex:none}.glyph.ph{display:block;width:100%;height:84px;border-radius:14px;margin-bottom:8px}' +
       '.focus-card{display:flex;align-items:center;gap:10px}.focus-card .fimg{width:38px;height:38px;border-radius:12px;flex:none;background-size:cover;background-position:center 25%}';
     document.head.appendChild(st);
@@ -319,6 +319,22 @@
       document.querySelectorAll('.routinecard').forEach(function (el) { var c = el.querySelector('.cover'), m = /previewRoutine\((\d+),false\)/.exec(el.getAttribute('onclick') || ''); if (!c || !m || c.classList.contains('ph')) return; var r = routines[+m[1]]; if (r) bg(c, 'covers/' + slug(r.name + ' ' + r.type)) });
     }
     var rr3 = render; render = function () { var o = rr3.apply(this, arguments); try { pass() } catch (e) { } return o };
+  })();
+  // Muscles card: our character (front/back) with the trained muscles highlighted on him
+  (function () {
+    var Z = { front: { Shoulders: [[34, 25, 6, 5], [66, 25, 6, 5]], Chest: [[43, 26, 8, 4.5], [57, 26, 8, 4.5]], Biceps: [[32, 32.5, 3.5, 5], [68, 32.5, 3.5, 5]], Core: [[50, 35, 8, 7.5]], Legs: [[42, 65, 6, 11], [58, 65, 6, 11], [42.5, 79, 4, 6], [57.5, 79, 4, 6]], Glutes: [[38, 50, 4, 5], [62, 50, 4, 5]] },
+      back: { Shoulders: [[33, 23.7, 6, 5], [67, 23.7, 6, 5]], Back: [[50, 30, 13, 10]], Triceps: [[30, 31.6, 3.5, 5.5], [70, 31.6, 3.5, 5.5]], Core: [[50, 38, 7, 4]], Glutes: [[43.6, 50.6, 6.5, 5], [57, 50.6, 6.5, 5]], Legs: [[44, 62.5, 5.5, 9], [58, 62.5, 5.5, 9], [42.5, 75, 4, 6], [59, 75, 4, 6]] } };
+    var st = document.createElement('style');
+    st.textContent = '.cfig{position:relative;width:100%;aspect-ratio:848/1264;background:#fff center/contain no-repeat;border-radius:16px;overflow:hidden}.cfig i{position:absolute;border-radius:50%;background:#2F7308;mix-blend-mode:multiply;transform:translate(-50%,-50%);cursor:pointer;filter:blur(1.5px)}.cfig i.sel{opacity:.9!important;filter:none}';
+    document.head.appendChild(st);
+    var mc0 = muscleCard;
+    muscleCard = function (c) {
+      var h = mc0(c), a = h.indexOf('<div class="figure">'), b = h.indexOf('<div class="muscle-toggle">'); if (a < 0 || b < 0) return h;
+      var v = muscleView === 'back' ? 'back' : 'front', u = null; try { u = H.photo('muscles/body-' + v) } catch (e) { } if (!u) return h;
+      var mx = Math.max.apply(null, [1].concat(Object.keys(c).map(function (k) { return +c[k] || 0 }))), z = Z[v], o = '';
+      Object.keys(z).forEach(function (g) { var n = +c[g] || 0; if (!n) return; z[g].forEach(function (e) { o += '<i class="' + (selectedMuscle === g ? 'sel' : '') + '" onclick="setMuscle(\'' + g + '\')" title="' + g + '" style="left:' + e[0] + '%;top:' + e[1] + '%;width:' + e[2] * 2 + '%;height:' + e[3] * 2 + '%;opacity:' + (0.35 + 0.4 * n / mx).toFixed(2) + '"></i>' }) });
+      return h.slice(0, a) + '<div class="cfig" role="img" aria-label="Muscles trained" style="background-image:url(&quot;' + u + '&quot;)">' + o + '</div>' + h.slice(b);
+    };
   })();
   syncHist();
   render();
