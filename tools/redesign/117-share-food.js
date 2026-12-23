@@ -19,6 +19,9 @@ async function ntBuildAi(`);
   // recipe page (library, saved and AI recipes)
   p.one('"\\u2190 Back to recipes"),', String.raw`"\u2190 Back to recipes"),React.createElement("div",{className:"rd-share-top"},React.createElement(NtShareBtn,{cls:"rd-share-pill",label:"\u2197 Share",data:()=>ntShareData({n:k.n,k:k.k!=null?k.k:k.kcal,p:k.p,c:k.c,f:k.f,steps:k.steps||k.method},k.ing||k.ingredients)})),`);
   p.css(`#root .rd-share-top{display:flex;justify-content:flex-end;margin:-40px 0 12px}`);
-  p.css(`#root .rd-fs-acts .rd-btn.rd-share{flex:0 0 auto;padding:0 16px}
+  // width:auto: .rd-btn is width:100%, which made Share fill the row and push Log it off screen
+  p.css(`#root .rd-fs-acts .rd-btn.rd-share{flex:0 0 auto;width:auto;padding:0 16px}
+#root .rd-fs-acts .rd-btn.soft:not(.rd-share){flex:1 1 0;min-width:0}
+#root .rd-fs-acts .rd-btn:not(.soft){flex:1.4 1 0;min-width:0}
 #root .rd-share-pill{border:1.5px solid #D8E3D2;background:#fff;color:#0E351D;border-radius:999px;padding:7px 14px;font:700 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer}`);
 };
