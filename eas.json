@@ -17,5 +17,21 @@
       },
       "credentialsSource": "local"
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6841291406",
+        "appleTeamId": "W9ZAM2NPAB",
+        "ascApiKeyPath": "C:/Users/OMI/Downloads/apple/AuthKey_74R4969C79.p8",
+        "ascApiKeyIssuerId": "524c8a69-0e1a-4dfe-baa2-8cfcbf6d2fb5",
+        "ascApiKeyId": "74R4969C79"
+      },
+      "android": {
+        "serviceAccountKeyPath": "C:/Users/OMI/Downloads/google/play-upload.json",
+        "track": "internal",
+        "releaseStatus": "completed"
+      }
+    }
   }
 }
