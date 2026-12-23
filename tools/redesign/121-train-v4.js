@@ -12,7 +12,7 @@ module.exports = (p) => {
   const doc = design.replace('</body>', '<script>' + bridge.replace(/<\/script/gi, '<\\/script') + '</script></body>');
   // the iframe document, as a JS string in its own script tag (no </script> inside)
   const lit = JSON.stringify(doc).replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  p.one('</head>', '<script>window.NT_T4_HTML=' + lit + ';</script>\n<style id="nt-t4">.nt-t4{position:fixed;left:0;right:0;top:var(--nt-t4-top,0px);bottom:var(--nt-t4-nav,66px);z-index:50;background:#f6f7f1;padding-top:var(--nt-t4-pad,env(safe-area-inset-top))}.nt-t4 iframe{display:block;width:100%;height:100%;border:0;background:#f6f7f1}.nt-t4-old{display:none}.nt-t4-back{margin:8px 0 4px}.nt-t4-man{position:fixed;inset:0;z-index:90;background:#f6f7f1;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 16px 24px}</style>\n</head>');
+  p.one('</head>', '<script>window.NT_T4_HTML=' + lit + ';</script>\n<style id="nt-t4">.nt-t4{position:fixed;left:var(--nt-t4-l,0px);width:var(--nt-t4-w,100%);top:var(--nt-t4-top,0px);bottom:var(--nt-t4-nav,66px);z-index:50;background:#f6f7f1;padding-top:var(--nt-t4-pad,env(safe-area-inset-top))}.nt-t4 iframe{display:block;width:100%;height:100%;border:0;background:#f6f7f1}.nt-t4-old{display:none}.nt-t4-back{margin:8px 0 4px}.nt-t4-man{position:fixed;inset:0;z-index:90;background:#f6f7f1;overflow:auto;padding:calc(env(safe-area-inset-top) + 12px) 16px 24px}</style>\n</head>');
 
   // today's Formula session, from the old Train (hidden) for the new hero
   const TODAY = `;try{var ntT4n={plan:!0,week:C.week,weeks:C.bw,block:C.block,done:xe(_),where:t.a&&t.a.place==="gym"?"Gym":t.a&&t.a.place==="home"?"Home":"",raw:We||null,
@@ -48,9 +48,11 @@ window.ntTrainHost={
 function NtTrain4(){var r=React.useRef(null),O=React.useState(0),ok=O[0],setOk=O[1];
  React.useEffect(function(){ie("account",{}).then(function(a){var u=String(a&&a.email||"").toLowerCase();try{var o=localStorage.getItem("dasT4Uid");if(u&&o&&o!==u){localStorage.removeItem("dasTrainDemo");localStorage.removeItem("dasT4Run")}u&&localStorage.setItem("dasT4Uid",u)}catch(e){}setOk(1)},function(){setOk(1)})},[]);React.useEffect(function(){var n=document.querySelector(".nt-bottomnav"),hd=document.querySelector("header"),R=document.documentElement.style,
   // the frame sits under the app's own header (date, Coach, account, title), so Train's top matches every other tab
-  f=function(){n&&R.setProperty("--nt-t4-nav",n.offsetHeight+"px");if(hd&&hd.isConnected){R.setProperty("--nt-t4-top",Math.max(0,Math.round(hd.getBoundingClientRect().bottom+window.scrollY))+"px");R.setProperty("--nt-t4-pad","0px")}},
+  // on a computer the app sits in a phone frame, so the frame's left/width/bottom come from the app's own bars, not the window
+  f=function(){if(n){var nb=n.getBoundingClientRect();R.setProperty("--nt-t4-nav",Math.max(0,Math.round(window.innerHeight-nb.top))+"px");R.setProperty("--nt-t4-l",Math.round(nb.left)+"px");R.setProperty("--nt-t4-w",Math.round(nb.width)+"px")}
+   if(hd&&hd.isConnected){R.setProperty("--nt-t4-top",Math.max(0,Math.round(hd.getBoundingClientRect().bottom+window.scrollY))+"px");R.setProperty("--nt-t4-pad","0px")}},
   ro=window.ResizeObserver&&hd?new ResizeObserver(f):null;window.scrollTo(0,0);f();ro&&ro.observe(hd);window.addEventListener("resize",f);
-  return function(){ro&&ro.disconnect();R.removeProperty("--nt-t4-top");R.removeProperty("--nt-t4-pad");window.removeEventListener("resize",f)}},[]);
+  return function(){ro&&ro.disconnect();R.removeProperty("--nt-t4-top");R.removeProperty("--nt-t4-pad");R.removeProperty("--nt-t4-l");R.removeProperty("--nt-t4-w");window.removeEventListener("resize",f)}},[]);
  return React.createElement("div",{className:"nt-t4"},ok?React.createElement("iframe",{ref:r,title:"Train",srcDoc:window.NT_T4_HTML||""}):null)}
 // the app's own workout player and manual log, opened from the new Train screen
 function NtT4Play(P){var ce=React.createElement,S=React.useState(null),st=S[0],setSt=S[1];
