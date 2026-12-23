@@ -306,7 +306,7 @@
     [['gym', 'cat-gym'], ['home', 'cat-home'], ['chair', 'cat-chair'], ['menopause', 'cat-menopause'], ['lowimp', 'cat-low-impact']].forEach(function (x) { var u = P('icons/' + x[1]); if (u) R.setProperty('--' + x[0], 'url("' + u + '")') });
     var st = document.createElement('style');
     st.textContent = 'button[onclick="speakCue()"]{display:none!important}.cover.low-impact{background-image:var(--lowimp)}.ph{background-size:cover!important;background-position:center 25%!important;color:transparent!important;overflow:hidden}' +
-      '.smart-icon.ph{width:52px!important;height:52px!important;border-radius:16px!important;flex:none}.glyph.ph{display:block;width:100%;height:84px;border-radius:14px;margin-bottom:8px}' +
+      '.exicon.ph{background-size:cover!important}.smart-icon.ph{width:52px!important;height:52px!important;border-radius:16px!important;flex:none}.glyph.ph{display:block;width:100%;height:84px;border-radius:14px;margin-bottom:8px}' +
       '.focus-card{display:flex;align-items:center;gap:10px}.focus-card .fimg{width:38px;height:38px;border-radius:12px;flex:none;background-size:cover;background-position:center 25%}';
     document.head.appendChild(st);
     var slug = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') };
@@ -318,7 +318,18 @@
       document.querySelectorAll('.focus-card').forEach(function (el) { if (el.querySelector('.fimg')) return; var t = (el.textContent || '').trim(), f = /^LISS/.test(t) ? 'liss' : FO[t.replace(/›$/, '').trim()]; if (!f) return; var i = document.createElement('i'); i.className = 'fimg'; var u = P('icons/focus-' + f); if (!u) return; i.style.backgroundImage = 'url("' + u + '")'; el.insertBefore(i, el.firstChild) });
       document.querySelectorAll('.routinecard').forEach(function (el) { var c = el.querySelector('.cover'), m = /previewRoutine\((\d+),false\)/.exec(el.getAttribute('onclick') || ''); if (!c || !m || c.classList.contains('ph')) return; var r = routines[+m[1]]; if (r) bg(c, 'covers/' + slug(r.name + ' ' + r.type)) });
     }
-    var rr3 = render; render = function () { var o = rr3.apply(this, arguments); try { pass() } catch (e) { } return o };
+    var CAT = { 'Strength training': 'cat-gym', 'Home workouts': 'cat-home', 'Chair workouts': 'cat-chair', 'Menopause strength': 'cat-menopause', 'Low-impact movement': 'cat-low-impact' };
+    function rows() {  // every remaining row icon -> exercise drawing, workout cover or category photo
+      document.querySelectorAll('.exicon:not(.photo):not(.ph)').forEach(function (el) {
+        var row = el.closest('.exercise,.perfrow,.row,.card') || el.parentElement, h = row && row.querySelector('h3'); if (!h) return;
+        var n = h.textContent.trim(), im = null; try { im = H.img([n])[0] } catch (e) { }
+        if (im) { el.classList.add('photo'); el.innerHTML = '<img src="' + im[0] + '" alt="" loading="lazy">'; return }
+        var r = routines.find(function (x) { return x.name === n }); if (r) { bg(el, 'covers/' + slug(r.name + ' ' + r.type)); return }
+        if (CAT[n]) bg(el, 'icons/' + CAT[n]);
+      });
+    }
+    var rr3 = render; render = function () { var o = rr3.apply(this, arguments); try { pass(); rows() } catch (e) { } return o };
+    var qd = false; new MutationObserver(function () { if (qd) return; qd = true; requestAnimationFrame(function () { qd = false; try { pass(); rows() } catch (e) { } }) }).observe(document.body, { childList: true, subtree: true });
   })();
   // Muscles card: our character (front/back) with the trained muscles highlighted on him
   (function () {
