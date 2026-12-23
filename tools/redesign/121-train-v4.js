@@ -21,12 +21,13 @@ module.exports = (p) => {
   p.one('return ce("div",null,ce("div",{className:"rd-card rd-ink rd-train-today"}', TODAY + 'return ce("div",null,ce("div",{className:"rd-card rd-ink rd-train-today"}');
 
   const HOST = String.raw`/*ntTrain4{*/
-function ntT4Img(n){try{var a=ntArt(n);if(!a)return null;var u=function(f){return f?NtTraining.imageUrl(/^https:\/\//.test(f)?f:window.NT_SITE+"exercises/"+f+".webp"):null},b=u(a[0]);return b?[b,u(a[1])||b]:null}catch(e){return null}}
+function ntT4Img(n){try{var a=ntArt(n)||ntArt(String(n||"").replace(/\s*\((left|right|each side)\)\s*$/i,""));if(!a)return null;var u=function(f){return f?NtTraining.imageUrl(/^https:\/\//.test(f)?f:window.NT_SITE+"exercises/"+f+".webp"):null},b=u(a[0]);return b?[b,u(a[1])||b]:null}catch(e){return null}}
 function ntT4Items(w){var x=xt(w),out=[],M={Arms:"Biceps"},Q={"No kit":"Bodyweight",Dumbbells:"Dumbbell",Gym:"Machine",Chair:"Bodyweight"},
  add=function(i,sets,rest){if(!i||i.isRest||!i.n)return;var s=+i.s||0,q=ntEquip(i.n,i.eq);if(i.each&&s&&!i.side){add(Object.assign({},i,{side:"left"}),sets,rest);add(Object.assign({},i,{side:"right"}),sets,rest);return}out.push({n:i.n,name:i.n+(i.side?" ("+i.side+")":i.each?" (each side)":""),sets:sets||1,reps:s||jt(i.r)||10,kg:+i.kg||0,rest:rest==null?0:+rest||0,tempo:i.tempo?String(i.tempo).replace(/-/g,"\u2013"):"",cue:i.cue||i.why||"",metric:s?"time":"strength",img:ntT4Img(i.n),muscle:M[ntMuscle(i.n,i.pat)]||ntMuscle(i.n,i.pat),equipment:Q[q]||q})};
  x.warm.forEach(function(i){add(i,1,0)});x.ex.forEach(function(i){add(i,i.sets,i.rest)});(x.fin||[]).forEach(function(i){add(i,2,15)});x.cool.forEach(function(i){add(i,1,0)});return out}
 window.ntTrainHost={
  img:function(names){return names.map(ntT4Img)},
+ photo:function(f){try{return NtTraining.imageUrl(window.NT_SITE+"train/"+f+".webp")}catch(e){return null}},
  sessions:function(){return ie("workout-sessions",[]).then(function(ss){return(Array.isArray(ss)?ss:[]).map(function(s){return Object.assign({},s,{sets:(s.sets||[]).map(function(x){return Object.assign({},x,{muscle:ntMuscle(x.n)})})})})})},
  today:function(){return window.ntTrainToday||{plan:!1}},
  workouts:function(){var F={full:"Full body",mobility:"Stretching",lower:"Lower body",upper:"Upper body",core:"Core",glutes:"Glutes",cardio:"Cardio",walk:"LISS",abs:"Abs"};
