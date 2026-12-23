@@ -306,7 +306,7 @@
     [['gym', 'cat-gym'], ['home', 'cat-home'], ['chair', 'cat-chair'], ['menopause', 'cat-menopause'], ['lowimp', 'cat-low-impact']].forEach(function (x) { var u = P('icons/' + x[1]); if (u) R.setProperty('--' + x[0], 'url("' + u + '")') });
     var st = document.createElement('style');
     st.textContent = 'button[onclick="speakCue()"]{display:none!important}.cover.low-impact{background-image:var(--lowimp)}.ph{background-size:cover!important;background-position:center 25%!important;color:transparent!important;overflow:hidden}' +
-      '.exicon.ph{background-size:cover!important}.smart-icon.ph{width:52px!important;height:52px!important;border-radius:16px!important;flex:none}.glyph.ph{display:block;width:100%;height:84px;border-radius:14px;margin-bottom:8px}' +
+      '.exicon.ph{background-size:cover!important}.lissico.ph{width:48px!important;height:48px!important;border-radius:14px!important;flex:none}.smart-icon.ph{width:52px!important;height:52px!important;border-radius:16px!important;flex:none}.glyph.ph{display:block;width:100%;height:84px;border-radius:14px;margin-bottom:8px}' +
       '.focus-card{display:flex;align-items:center;gap:10px}.focus-card .fimg{width:38px;height:38px;border-radius:12px;flex:none;background-size:cover;background-position:center 25%}';
     document.head.appendChild(st);
     var slug = function (s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') };
@@ -325,8 +325,12 @@
         var n = h.textContent.trim(), im = null; try { im = H.img([n])[0] } catch (e) { }
         if (im) { el.classList.add('photo'); el.innerHTML = '<img src="' + im[0] + '" alt="" loading="lazy">'; return }
         var r = routines.find(function (x) { return x.name === n }); if (r) { bg(el, 'covers/' + slug(r.name + ' ' + r.type)); return }
-        if (CAT[n]) bg(el, 'icons/' + CAT[n]);
+        if (CAT[n]) { bg(el, 'icons/' + CAT[n]); return }
+        // custom / renamed workouts (history): closest library workout by name, else a general photo of her
+        var lw = n.toLowerCase(), m = routines.find(function (x) { var k = x.name.toLowerCase().replace(/ workout$/, ''); return k.length > 3 && lw.indexOf(k) >= 0 });
+        bg(el, m ? 'covers/' + slug(m.name + ' ' + m.type) : 'icons/cat-gym');
       });
+      document.querySelectorAll('.lissico:not(.ph)').forEach(function (el) { var b = el.parentElement.querySelector('b'); if (!b) return; var r = routines.find(function (x) { return x.name === '30-min LISS · ' + b.textContent.trim() }); if (r) bg(el, 'covers/' + slug(r.name + ' ' + r.type)) });
     }
     var rr3 = render; render = function () { var o = rr3.apply(this, arguments); try { pass(); rows() } catch (e) { } return o };
     var qd = false; new MutationObserver(function () { if (qd) return; qd = true; requestAnimationFrame(function () { qd = false; try { pass(); rows() } catch (e) { } }) }).observe(document.body, { childList: true, subtree: true });
