@@ -2,8 +2,8 @@
 // Real purchases use the Google Play key. The Test Store key only runs in development builds, never in a release.
 export const GOOGLE_API_KEY = 'goog_fCuDrpgUPujkkhEKwRENjdsIkCC';
 export const TEST_API_KEY = 'test_IZdJBShihmchVXdudDqmfZEfkdh';
-// App Store (iPhone) key: public 'appl_' key from RevenueCat. Empty until the App Store subscription is set up.
-export const APPLE_API_KEY = '';
+// App Store (iPhone) key: public 'appl_' key from RevenueCat (App Store app, product dropasize_premium in the default offering).
+export const APPLE_API_KEY = 'appl_ZoglvzJIifkdrPteQozKuhZahnf';
 export function createBilling(Purchases, { allowTestStore = false, ios = false } = {}) {
   let configured = false, user = null, queue = Promise.resolve();
   const store = ios ? 'Apple ID' : 'Google Play account';
