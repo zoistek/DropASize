@@ -9,8 +9,8 @@ function fixture({active='active',coach=true,main=false,target='member',statusEr
  return {state,call:()=>handler(new Request('https://test.invalid',{method:'POST',body:JSON.stringify({action:'set_password',user_id:'11111111-1111-4111-8111-111111111111',password:'disposable-fixture-only'})}))};
 }
 (async()=>{
- for(const config of [{active:'banned'},{active:'deleted'},{coach:false},{target:'coach'}]){const f=fixture(config);assert.equal((await f.call()).status,403);assert.equal(f.state.changed,0)}
+ for(const config of [{active:'banned'},{active:'deleted'},{coach:false},{target:'coach'},{}]){const f=fixture(config);assert.equal((await f.call()).status,403);assert.equal(f.state.changed,0)} // {}: a regular coach can't reset a member either
  let f=fixture({statusError:true});assert.equal((await f.call()).status,503);assert.equal(f.state.changed,0);
- for(const config of [{},{target:'coach',main:true}]){f=fixture(config);assert.equal((await f.call()).status,200);assert.equal(f.state.changed,1);assert.equal(f.state.revoked,1)}
+ for(const config of [{main:true},{target:'coach',main:true}]){f=fixture(config);assert.equal((await f.call()).status,200);assert.equal(f.state.changed,1);assert.equal(f.state.revoked,1)}
  console.log('Coach password checks passed: active server role, main-admin-only coach reset, target checks and refresh-session revocation; no real credentials changed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

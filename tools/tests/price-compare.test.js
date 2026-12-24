@@ -2,7 +2,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync('web/index.html','utf8'),a=html.indexOf('/*ntPrice{*/'),b=html.indexOf('/*}ntPrice*/');
 assert(a>0&&b>a,'price block present');const ctx={window:{}};vm.createContext(ctx);vm.runInContext(html.slice(a,b),ctx);const{ntPriceCalc,ntPcCount,ntPcPacks}=ctx;
-assert.equal(ntPcCount('3 eggs'),3);assert.equal(ntPcCount('500g chicken'),1);assert.equal(ntPcCount('2 kg rice'),1);assert.equal(ntPcCount('2 x 400g tins'),2);
+assert.equal(ntPcCount('3 eggs'),3);assert.equal(ntPcCount('500g chicken'),1);assert.equal(ntPcCount('2 kg rice'),1);assert.equal(ntPcCount('2 x 400g tins'),2);assert.equal(ntPcCount('24 apples'),24,'a dozen-plus count is kept');
 assert.equal(ntPcPacks('6 eggs','6 pack'),1,'a counted pack is not multiplied');assert.equal(ntPcPacks('2 x 400g tins chickpeas','400g tin'),2);assert.equal(ntPcPacks('3 apples','each'),3);
 const res={premium:true,stores:['A','B','C'],items:[{q:'milk',unit:'each',prices:{A:1,B:2,C:3}},{q:'eggs',unit:'6 pack',prices:{A:3,B:2,C:4}},{q:'caviar',prices:null}]};
 let r=ntPriceCalc(res,[],'C',1);

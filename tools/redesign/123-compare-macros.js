@@ -9,7 +9,7 @@ module.exports = (p) => {
   p.one(`. Leave out a shop that sells nothing similar. Return JSON only: {"prices":[{"shop":"...","item":"...","price":2.5'+(ing.length?',"lines":[{"t":"...","price":0.4}]':'')+'}]}'}`,
     `. Leave out a shop that sells nothing similar.'+(ing.length?'':' For each item also give its calories (kcal) and protein, carbs and fat in grams (p, c, f) for one serving.')+' Return JSON only: {"prices":[{"shop":"...","item":"...","price":2.5'+(ing.length?',"lines":[{"t":"...","price":0.4}]':',"kcal":330,"p":27,"c":15,"f":18')+'}]}'}`);
   p.one('lines:ln,miss:', 'lines:ln,mac:ln?null:ntMpMac(x),miss:');
-  p.one('key="v2|"', 'key="v3|"');
+  p.one('key="v2|"', 'key="v4|"'); // v4: key also carries each ingredient's full text (quantities), so old prices aren't reused
   p.one('open=O[0],setOpen=O[1];', 'open=O[0],setOpen=O[1],SO=React.useState("price"),so=SO[0],setSo=SO[1];');
   p.one('full=rows.filter(function(x){return!x.miss}),best=full[0]||rows[0],worst=full[full.length-1]||best,max=rows.length?Math.max.apply(null,rows.map(function(x){return x.price})):1,out=ntMpOut(f),ws=',
     'full=rows.filter(function(x){return!x.miss}),best=full[0]||rows[0],worst=full[full.length-1]||best,max=rows.length?Math.max.apply(null,rows.map(function(x){return x.price})):1,out=ntMpOut(f),hasMac=!ing.length&&rows.some(function(x){return x&&x.mac}),ws=');

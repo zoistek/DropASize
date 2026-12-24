@@ -1,4 +1,4 @@
-// node tools/tests/ai-rewrite-limit.test.js: "Rewrite without these" is Premium only, 10 a day, server-enforced.
+// node tools/tests/ai-rewrite-limit.test.js: "Rewrite without these" is Premium only, 5 a day, server-enforced.
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),{stripTypeScriptTypes}=require('node:module');
 for(const fn of ['ai-feature-test','ai-feature-next']){
  const source=stripTypeScriptTypes(fs.readFileSync(__dirname+'/../../supabase/functions/'+fn+'/index.ts','utf8').replace(/^import .*;\r?\n/gm,''));
@@ -6,7 +6,7 @@ for(const fn of ['ai-feature-test','ai-feature-next']){
  const mock={auth:{getUser:async()=>({data:{user:{id:user}}})},rpc:async(name,p)=>{
   if(name==='account_status')return {data:'active'};
   if(name==='ai_gate')return {data:{paused:false,burst_ok:true}};
-  if(name==='ai_spend_add')return {data:null};
+  if(name==='ai_spend_add'||name==='ai_month_add'||name==='ai_month_left'||name==='ai_limit_for')return {data:null};
   if(name==='is_premium')return {data:premium.has(p.p_user)};
   const key=user+':'+p.p_kind,n=counts.get(key)||0;
   if(name==='ai_feature_take'){if(n>=p.p_limit)return {data:-1};counts.set(key,n+1);return {data:n+1}}
@@ -24,9 +24,9 @@ for(const fn of ['ai-feature-test','ai-feature-next']){
   let r=await build(),j=await r.json();
   assert.equal(r.status,402,fn+': free accounts are asked to upgrade');assert.equal(j.error.type,'premium_required');assert.equal(apiCalls,0);
   user='prem-1';
-  for(let n=0;n<10;n++){r=await build();assert.equal(r.status,200);assert.equal(r.headers.get('x-ai-kind'),'rewrite');assert.equal(r.headers.get('x-ai-limit'),'10')}
-  r=await build();j=await r.json();assert.equal(r.status,429,fn+': 11th rewrite refused');assert(/10 recipe rewrites/.test(j.error.message));
+  for(let n=0;n<5;n++){r=await build();assert.equal(r.status,200);assert.equal(r.headers.get('x-ai-kind'),'rewrite');assert.equal(r.headers.get('x-ai-limit'),'5')}
+  r=await build();j=await r.json();assert.equal(r.status,429,fn+': 6th rewrite refused');assert(/5 recipe rewrites/.test(j.error.message));
   assert.equal(counts.get('prem-1:makeover')||0,0,'rewrites do not use the makeover allowance');
-  console.log(fn+': rewrite limit passed (free = upgrade, Premium = 10 a day)');
+  console.log(fn+': rewrite limit passed (free = upgrade, Premium = 5 a day)');
  })().catch(e=>{console.error(e);process.exitCode=1});
 }

@@ -9,5 +9,5 @@ console.log('Redesign safety: ok');
 // AI food photos: every built-in recipe id has a photo file, served from a pinned commit.
 {const ids=[...html.matchAll(/\{id:"([A-Z]{2,3}\d{2,3})",cu:"/g),...html.matchAll(/\{id:"([a-z0-9-]+)",n:"[^"]+",e:"[^"]*",meal:/g)].map(m=>m[1]);
  assert(ids.length>=132,'recipes found');for(const id of ids)assert(fs.existsSync('web/photos/'+id+'.jpg'),'photo for '+id);
- assert(/function ntImg\(id\)\{return id&&NT_PHOTOS\.has\(id\)\?"https:\/\/cdn\.jsdelivr\.net\/gh\/zoistek\/DropASize@[0-9a-f]{40}\/web\/photos\/"/.test(html),'photos pinned to a commit');}
+ assert(/function ntImg\(id\)\{return id&&NT_PHOTOS\.has\(id\)\?"https:\/\/jzctsfvowmuowfxaiayy\.supabase\.co\/storage\/v1\/object\/public\/recipe-images\/builtin\/"/.test(html),'photos served from Supabase Storage');}
 console.log('Recipe photos: ok');

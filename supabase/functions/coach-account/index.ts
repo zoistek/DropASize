@@ -40,13 +40,12 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: "Unknown account" }, 400);
     if (pw.length < 6) return json({ error: "Password needs at least 6 characters" }, 400);
     if (pw.length > 72) return json({ error: "Password is too long (72 characters max)" }, 400);
+    // Password resets are limited to the main admins, for members and coaches alike.
+    const main = await asCaller.rpc("is_main_admin");
+    if (main.error || main.data !== true) return json({ error: "Only a main admin can reset passwords" }, 403);
     const targetRole = await admin.from("profiles").select("role").eq("id", id).maybeSingle();
     if (targetRole.error) return json({ error: "Could not verify target permissions" }, 503);
     if (!targetRole.data) return json({ error: "Unknown account" }, 404);
-    if (targetRole.data.role === "coach") {
-      const main = await asCaller.rpc("is_main_admin");
-      if (main.error || main.data !== true) return json({ error: "Only the main admin can reset a coach password" }, 403);
-    }
     const { error } = await admin.auth.admin.updateUserById(id, { password: pw });
     if (error) {
       console.error("set_password failed", error.message);

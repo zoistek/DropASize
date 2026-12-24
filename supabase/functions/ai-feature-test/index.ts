@@ -13,10 +13,12 @@ const KIND_WORDS: Record<string, string> = {
   equipment_scan: "equipment scans", rewrite: "recipe rewrites", other: "other AI builds",
 };
 // Daily allowances. Free accounts only get coach chat and food logging (typed, voice and photo share one "food_log" count);
-// every other AI feature is Premium only. Premium: 50 coach messages, 50 food logs, 20 recipes (and recipe makeovers), 50 of anything else.
+// every other AI feature is Premium only. Premium: 30 coach messages, 20 food logs, 10 recipes (and recipe makeovers), 15 of anything else,
+// plus a monthly spending cap (ai_month_budget, $3 by default) so one member can't cost more than that.
 const FREE_LIMITS: Record<string, number> = { chat: 10, food_log: 10 };
-const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20, rewrite: 10 }; // rewrite = "cook without these" recipe rewrites (Premium only)
-const PREMIUM_DEFAULT = 50;
+const PREMIUM_LIMITS: Record<string, number> = { chat: 30, food_log: 20, recipe: 10, makeover: 10, rewrite: 5 }; // rewrite = "cook without these" recipe rewrites (Premium only)
+const PREMIUM_DEFAULT = 15;
+const MONTHLY_MSG = "You've used this month's AI allowance. It resets on the 1st.";
 const BURST_PER_MINUTE = 20; // week plans and compares send several requests at once
 const FREE_CHAT_MAX_CHARS = 600;
 const limitFor = (counter: string, premium: boolean) => premium ? (PREMIUM_LIMITS[counter] ?? PREMIUM_DEFAULT) : (FREE_LIMITS[counter] ?? 0);
@@ -34,7 +36,7 @@ const counterOf = (kind: string) => kind === "food_estimate" || kind === "food_p
 // 004 FR-13: the member's diet and allergies (from sign-up / settings) go into every food answer, read here so the app can't skip it.
 const DIET_KINDS = new Set(["chat", "recipe", "makeover", "rewrite", "shop", "shopping_list", "insights", "other"]);
 const parseVal = (v: unknown) => { if (typeof v !== "string") return v && typeof v === "object" ? v : {}; try { const j = JSON.parse(v); return j && typeof j === "object" ? j : {}; } catch { return {}; } };
-async function dietRuleFor(admin: any, uid: string, kind: string): Promise<string> {
+async function dietRuleFor(admin: any, uid: string, kind: string): Promise<string | null> {
   if (!DIET_KINDS.has(kind) || typeof admin?.from !== "function") return "";
   try {
     const { data, error } = await admin.from("user_data").select("key,value").eq("user_id", uid).in("key", ["daily-target", "profile"]);
@@ -47,9 +49,9 @@ async function dietRuleFor(admin: any, uid: string, kind: string): Promise<strin
     if (!hasDiet && !allergies) return "";
     return `MEMBER DIETARY RULES, MANDATORY, ZERO EXCEPTIONS:${hasDiet ? ` diet: ${diet}.` : ""}${allergies ? ` Allergies/intolerances: ${allergies}.` : ""} Never suggest food, ingredients, recipes or shopping items that break these, including hidden forms in sauces, stocks, desserts and drinks (e.g. halal: no pork, gelatine or alcohol; vegetarian: no meat or fish; vegan: also no dairy, eggs or honey; lactose: no milk, cheese, yoghurt, butter, cream, ghee or whey; nuts: no nuts or nut oils). If unsure whether something complies, leave it out.`;
   } catch (e) {
-    // Lookup failed: fail safe rather than answer as if the member had no restrictions.
+    // Lookup failed: null, so the caller stops instead of answering without the member's saved allergies.
     console.error("diet lookup failed", (e as Error)?.message);
-    return "MEMBER DIETARY RULES: respect any dietary restrictions, allergies or intolerances the member mentions, including hidden forms in sauces, stocks, desserts and drinks. If unsure whether something complies, leave it out.";
+    return null;
   }
 }
 async function isPremium(admin: any, uid: string): Promise<boolean | null> {
@@ -166,13 +168,14 @@ function latestUserText(messages: any[]): string {
   return (i >= 0 ? t.slice(i + 12) : t).slice(-2000);
 }
 
-function toOpenAIContent(content: unknown, allowHigh = false): unknown {
+function toOpenAIContent(content: unknown, hd: { left: boolean } = { left: false }): unknown {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
   // only Premium menu scans (the shop allowance) get sharp, pricier high detail; everything else stays low
   // and only the first image: one allowance never buys several high-detail images
-  let high = allowHigh && content.some((b: any) => b?.type === "text" && String(b.text ?? "").includes("[menu-scan]"));
-  const next = () => { const d = high ? "high" : "low"; high = false; return d; };
+  // hd is shared by the whole request, so one allowance buys one high-detail image even across several messages
+  const high = hd.left && content.some((b: any) => b?.type === "text" && String(b.text ?? "").includes("[menu-scan]"));
+  const next = () => { const d = high && hd.left ? "high" : "low"; if (d === "high") hd.left = false; return d; };
   return content.map((b: any) => {
     if (b?.type === "text") return { type: "text", text: String(b.text ?? "") };
     if (b?.type === "image" && b.source?.type === "base64") {
@@ -254,6 +257,12 @@ Deno.serve(async (req: Request) => {
     if (f.other) return reply("I can't help with that. I'm here for food, movement and healthy habits.", { "x-ai-kind": kind });
   }
 
+  // Monthly $ cap (null = no cap: coaches, or no budget for this tier). Fails open so a lookup hiccup never blocks a paying member.
+  const left = await admin.rpc("ai_month_left", { p_user: user.id, p_premium: premium });
+  if (left.error) console.error("ai_month_left failed", left.error.message);
+  else if (left.data !== null && Number(left.data) <= 0)
+    return json({ type: "error", error: { type: "monthly_limit", message: MONTHLY_MSG } }, 429, tier);
+
   // One atomic, server-side allowance per account; applies to coaches too.
   const { data: used, error } = await admin.rpc("ai_feature_take", { p_user: user.id, p_kind: counter, p_limit: limit });
   if (error) { console.error("ai_take failed", error.message); return err("Please try again in a moment", 503); }
@@ -266,11 +275,15 @@ Deno.serve(async (req: Request) => {
   let msgs: any[] = body.messages;
   if (kind === "chat" && msgs.length > 7) msgs = [msgs[0], ...msgs.slice(-6)];
   const messages: any[] = [{ role: "system", content: SAFETY }];
-  if (typeof body.system === "string" && body.system) messages.push({ role: "system", content: body.system.slice(0, 4000) });
+  // body.system is only read for the app's reply-language rule; the rule is rebuilt here so callers can't add their own instructions.
+  const lang = typeof body.system === "string" ? (body.system.match(/^Language: write every word the user will read in (Hindi|Gujarati|Spanish|French)\./) || [])[1] : undefined;
+  if (lang) messages.push({ role: "system", content: `Language: write every word the user will read in ${lang}. If the task asks for JSON or another fixed format, keep its structure, keys, numbers, units and any listed option values exactly as specified; only the free-text values (names, descriptions, tips, messages) are in ${lang}.` });
   if (!premium && kind === "chat") messages.push({ role: "system", content: "Keep this answer short: under 120 words." });
   const dietRule = await dietRuleFor(admin, user.id, kind);
+  if (dietRule === null) { await refund(); return err("We couldn't check your dietary settings just now. Please try again in a moment.", 503); }
   if (dietRule) messages.push({ role: "system", content: dietRule });
-  for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content, kind === "shop" && premium) });
+  const hd = { left: kind === "shop" && premium };
+  for (const m of msgs) messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: toOpenAIContent(m.content, hd) });
 
   const model = await pickModel(key);
   const wanted = Math.min(Number(body.max_tokens) || 1000, MAX_TOKENS_CAP);
@@ -304,8 +317,13 @@ Deno.serve(async (req: Request) => {
   const choice = d.choices?.[0] ?? {};
   const text = typeof choice.message?.content === "string" ? choice.message.content : "";
   if (d.usage) console.log("usage", kind, model, d.usage.prompt_tokens, d.usage.completion_tokens, choice.finish_reason);
-  const spend = await admin.rpc("ai_spend_add", { p_usd: costUsd(model, d.usage) });
+  const cost = costUsd(model, d.usage);
+  const [spend, month] = await Promise.all([
+    admin.rpc("ai_spend_add", { p_usd: cost }),
+    admin.rpc("ai_month_add", { p_user: user.id, p_usd: cost }),
+  ]);
   if (spend.error) console.error("ai_spend_add failed", spend.error.message);
+  if (month.error) console.error("ai_month_add failed", month.error.message);
   return json({
     id: d.id, type: "message", role: "assistant", model,
     content: [{ type: "text", text }],

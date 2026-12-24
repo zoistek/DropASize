@@ -1,4 +1,4 @@
-// AI food photos (web/photos/<recipe id>.jpg, served from the public repo via jsDelivr at a fixed commit). Missing/offline/not loaded yet -> the old icon shows.
+// AI food photos (web/photos/<recipe id>.jpg, served from Supabase Storage, recipe-images/builtin). Missing/offline/not loaded yet -> the old icon shows.
 const fs = require('fs'), path = require('path');
 module.exports = (p) => {
   const dir = path.join(__dirname, '../../web/photos');

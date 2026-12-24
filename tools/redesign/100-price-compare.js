@@ -6,7 +6,7 @@ module.exports = (p) => {
   const CODE = String.raw`/*ntPrice{*/
 var NT_PC_UNIT=/^(?:g|kg|grams?|ml|l|litres?|oz|lbs?|tbsp|tsp|cups?)\b/i;
 // "2 x 400g tins" -> 2, "3 eggs" -> 3, "500g chicken" -> 1
-function ntPcCount(s){var m=/^\s*(\d{1,2})\s*(?:x|×)?\s+(.*)$/i.exec(String(s||""));if(!m||NT_PC_UNIT.test(m[2]))return 1;var n=+m[1];return n>=1&&n<=20?n:1}
+function ntPcCount(s){var m=/^\s*(\d{1,2})\s*(?:x|×)?\s+(.*)$/i.exec(String(s||""));if(!m||NT_PC_UNIT.test(m[2]))return 1;var n=+m[1];return n>=1&&n<=99?n:1}
 function ntPriceCalc(res,pick,usual,people){
  var all=(res&&res.stores)||[],S=(pick&&pick.length?all.filter(function(s){return pick.indexOf(s)>=0}):all.slice());
  if(usual&&all.indexOf(usual)>=0&&S.indexOf(usual)<0)S.push(usual);

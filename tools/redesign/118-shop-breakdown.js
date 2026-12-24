@@ -19,7 +19,7 @@ function ntMpRows(r,want){var seen={};return((r&&r.prices)||[]).map(function(x){
  .filter(function(x){if(!x.shop||!(x.price>0)||x.price>(x.lines?5e3:500)||seen[x.shop.toLowerCase()])return!1;seen[x.shop.toLowerCase()]=1;return!0}).sort(function(a,b){return(a.miss?1:0)-(b.miss?1:0)||a.price-b.price})}
 function NtMealCompare(props){var h=React.createElement,f=props.food||{},ing=props.ing||[],S=React.useState(null),st=S[0],setSt=S[1],T=React.useState(0),tick=T[0],setTick=T[1],O=React.useState(null),open=O[0],setOpen=O[1];
  React.useEffect(function(){var live=!0;setSt(null);(async function(){var cc="uk";try{cc=JSON.parse(await ee("user-locale")||"{}").country||"uk"}catch(e){}if(!qe[cc])cc="uk";
-  var cur=(qe[cc].currency||"£").trim(),key="v2|"+cc+"|"+String(f.n||"")+"|"+(f.src||"")+"|"+(f.serv||"")+"|"+ing.map(function(x){return x.qty+x.q}).join(","),rows=ntMpCache(key);
+  var cur=(qe[cc].currency||"£").trim(),key="v2|"+cc+"|"+String(f.n||"")+"|"+(f.src||"")+"|"+(f.serv||"")+"|"+ing.map(function(x){return x.qty+(x.t||x.q)}).join(","),rows=ntMpCache(key);
   try{if(!rows){rows=ntMpRows(await Re(ntMpPrompt(f,ing,cc),0,Math.min(8e3,700+ing.length*110)),ing.length?ing:null);rows.length&&ntMpCache(key,rows)}live&&setSt({cur:cur,rows:rows})}
   catch(e){live&&setSt({cur:cur,err:e&&e.message||"Couldn’t get prices. Check your connection and try again."})}})();return function(){live=!1}},[tick]);
  var m=function(v){return ntPcMoney(st.cur,v)},rows=st&&st.rows||[],full=rows.filter(function(x){return!x.miss}),best=full[0]||rows[0],worst=full[full.length-1]||best,max=rows.length?Math.max.apply(null,rows.map(function(x){return x.price})):1,out=ntMpOut(f),ws=props.chosen?ntWeekSave(rows,props.chosen):null,

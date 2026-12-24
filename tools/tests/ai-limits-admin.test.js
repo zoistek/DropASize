@@ -4,7 +4,7 @@ const source=stripTypeScriptTypes(fs.readFileSync(__dirname+'/../../supabase/fun
 let handler,dbLimit=null,dbDown=false;const used=new Map(),asked=[];
 const mock={auth:{getUser:async()=>({data:{user:{id:'m1'}}})},rpc:async(name,p)=>{
  if(name==='account_status')return {data:'active'};if(name==='ai_gate')return {data:{paused:false,burst_ok:true}};
- if(name==='is_premium')return {data:false};if(name==='ai_spend_add'||name==='ai_feature_refund')return {data:null};
+ if(name==='is_premium')return {data:false};if(name==='ai_spend_add'||name==='ai_feature_refund'||name==='ai_month_left'||name==='ai_month_add')return {data:null};
  if(name==='ai_limit_for'){asked.push(p);return dbDown?{error:{message:'down'}}:{data:dbLimit}}
  if(name==='ai_feature_take'){const n=used.get(p.p_kind)||0;if(n>=p.p_limit)return {data:-1};used.set(p.p_kind,n+1);return {data:n+1}}
  throw Error('Unexpected RPC '+name)}};

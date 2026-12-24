@@ -788,7 +788,7 @@
      requests at once, so one popup per message per minute. Free members can jump to Premium from it. */
   var limitShown={};
   function limitPopup(type,msg,canUpgrade){
-    var text=msg||'You\u2019ve used today\u2019s AI allowance. It resets at midnight (UK time).',title=type==='feature_off'?'AI feature not available':'Daily AI limit reached';
+    var text=msg||'You\u2019ve used today\u2019s AI allowance. It resets at midnight (UK time).',title=type==='feature_off'?'AI feature not available':type==='monthly_limit'?'Monthly AI allowance used':'Daily AI limit reached';
     if(limitShown[text]&&Date.now()-limitShown[text]<60000)return;limitShown[text]=Date.now();
     if(canUpgrade&&window.ntOpenPaywall&&window.ntConfirm)window.ntConfirm(text,{title:title,yes:'See Premium',no:'OK'}).then(function(ok){ok&&window.ntOpenPaywall()});
     else if(window.ntAlert)window.ntAlert(text,{title:title});else window.ntToast(text);
@@ -801,7 +801,9 @@
     var t;try{t=await token()}catch(e){return new Response(JSON.stringify({error:{message:'Please log in again to use the coach'}}),{status:401,headers:{'Content-Type':'application/json'}})}
     opts=withReplyLanguage(opts);
     /* the server reads diet + allergies from the cloud profile: send a pending change first (max 4 s, never blocks AI) */
-    if(dirty.profile){try{await Promise.race([flush(),new Promise(function(r){setTimeout(r,4000)})])}catch(e){}}
+    /* an upload already running returns from flush() at once, so wait for it, then send the newer profile (2 tries) */
+    if(dirty.profile){var until=Date.now()+4000,tries=0,nap=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+      while(dirty.profile&&Date.now()<until&&tries<2){if(flushing){await nap(150);continue}tries++;try{await Promise.race([flush(),nap(until-Date.now())])}catch(e){}}}
     var res;aiShow(aiTask(opts&&opts.body));
     try{res=await realFetch(SB_URL+'/functions/v1/ai-feature-test',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+t},body:opts&&opts.body,signal:opts&&opts.signal})}
     finally{aiHide()}
@@ -810,7 +812,7 @@
       if(left!==null&&Number(left)<=5)window.ntToast(Number(left)===0?'That was your last of today\u2019s '+KIND[kind]+'. More tomorrow.':left+' '+KIND[kind]+' left today');
       if(res.status===429||res.status===402||res.status===403){var j=await res.clone().json(),et=j&&j.error&&j.error.type,msg=j&&j.error&&j.error.message;
         if(et==='premium_required'){window.ntToast(msg);if(window.ntOpenPaywall)window.ntOpenPaywall()}
-        else if(et==='daily_limit'||et==='feature_off')limitPopup(et,msg,res.headers.get('x-ai-premium')==='0'&&et==='daily_limit')}
+        else if(et==='daily_limit'||et==='feature_off'||et==='monthly_limit')limitPopup(et,msg,res.headers.get('x-ai-premium')==='0'&&et==='daily_limit')}
     }catch(e){}
     return res;
   };
