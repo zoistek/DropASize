@@ -11,6 +11,9 @@ mkdir -p public/admin
 cp web/landing.html public/index.html
 cp web/admin.html public/admin/index.html
 cp -r web/pages/. public/
+# /preview/ -> the full app, for checking a build before it goes to the phones (hidden link; pictures from this site)
+mkdir -p public/preview
+sed "s#SITE_URL='https://dropasize-web.vercel.app/'#SITE_URL=location.origin+'/'#" web/index.html > public/preview/index.html
 if [ -d web/voice ]; then
   mkdir -p public/voice
   cp web/voice/manifest.json public/voice/ 2>/dev/null || true
