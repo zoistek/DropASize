@@ -1293,7 +1293,7 @@
   var LOCAL='https://app.nourishthrive.local/';
   var wait={},cache={},n=0;
   window.ntAssetResult=function(id,data){var w=wait[id];delete wait[id];if(w)w(data||null)};
-  function localPath(u){if(typeof u!=='string'||u.indexOf(LOCAL)!==0)return null;var p=u.slice(LOCAL.length).split(/[?#]/)[0];return /^(exercises\/[\w.-]+\.webp|voice\/[\w.-]+\.(mp3|json))$/.test(p)?p:null}
+  function localPath(u){if(typeof u!=='string'||u.indexOf(LOCAL)!==0)return null;var p=u.slice(LOCAL.length).split(/[?#]/)[0];return /^(exercises\/[\w.-]+\.webp|train\/(?:(?:icons|covers|muscles)\/)?[\w.-]+\.webp|voice\/[\w.-]+\.(mp3|json))$/.test(p)?p:null}
   function asset(p){
     if(Object.prototype.hasOwnProperty.call(cache,p))return Promise.resolve(cache[p]);
     return new Promise(function(res){var id='a'+(++n);

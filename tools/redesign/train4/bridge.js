@@ -301,9 +301,12 @@
   render = function () { rr2(); var tp = document.getElementById('top'); if (tp) tp.style.display = page === 'train' ? 'none' : ''; if (page === 'progress') { var b = document.querySelector('#top b'); if (b) b.textContent = 'Progress' } };
   // Photos of the Train lady instead of icons: cards, focus tiles, categories, and one cover per workout
   (function () {
-    var P = function (f) { try { return H.photo(f) } catch (e) { return null } }, bg = function (el, f) { var u = P(f); if (u) { el.style.backgroundImage = 'url("' + u + '")'; el.classList.add('ph') } };
+    var P = function (f) { try { return H.photo(f) } catch (e) { return null } }, bg = function (el, f) { var u = P(f); if (!u) return; el.classList.add('ph');
+      // phone app: CSS backgrounds can't reach app.nourishthrive.local, so use the bundled copy
+      if (parent.ntAsset && u.indexOf('nourishthrive.local/') >= 0) parent.ntAsset(u).then(function (d) { if (d) el.style.backgroundImage = 'url("' + d + '")' });
+      else el.style.backgroundImage = 'url("' + u + '")' };
     var R = document.documentElement.style;
-    [['gym', 'cat-gym'], ['home', 'cat-home'], ['chair', 'cat-chair'], ['menopause', 'cat-menopause'], ['lowimp', 'cat-low-impact']].forEach(function (x) { var u = P('icons/' + x[1]); if (u) R.setProperty('--' + x[0], 'url("' + u + '")') });
+    [['gym', 'cat-gym'], ['home', 'cat-home'], ['chair', 'cat-chair'], ['menopause', 'cat-menopause'], ['lowimp', 'cat-low-impact']].forEach(function (x) { var u = P('icons/' + x[1]); if (!u) return; var set = function (v) { R.setProperty('--' + x[0], 'url("' + v + '")') }; if (parent.ntAsset && u.indexOf('nourishthrive.local/') >= 0) parent.ntAsset(u).then(function (d) { if (d) set(d) }); else set(u) });
     var st = document.createElement('style');
     st.textContent = 'button[onclick="speakCue()"]{display:none!important}.cover.low-impact{background-image:var(--lowimp)}.ph{background-size:cover!important;background-position:center 25%!important;color:transparent!important;overflow:hidden}' +
       '.exicon.ph{background-size:cover!important}.lissico.ph{width:48px!important;height:48px!important;border-radius:14px!important;flex:none}.smart-icon.ph{width:52px!important;height:52px!important;border-radius:16px!important;flex:none}.glyph.ph{display:block;width:100%;height:84px;border-radius:14px;margin-bottom:8px}' +
@@ -315,7 +318,7 @@
     function pass() {
       document.querySelectorAll('.smart-icon:not(.ph)').forEach(function (el) { var h = el.parentElement.querySelector('h3'), f = h && IC[h.textContent.trim()]; if (f) bg(el, 'icons/' + f) });
       document.querySelectorAll('.glyph:not(.ph)').forEach(function (el) { var h = el.parentElement.querySelector('h3'), f = h && GL[h.textContent.trim()]; if (f) bg(el, 'icons/' + f) });
-      document.querySelectorAll('.focus-card').forEach(function (el) { if (el.querySelector('.fimg')) return; var t = (el.textContent || '').trim(), f = /^LISS/.test(t) ? 'liss' : FO[t.replace(/›$/, '').trim()]; if (!f) return; var i = document.createElement('i'); i.className = 'fimg'; var u = P('icons/focus-' + f); if (!u) return; i.style.backgroundImage = 'url("' + u + '")'; el.insertBefore(i, el.firstChild) });
+      document.querySelectorAll('.focus-card').forEach(function (el) { if (el.querySelector('.fimg')) return; var t = (el.textContent || '').trim(), f = /^LISS/.test(t) ? 'liss' : FO[t.replace(/›$/, '').trim()]; if (!f) return; var i = document.createElement('i'); i.className = 'fimg'; if (!P('icons/focus-' + f)) return; bg(i, 'icons/focus-' + f); i.classList.remove('ph'); el.insertBefore(i, el.firstChild) });
       document.querySelectorAll('.routinecard').forEach(function (el) { var c = el.querySelector('.cover'), m = /previewRoutine\((\d+),false\)/.exec(el.getAttribute('onclick') || ''); if (!c || !m || c.classList.contains('ph')) return; var r = routines[+m[1]]; if (r) bg(c, 'covers/' + slug(r.name + ' ' + r.type)) });
     }
     var CAT = { 'Strength training': 'cat-gym', 'Home workouts': 'cat-home', 'Chair workouts': 'cat-chair', 'Menopause strength': 'cat-menopause', 'Low-impact movement': 'cat-low-impact' };
