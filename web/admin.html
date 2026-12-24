@@ -747,6 +747,38 @@ function tabMessages(M,el){
   };
 }
 
+/* AI limits: this member's own daily limits (ai_limit_overrides) and the defaults for everyone (ai_limit_defaults); the AI server reads them on every request */
+var AI_KINDS=[['chat','Coach messages'],['food_log','AI food logs (typed, voice, photo)'],['recipe','Recipe builds'],['makeover','Recipe makeovers'],['rewrite','Recipe rewrites'],['shopping_list','Shopping lists'],['shop','Shop builds'],['checkin','Check-in feedback'],['insights','Weekly insights'],['mindset','Mindset notes'],['exercise','Exercise guides'],['step_scan','Step scans'],['equipment_scan','Equipment scans'],['other','Other AI']];
+var AI_BUILTIN={free:{chat:10,food_log:10},premium:{chat:50,food_log:50,recipe:20,makeover:20,rewrite:10,'*':50}};
+function aiNum(v){v=String(v).trim();if(v==='')return null;var n=Number(v);if(!Number.isInteger(n)||n<0||n>1000)throw new Error('Limits must be whole numbers from 0 to 1000.');return n}
+async function aiLimitsBox(M){
+  var box=$('#aiu');if(!box)return;
+  try{
+    var day=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});
+    var r=await Promise.all([rest('GET','ai_usage?user_id=eq.'+M.uid+'&day=eq.'+day+'&select=kind,count'),rest('GET','ai_limit_overrides?user_id=eq.'+M.uid+'&select=kind,daily_limit'),rest('GET','ai_limit_defaults?select=tier,kind,daily_limit')]);
+    if(!box.isConnected)return;
+    var used={},own={},def={free:{},premium:{}};(r[0]||[]).forEach(function(x){used[x.kind]=x.count});(r[1]||[]).forEach(function(x){own[x.kind]=x.daily_limit});
+    var rows=r[2]||[];if(!rows.length)def=JSON.parse(JSON.stringify(AI_BUILTIN));rows.forEach(function(x){def[x.tier][x.kind]=x.daily_limit});
+    var dv=function(t,k){var v=def[t][k];return v!=null?v:t==='premium'&&def.premium['*']!=null?def.premium['*']:0};
+    box.innerHTML='<div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Feature</th><th>Used today</th><th>Default free / premium</th><th>This member</th></tr></thead><tbody>'+
+      AI_KINDS.map(function(k){return '<tr><td>'+esc(k[1])+'</td><td style="text-align:center">'+(used[k[0]]||0)+'</td><td style="text-align:center">'+dv('free',k[0])+' / '+dv('premium',k[0])+'</td><td style="text-align:center"><input class="i" style="width:84px;margin:2px auto" type="number" min="0" max="1000" inputmode="numeric" aria-label="'+esc(k[1])+' limit for this member" data-ai-own="'+k[0]+'" value="'+(own[k[0]]!=null?own[k[0]]:'')+'" placeholder="Default"></td></tr>'}).join('')+
+      '</tbody></table></div><div class="row end" style="margin-top:10px;gap:10px;flex-wrap:wrap"><button class="btn ghost sm" id="ai-defaults">Change defaults for everyone</button><button class="btn sm" id="ai-own-save">Save this member’s limits</button></div><div id="ai-def-box"></div>';
+    $('#ai-own-save').onclick=async function(){var b=this;b.disabled=true;try{
+      var up=[],del=[];$$('[data-ai-own]',box).forEach(function(i){var n=aiNum(i.value);n==null?del.push(i.dataset.aiOwn):up.push({user_id:M.uid,kind:i.dataset.aiOwn,daily_limit:n,updated_at:new Date().toISOString()})});
+      if(up.length)await rest('POST','ai_limit_overrides?on_conflict=user_id,kind',up,{Prefer:'resolution=merge-duplicates,return=minimal'});
+      if(del.length)await rest('DELETE','ai_limit_overrides?user_id=eq.'+M.uid+'&kind=in.('+del.join(',')+')',undefined,{Prefer:'return=minimal'});
+      toast('AI limits saved');aiLimitsBox(M)}catch(e){toast(e.message);b.disabled=false}};
+    $('#ai-defaults').onclick=function(){var w=$('#ai-def-box');if(w.innerHTML){w.innerHTML='';return}
+      w.innerHTML='<p class="small mut" style="margin-top:14px">Defaults apply to every member without their own limit. Free 0 = Premium only.</p><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Feature</th><th>Free</th><th>Premium</th></tr></thead><tbody>'+
+        AI_KINDS.map(function(k){return '<tr><td>'+esc(k[1])+'</td>'+['free','premium'].map(function(t){return '<td style="text-align:center"><input class="i" style="width:84px;margin:2px auto" type="number" min="0" max="1000" inputmode="numeric" aria-label="'+esc(k[1])+' '+t+' default" data-ai-def="'+t+':'+k[0]+'" value="'+dv(t,k[0])+'"></td>'}).join('')+'</tr>'}).join('')+
+        '</tbody></table></div><div class="row end" style="margin-top:10px"><button class="btn sm" id="ai-def-save">Save defaults for everyone</button></div>';
+      $('#ai-def-save').onclick=async function(){var b=this;b.disabled=true;try{
+        var up=$$('[data-ai-def]',w).map(function(i){var p=i.dataset.aiDef.split(':'),n=aiNum(i.value);if(n==null)throw new Error('Fill in every default (0 turns a feature off).');return {tier:p[0],kind:p[1],daily_limit:n,updated_at:new Date().toISOString()}});
+        if(!confirm('Change the daily AI limits for every member?')){b.disabled=false;return}
+        await rest('POST','ai_limit_defaults?on_conflict=tier,kind',up,{Prefer:'resolution=merge-duplicates,return=minimal'});toast('Defaults saved');aiLimitsBox(M)}catch(e){toast(e.message);b.disabled=false}}};
+  }catch(e){box.innerHTML='<div class="err">'+esc(/ai_limit|relation|schema cache/i.test(e.message)?'AI limits need the database update (20261224_ai_limits.sql) first.':e.message)+'</div>'}
+}
+
 /* Account */
 function tabAccount(M,el){
   var d=M.data,loc=obj(d['user-locale']);
@@ -759,7 +791,7 @@ function tabAccount(M,el){
     '<label class="f" for="np1">New password</label><input class="i" id="np1" type="password" autocomplete="new-password">'+
     '<label class="f" for="np2">Type it again</label><input class="i" id="np2" type="password" autocomplete="new-password">'+
     '<label class="row small" style="margin-top:8px;gap:8px"><input type="checkbox" id="npv"> Show password</label><div class="row end"><button class="btn" id="nps">Set password</button></div>');
-  html+=section('AI use today','Daily allowance: 20 coach messages, 5 AI recipes, 15 other AI requests. Resets at midnight UK time.','<div id="aiu" class="small mut">Loading…</div>');
+  html+=section('AI limits','Daily limits reset at midnight UK time. Leave a box empty to use the default; 0 turns that feature off for this member. Changes apply straight away, no app update needed.','<div id="aiu" class="small mut">Loading…</div>');
   html+='</div><div>';
   html+=section('App settings','',settings.length?kvGrid(settings.map(function(k){var v=d[k];if(k==='plan-shop-ticks'){var t=obj(v),n=Object.keys(t).length,y=Object.keys(t).filter(function(x){return t[x]}).length;return [SETTINGS_KEYS[k],y+' of '+n+' items ticked']}return [SETTINGS_KEYS[k],typeof v==='object'?show(v):(String(v)==='1'||v===true||v==='in'?'Yes':esc(String(v)))]})):'<div class="empty">Nothing yet.</div>');
   html+='<div class="card"><details><summary class="adv">Advanced: edit saved data directly</summary><p class="mut small">For fixing problems only. Wrong changes can break that part of their app.</p>'+
@@ -769,7 +801,7 @@ function tabAccount(M,el){
   html+='</div></div>';
   el.innerHTML=html;
   loadMemberAccess(M);
-  (async function(){try{var d=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});var u=await rest('GET','ai_usage?user_id=eq.'+M.uid+'&day=eq.'+d+'&select=kind,count')||[];var g={};u.forEach(function(x){g[x.kind]=x.count});$('#aiu').innerHTML=kvGrid([['Coach messages',(g.chat||0)+' / 20'],['AI recipes',(g.recipe||0)+' / 5'],['Other AI',(g.other||0)+' / 15']])}catch(e){$('#aiu').textContent='Couldn’t load usage.'}})();
+  aiLimitsBox(M);
   $('#avf').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;try{await setMemberPhoto(M.user,f);toast('Photo updated');drawTab(M,'account')}catch(e){toast(e.message)}};
   if($('#avr'))$('#avr').onclick=async function(){if(!confirm('Remove this member’s photo?'))return;try{await removeMemberPhoto(M.user);toast('Photo removed');drawTab(M,'account')}catch(e){toast(e.message)}};
   $('#npv').onchange=function(){$('#np1').type=$('#np2').type=this.checked?'text':'password'};

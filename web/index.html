@@ -443,23 +443,24 @@ function NtEmailSignup(props){
       wrap.style.cssText='position:fixed;inset:0;z-index:12000;background:rgba(14,53,29,.45);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box';
       card.style.cssText='width:100%;max-width:400px;max-height:85vh;overflow:auto;box-sizing:border-box;background:#fff;border-radius:24px;padding:24px;color:#0F2418;font:14px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;box-shadow:0 24px 70px rgba(14,53,29,.22)';
       card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','nt-dialog-title');
-      var title=document.createElement('h2');title.id='nt-dialog-title';title.textContent=options.type==='alert'?'DropASize':options.type==='prompt'?'Your details':'Please confirm';title.style.cssText='font-size:21px;line-height:1.2;margin:0 0 12px;font-weight:700';
+      var title=document.createElement('h2');title.id='nt-dialog-title';title.textContent=options.title||(options.type==='alert'?'DropASize':options.type==='prompt'?'Your details':'Please confirm');title.style.cssText='font-size:21px;line-height:1.2;margin:0 0 12px;font-weight:700';
       var body=document.createElement('p');body.textContent=options.message;body.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 18px';card.appendChild(title);card.appendChild(body);
       var input=null;
       if(options.type==='prompt'){input=document.createElement('input');input.type='text';input.value=String(options.initial==null?'':options.initial);input.setAttribute('aria-label',options.message);input.style.cssText='width:100%;box-sizing:border-box;padding:14px;border:1.5px solid #E6EAE3;border-radius:14px;background:#F4F6F2;font:inherit;font-size:16px;margin-bottom:18px;color:#0F2418';card.appendChild(input)}
       var actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px';
       function close(value){document.removeEventListener('keydown',keys);wrap.remove();if(previous&&previous.isConnected)previous.focus();resolve(value)}
       function button(label,primary,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='flex:1;min-width:0;border:0;border-radius:999px;padding:13px 16px;font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer;background:'+(primary?'#5DBC01':'#F1F5EE')+';color:#0E351D';b.onclick=fn;actions.appendChild(b);return b}
-      var cancel=options.type==='alert'?null:button('Cancel',false,function(){close(options.type==='confirm'?false:null)});
-      var ok=button(options.type==='alert'?'OK':options.type==='confirm'?'Confirm':'Continue',true,function(){close(input?input.value:true)});
+      var cancel=options.type==='alert'?null:button(options.no||'Cancel',false,function(){close(options.type==='confirm'?false:null)});
+      var ok=button(options.yes||(options.type==='alert'?'OK':options.type==='confirm'?'Confirm':'Continue'),true,function(){close(input?input.value:true)});
       function keys(ev){if(ev.key==='Escape'){ev.preventDefault();close(options.type==='confirm'?false:null)}if(ev.key==='Tab'){var nodes=[input,cancel,ok].filter(Boolean),first=nodes[0],last=nodes[nodes.length-1];if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus()}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus()}}if(ev.key==='Enter'&&document.activeElement===input){ev.preventDefault();ok.click()}}
       card.appendChild(actions);wrap.appendChild(card);document.body.appendChild(wrap);document.addEventListener('keydown',keys);(input||cancel||ok).focus();
     });
   }
-  function enqueue(type,message,initial){var result=queue.then(function(){return show({type:type,message:String(message),initial:initial})});queue=result.catch(function(){});return result}
-  window.ntConfirm=function(message){return enqueue('confirm',message)};
+  // opts (optional): {title, yes, no} to name the dialog and its buttons
+  function enqueue(type,message,initial,opts){opts=opts||{};var result=queue.then(function(){return show({type:type,message:String(message),initial:initial,title:opts.title,yes:opts.yes,no:opts.no})});queue=result.catch(function(){});return result}
+  window.ntConfirm=function(message,opts){return enqueue('confirm',message,void 0,opts)};
   window.ntPrompt=function(message,initial){return enqueue('prompt',message,initial)};
-  window.ntAlert=function(message){return enqueue('alert',message)};
+  window.ntAlert=function(message,opts){return enqueue('alert',message,void 0,opts)};
 })();
 </script>
 <style>html.nt-native{padding:0!important}html.nt-native body{-webkit-user-select:none;user-select:none}html.nt-native input,html.nt-native textarea,html.nt-native [contenteditable=true],html.nt-native .nt-selectable{-webkit-user-select:text;user-select:text}html.nt-native button{touch-action:manipulation}html.nt-native .nt-bottomnav>div{min-width:0}html.nt-native .nt-bottomnav{overflow-wrap:anywhere}html.nt-native .nt-bottomnav>div{padding-bottom:6px!important}html.nt-native .nt-page{border:0!important;border-radius:0!important;margin:0!important;height:auto!important;max-width:none!important;min-height:100vh!important}html.nt-native .nt-bottomnav,html.nt-native .nt-fab{position:fixed!important}html.nt-native .nt-statusbar,html.nt-native .nt-side{display:none!important}</style>
@@ -2928,6 +2929,15 @@ button.rd-t3-tile{cursor:pointer}
       return Object.assign({},opts,{body:JSON.stringify(b)});
     }catch(e){return opts}
   }
+  /* Limit reached / feature turned off: a popup they must close (a toast is easy to miss). Week plans send several
+     requests at once, so one popup per message per minute. Free members can jump to Premium from it. */
+  var limitShown={};
+  function limitPopup(type,msg,canUpgrade){
+    var text=msg||'You\u2019ve used today\u2019s AI allowance. It resets at midnight (UK time).',title=type==='feature_off'?'AI feature not available':'Daily AI limit reached';
+    if(limitShown[text]&&Date.now()-limitShown[text]<60000)return;limitShown[text]=Date.now();
+    if(canUpgrade&&window.ntOpenPaywall&&window.ntConfirm)window.ntConfirm(text,{title:title,yes:'See Premium',no:'OK'}).then(function(ok){ok&&window.ntOpenPaywall()});
+    else if(window.ntAlert)window.ntAlert(text,{title:title});else window.ntToast(text);
+  }
   /* ---------- AI: send the app's Claude calls to the Supabase "ai" function ---------- */
   window.fetch=async function(url,opts){
     var u=typeof url==='string'?url:(url&&url.url)||'';
@@ -2943,9 +2953,9 @@ button.rd-t3-tile{cursor:pointer}
     try{
       var left=res.headers.get('x-ai-remaining'),kind=res.headers.get('x-ai-kind');
       if(left!==null&&Number(left)<=5)window.ntToast(Number(left)===0?'That was your last of today\u2019s '+KIND[kind]+'. More tomorrow.':left+' '+KIND[kind]+' left today');
-      if(res.status===429||res.status===402){var j=await res.clone().json(),et=j&&j.error&&j.error.type;
-        if(et==='premium_required'){window.ntToast(j.error.message);if(window.ntOpenPaywall)window.ntOpenPaywall()}
-        else if(et==='daily_limit'){if(res.headers.get('x-ai-premium')==='0'&&window.ntOpenPaywall)window.ntToast(j.error.message,{label:'Premium',run:window.ntOpenPaywall});else window.ntToast(j.error.message)}}
+      if(res.status===429||res.status===402||res.status===403){var j=await res.clone().json(),et=j&&j.error&&j.error.type,msg=j&&j.error&&j.error.message;
+        if(et==='premium_required'){window.ntToast(msg);if(window.ntOpenPaywall)window.ntOpenPaywall()}
+        else if(et==='daily_limit'||et==='feature_off')limitPopup(et,msg,res.headers.get('x-ai-premium')==='0'&&et==='daily_limit')}
     }catch(e){}
     return res;
   };

@@ -784,6 +784,15 @@
       return Object.assign({},opts,{body:JSON.stringify(b)});
     }catch(e){return opts}
   }
+  /* Limit reached / feature turned off: a popup they must close (a toast is easy to miss). Week plans send several
+     requests at once, so one popup per message per minute. Free members can jump to Premium from it. */
+  var limitShown={};
+  function limitPopup(type,msg,canUpgrade){
+    var text=msg||'You\u2019ve used today\u2019s AI allowance. It resets at midnight (UK time).',title=type==='feature_off'?'AI feature not available':'Daily AI limit reached';
+    if(limitShown[text]&&Date.now()-limitShown[text]<60000)return;limitShown[text]=Date.now();
+    if(canUpgrade&&window.ntOpenPaywall&&window.ntConfirm)window.ntConfirm(text,{title:title,yes:'See Premium',no:'OK'}).then(function(ok){ok&&window.ntOpenPaywall()});
+    else if(window.ntAlert)window.ntAlert(text,{title:title});else window.ntToast(text);
+  }
   /* ---------- AI: send the app's Claude calls to the Supabase "ai" function ---------- */
   window.fetch=async function(url,opts){
     var u=typeof url==='string'?url:(url&&url.url)||'';
@@ -799,9 +808,9 @@
     try{
       var left=res.headers.get('x-ai-remaining'),kind=res.headers.get('x-ai-kind');
       if(left!==null&&Number(left)<=5)window.ntToast(Number(left)===0?'That was your last of today\u2019s '+KIND[kind]+'. More tomorrow.':left+' '+KIND[kind]+' left today');
-      if(res.status===429||res.status===402){var j=await res.clone().json(),et=j&&j.error&&j.error.type;
-        if(et==='premium_required'){window.ntToast(j.error.message);if(window.ntOpenPaywall)window.ntOpenPaywall()}
-        else if(et==='daily_limit'){if(res.headers.get('x-ai-premium')==='0'&&window.ntOpenPaywall)window.ntToast(j.error.message,{label:'Premium',run:window.ntOpenPaywall});else window.ntToast(j.error.message)}}
+      if(res.status===429||res.status===402||res.status===403){var j=await res.clone().json(),et=j&&j.error&&j.error.type,msg=j&&j.error&&j.error.message;
+        if(et==='premium_required'){window.ntToast(msg);if(window.ntOpenPaywall)window.ntOpenPaywall()}
+        else if(et==='daily_limit'||et==='feature_off')limitPopup(et,msg,res.headers.get('x-ai-premium')==='0'&&et==='daily_limit')}
     }catch(e){}
     return res;
   };
