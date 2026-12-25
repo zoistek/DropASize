@@ -233,6 +233,13 @@
     }).catch(function(){});
   }
 
+  /* Exercise changes made online (Supabase exercise_library): pictures, wording, new or hidden exercises, no app build needed. */
+  function loadExLib(){
+    rest("GET","exercise_library?active=eq.true&select=id,name,before_url,after_url,muscle,equipment,cue,tempo,sets,reps,rest,metric,hidden,replace_with&order=id.asc&limit=1500").then(function(rows){
+      if(!Array.isArray(rows))return;window.ntExLib=rows;try{rawSet.call(localStorage,"ntexlib",JSON.stringify(rows))}catch(e){}
+    }).catch(function(){});
+  }
+
   /* ---------- small notices (AI allowance left, etc.) ---------- */
   window.ntToast=function(t){
     var old=document.getElementById('nt-toast');if(old)old.remove();
@@ -872,7 +879,7 @@
       try{var a=JSON.parse(lsGet('nt:account'));delete a.pw;a.email=a.email||user.email;origSetSilent('nt:account',JSON.stringify(a))}catch(e){}
     }
     window.ntSessionEmail=user.email;
-    loadRecipeLib();
+    loadRecipeLib();loadExLib();
     await Promise.all([loadRole(),loadLibrary(),loadCoachMeals(),loadAvatar()]);
     await askPermissionsOnce(user);
     startApp();
