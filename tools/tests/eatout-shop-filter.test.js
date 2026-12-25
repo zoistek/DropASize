@@ -30,5 +30,10 @@ assert(/peanuts/.test(ctx.ntFfRule(N))&&/2000 kcal/.test(ctx.ntFfKc(N)));assert(
  for(const s of ['Search restaurant or food','Search meals, food or restaurants','Search recipes, food or restaurants','NtFindMore,{q:F}'])assert(html.includes(s),s);
  // saved meals: each tab lists its own
  assert.deepEqual(['Eating out','Takeaway','Eating out · Scan menu','Picks','My day','Week','Coach'].map(ctx.ntSvTab),['out','out','out','shop','shop','shop',undefined]);
+ // Shop search: a day or a week from the typed restaurant
+ vm.runInContext('var Ye="UK",NT_WK_SLOTS=[["Breakfast",.25],["Lunch",.3],["Dinner",.35],["Snack",.1]];'+fn('ntWkPrompt')+';'+fn('ntWkFrom')+';'+fn('ntWkFits')+';'+html.slice(html.indexOf('var NT_WK_AT='),html.indexOf('\n',html.indexOf('var NT_WK_AT='))),ctx);
+ const W=ctx.ntWkPrompt({days:7,shop:'Tesco',place:"Nando's",kcal:1600,diet:P});assert(/7 days/.test(W)&&/Nando's/.test(W)&&/really on its menu/.test(W)&&/Vegetarian: NO meat/.test(W)&&!/cooked at home/.test(W));JSON.parse(W.slice(W.indexOf('{"days"')));
+ const H=ctx.ntWkPrompt({days:1,shop:'Tesco',kcal:1600,diet:P});assert(/1 day for/.test(H)&&/cooked at home from food sold at Tesco/.test(H));JSON.parse(H.slice(H.indexOf('{"days"')));
+ assert(ctx.ntWkFits({n:'Halloumi wrap',k:700,ing:[]},560,P,"Nando's")&&!ctx.ntWkFits({n:'Halloumi wrap',k:700,ing:[]},480,P,"Nando's"));
  for(const s of ['h(NtSvRow,{onClick:()=>setPg("saved")})','go("savedmeals")','await ntSvRemove(done.sid)'])assert(html.includes(s),s);
  console.log('eatout-shop-filter ok')})().catch(e=>{console.error(e);process.exit(1)});
