@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shared from DropASize</title><meta name="robots" content="noindex">
+<style>
+:root{--g:#5DBC01;--d:#0E351D;--bg:#F3F6F1;--mut:#5B6B60;--line:#E1E9DC}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--d);font:16px/1.5 'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;padding:28px 18px 40px}
+.brand{font-weight:800;font-size:15px;color:var(--d);letter-spacing:.2px}.brand b{color:var(--g)}
+.card{background:#fff;border-radius:20px;padding:20px 18px;margin:18px 0;box-shadow:0 0 0 1px rgba(15,36,24,.06)}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px}.sub{color:var(--mut);font-size:14px;margin:0}
+.mac{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}.mac span{background:var(--bg);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:600}
+h2{font-size:15px;margin:18px 0 6px}ul,ol{margin:0;padding-left:20px}li{margin:3px 0}
+.get{background:var(--d);color:#fff;border-radius:20px;padding:22px 18px;text-align:center}
+.get p{margin:0 0 14px;font-size:15px}.btn{display:block;background:var(--g);color:var(--d);text-decoration:none;font-weight:800;border-radius:999px;padding:14px;margin-top:10px}
+.btn.alt{background:#fff}.note{font-size:13px;opacity:.8;margin-top:10px}
+</style></head><body><main>
+<div class="brand">Drop<b>A</b>Size</div>
+<div id="c" class="card"><p class="sub">Loading what was shared&hellip;</p></div>
+<div class="get"><p><b>Want meals like this every day?</b><br>DropASize plans meals that fit your calories, your diet and your shop.</p>
+<div id="dl"></div></div>
+</main>
+<script>
+var SB='https://jzctsfvowmuowfxaiayy.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp6Y3RzZnZvd211b3dmeGFpYXl5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0MDM2OTUsImV4cCI6MjEwODk3OTY5NX0.H62HF0V9dC1u6lkKiA4HEi1S0-2w9dYxSSr5v_Gmkrc',
+ PLAY='https://play.google.com/store/apps/details?id=com.zoistek.nourishthrive',
+ IOS=''; /* App Store link: fill in once the iPhone app is public */
+var ua=navigator.userAgent,isA=/android/i.test(ua),isI=/iphone|ipad|ipod/i.test(ua),dl=document.getElementById('dl'),c=document.getElementById('c');
+function a(u,t,cl){return '<a class="btn'+(cl?' '+cl:'')+'" href="'+u+'" rel="noopener">'+t+'</a>'}
+dl.innerHTML=isA?a(PLAY,'Get DropASize on Google Play'):isI?(IOS?a(IOS,'Download on the App Store'):'<p class="note">Coming soon to the App Store.</p>'):(a(PLAY,'Get it on Google Play')+(IOS?a(IOS,'Download on the App Store','alt'):''));
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+function n(v){return String(v==null?'':v).replace(/[^\d.]/g,'')}
+function li(a,tag){return a&&a.length?'<'+tag+'>'+a.map(function(x){return '<li>'+e(x)+'</li>'}).join('')+'</'+tag+'>':''}
+var id=(location.search.slice(1).match(/^[a-z0-9]{6}/)||[''])[0];
+if(!id){c.innerHTML='<p class="sub">This link looks incomplete.</p>'}else
+fetch(SB+'/rest/v1/rpc/get_shared_meal',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:id})}).then(function(r){return r.json()}).then(function(r){
+ var x=r&&r[0];if(!x){c.innerHTML='<p class="sub">This share has expired or was removed.</p>';return}var d=x.data||{};
+ if(x.kind==='list'){document.title=(d.title||'Shopping list')+' \u00B7 DropASize';
+  c.innerHTML='<h1>'+e(d.title||'Shopping list')+'</h1><p class="sub">Shared from DropASize</p>'+(d.sections||[]).map(function(s){return '<h2>'+e(s.aisle)+'</h2>'+li((s.items||[]).map(function(i){return (i.qty?i.qty+' ':'')+i.item}),'ul')}).join('');return}
+ document.title=(d.n||'A meal')+' \u00B7 DropASize';var m=[['kcal',d.k,''],['protein',d.p,'g'],['carbs',d.c,'g'],['fat',d.f,'g']].filter(function(q){return n(q[1])}).map(function(q){return '<span>'+n(q[1])+q[2]+' '+q[0]+'</span>'}).join('');
+ c.innerHTML='<h1>'+e(d.n)+'</h1>'+(d.serv?'<p class="sub">'+e(d.serv)+'</p>':'')+(m?'<div class="mac">'+m+'</div>':'')+(d.ing&&d.ing.length?'<h2>Ingredients</h2>'+li(d.ing,'ul'):'')+(d.steps&&d.steps.length?'<h2>Method</h2>'+li(d.steps,'ol'):'');
+}).catch(function(){c.innerHTML='<p class="sub">Couldn\u2019t load this right now. Check your connection and try again.</p>'});
+</script></body></html>
