@@ -28,4 +28,7 @@ assert(/peanuts/.test(ctx.ntFfRule(N))&&/2000 kcal/.test(ctx.ntFfKc(N)));assert(
  ctx.Re=async()=>({meals:[veg('a'),meat]});r=await ctx.ntFfRun('x',P);assert.deepEqual([r.meals.length,r.total_kcal],[1,300]);
  ctx.Re=async()=>({picks:[meat]});await assert.rejects(ctx.ntFfRun('x',P),/fits your diet/);
  for(const s of ['Search restaurant or food','Search meals, food or restaurants','Search recipes, food or restaurants','NtFindMore,{q:F}'])assert(html.includes(s),s);
+ // saved meals: each tab lists its own
+ assert.deepEqual(['Eating out','Takeaway','Eating out · Scan menu','Picks','My day','Week','Coach'].map(ctx.ntSvTab),['out','out','out','shop','shop','shop',undefined]);
+ for(const s of ['h(NtSvRow,{onClick:()=>setPg("saved")})','go("savedmeals")','await ntSvRemove(done.sid)'])assert(html.includes(s),s);
  console.log('eatout-shop-filter ok')})().catch(e=>{console.error(e);process.exit(1)});
