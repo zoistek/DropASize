@@ -19,5 +19,5 @@ assert.ok(!html.includes('realistic UK home'),'week prompt follows the country')
 console.log('Spec 009 passed: day plan maths, Train entries, silent workouts with beeps.');
 // 011: shop breakdown + Nearest, simple Week, Meals search
 for (const s of ['function NtNear(', 'className:"pc-row-x"},h(NtNear,{shop:s.store})', 'x.where&&h(NtNear,{shop:x.where})', 'Prices are estimates and may differ in store.',
-  'React.createElement(NtWeekPlan,{ff,diet:ff.diet.join(", "),shop:o,setShop:a,kcal:f})', '"Make my week"', '"Compare cheapest options"', 'placeholder:"Search meals, food or restaurants"', '"Clear search"'])
+  'React.createElement(NtWeekPlan,{open:mk.made,ff,diet:ff.diet.join(", "),shop:o,setShop:a,kcal:f})', '"Make my week"', '"Compare cheapest options"', 'placeholder:"Search meals, food or restaurants"', '"Clear search"'])
   require('assert')(require('fs').readFileSync('web/index.html', 'utf8').includes(s), '011 missing ' + s);
