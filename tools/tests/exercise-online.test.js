@@ -17,3 +17,7 @@ assert(html.includes('exercise_library?active=eq.true'));
 for(const f of new Set(Object.values(NT_ART).flat()))assert(fs.existsSync(path.join(__dirname,'../../web/pages/exercises',f+'.webp')),f);
 assert(!/cable/.test(NT_ART['band-row']+NT_ART['band-glute-kickback']));
 console.log('exercise-online ok');
+// redrawn exercises (patch 150): own picture, not another movement's, and the instruction belongs to the exercise
+for(const k of ['walking-lunge','bulgarian-split-squat','dumbbell-step-up','hip-thrust'])assert(NT_ART[k][0].endsWith('-new-before')&&NT_ART[k][1].endsWith('-new-after'),k);
+assert.notEqual(NT_ART['bulgarian-split-squat'][0],NT_ART['split-squat'][0]);
+assert(html.includes('Push your hips back, keep your back flat and the weight close.'));
