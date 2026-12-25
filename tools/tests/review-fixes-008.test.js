@@ -28,6 +28,6 @@ console.log('review-fixes-008 ok');
  vm.runInContext('ntBrowseRecipes("Lunch",600,{kc:[50,300],meal:[],diet:[],nut:[],cu:[],time:0,ex:[],exi:[]})',c2);
  const v2=JSON.parse(c2.localStorage.s['recipe-filters']);assert.deepEqual(v2.kc,[50,300],'a calorie filter picked in Meals carries over');assert.deepEqual(v2.meal,['Lunch'],'the meal type stays even when nothing matches');}
 assert(app.includes('sized:t==="day",list:t==="day"?NT_SLOTS.reduce('),'Meals filter sheet counts all meal types');
-assert(app.includes('fc=function(g,v){return sized&&g==="kc"?'),'calorie options never show 0 when calories set the portion');
+assert(app.includes('fc=function(g,v){return!list?null:sized&&g==="kc"?'),'calorie options never show 0 when calories set the portion');
 assert(app.includes('v!=="card"&&ce("button",{className:"rd-btn soft rd-cm-fs",onClick:()=>Z(B)}'),'no dead Swap on swipe cards');
 console.log('108 ok');

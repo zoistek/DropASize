@@ -409,6 +409,17 @@
     },
     {
       "id": "cat-cow",
+      "n": "Cat-cow",
+      "cue": "",
+      "r": "",
+      "s": 45,
+      "images": {
+        "before": "https://dropasize-app.vercel.app/exercises/cat-cow-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/cat-cow-after.webp"
+      }
+    },
+    {
+      "id": "cat-cow",
       "n": "Cat–cow",
       "cue": "",
       "r": "",
@@ -438,17 +449,6 @@
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/sit-to-stand-squat-before.webp",
         "after": "https://dropasize-app.vercel.app/exercises/sit-to-stand-squat-after.webp"
-      }
-    },
-    {
-      "id": "chest-fly",
-      "n": "Chest fly",
-      "cue": "",
-      "r": "",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/chest-fly-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/chest-fly-after.webp"
       }
     },
     {
@@ -793,6 +793,17 @@
       }
     },
     {
+      "id": "hack-squat",
+      "n": "Hack squat",
+      "cue": "",
+      "r": "12",
+      "s": 58,
+      "images": {
+        "before": "https://dropasize-app.vercel.app/exercises/hack-squat-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/hack-squat-after.webp"
+      }
+    },
+    {
       "id": "halo",
       "n": "Halo",
       "cue": "",
@@ -1101,17 +1112,6 @@
       }
     },
     {
-      "id": "leg-press",
-      "n": "Leg press",
-      "cue": "",
-      "r": "12",
-      "s": 58,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/leg-press-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/leg-press-after.webp"
-      }
-    },
-    {
       "id": "leg-swings",
       "n": "Leg swings",
       "cue": "",
@@ -1244,17 +1244,6 @@
       }
     },
     {
-      "id": "pelvic-tilts",
-      "n": "Pelvic tilts",
-      "cue": "",
-      "r": "",
-      "s": 45,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/pelvic-tilts-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/pelvic-tilts-after.webp"
-      }
-    },
-    {
       "id": "pigeon-stretch",
       "n": "Pigeon stretch",
       "cue": "",
@@ -1263,17 +1252,6 @@
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/pigeon-stretch-before.webp",
         "after": "https://dropasize-app.vercel.app/exercises/pigeon-stretch-before.webp"
-      }
-    },
-    {
-      "id": "pike-press-up",
-      "n": "Pike press-up",
-      "cue": "",
-      "r": "",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/pike-press-up-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/pike-press-up-after.webp"
       }
     },
     {
@@ -1398,17 +1376,6 @@
       }
     },
     {
-      "id": "russian-twist",
-      "n": "Russian twist",
-      "cue": "",
-      "r": "",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/russian-twist-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/russian-twist-after.webp"
-      }
-    },
-    {
       "id": "seated-cable-row",
       "n": "Seated cable row",
       "cue": "",
@@ -1417,17 +1384,6 @@
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/seated-cable-row-before.webp",
         "after": "https://dropasize-app.vercel.app/exercises/seated-cable-row-after.webp"
-      }
-    },
-    {
-      "id": "shoulder-rolls",
-      "n": "Shoulder rolls",
-      "cue": "",
-      "r": "",
-      "s": 30,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/shoulder-rolls-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/shoulder-rolls-after.webp"
       }
     },
     {
@@ -1516,28 +1472,6 @@
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/single-leg-glute-bridge-before.webp",
         "after": "https://dropasize-app.vercel.app/exercises/single-leg-glute-bridge-after.webp"
-      }
-    },
-    {
-      "id": "single-leg-romanian-deadlift-bodyweight-",
-      "n": "Single-leg Romanian deadlift (bodyweight)",
-      "cue": "",
-      "r": "",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/single-leg-romanian-deadlift-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/single-leg-romanian-deadlift-after.webp"
-      }
-    },
-    {
-      "id": "single-leg-stretch",
-      "n": "Single-leg stretch",
-      "cue": "",
-      "r": "10",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/single-leg-stretch-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/single-leg-stretch-after.webp"
       }
     },
     {
