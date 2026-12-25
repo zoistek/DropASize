@@ -16,7 +16,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.zoistek.dropasize",
-      "buildNumber": "24",
+      "buildNumber": "25",
       "appleTeamId": "W9ZAM2NPAB",
       "usesAppleSignIn": true,
       "config": {
@@ -25,7 +25,7 @@
     },
     "android": {
       "package": "com.zoistek.nourishthrive",
-      "versionCode": 39,
+      "versionCode": 40,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
