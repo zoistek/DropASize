@@ -12,12 +12,12 @@ for(const s of ['"Coach training"','"Make your own workout"','"Log a workout man
 assert.ok(html.includes('function ntSay(t,dev){return Promise.resolve();'),'no voice');
 assert.ok(html.includes('function ntWhistle(){return;'),'no whistle');
 assert.ok(/for\(const k of\[3,2,1\]\)\{if\(D\)return;setCd\(k\),jn\(520\)/.test(html),'3-2-1 beeps kept');
-for(const s of ['ALLERGIES: the client is allergic','function ntKcalLeft(','ntDietOk({n:r[2],ing:[]},dok)','ntDietOk({n:x.dish,ing:[]}','LLr=ntKcalLeft()','Each pick must be at most'])assert.ok(html.includes(s),s);
+for(const s of ['ALLERGIES: the client is allergic','function ntKcalLeft(','fitR=fitF(ff)','!ntFfBad(Object.assign(x,{n:x.dish}),props.ff)','LLr=ntKcalLeft()','Each pick must be at most'])assert.ok(html.includes(s),s);
 // 116/117: swipe, AI change, share
 for(const s of ['function ntSwipe(fn)','function NtAiSwap(','React.createElement(NtAiSwap,{item:D,slot:D.slot','React.createElement(NtAiSwap,{item:D,slot:D.meal','React.createElement(NtAiSwap,{item:D,slot:"dinner"','realistic ${Ye} home cooking','function NtShareBtn(','h(NtShareBtn,{data:()=>ntShareData(f,ing)})','kind:"list",cls:"rd-share-pill"','"rd-share-top"','window.ntShareSave=async function'])assert.ok(html.includes(s),s);
 assert.ok(!html.includes('realistic UK home'),'week prompt follows the country');
 console.log('Spec 009 passed: day plan maths, Train entries, silent workouts with beeps.');
 // 011: shop breakdown + Nearest, simple Week, Meals search
 for (const s of ['function NtNear(', 'className:"pc-row-x"},h(NtNear,{shop:s.store})', 'x.where&&h(NtNear,{shop:x.where})', 'Prices are estimates and may differ in store.',
-  'React.createElement(NtWeekPlan,{diet:r,shop:o,setShop:a,kcal:f})', '"Make my week"', '"Compare cheapest options"', 'placeholder:"Search meals or ingredients"', '"Clear search"'])
+  'React.createElement(NtWeekPlan,{ff,diet:ff.diet.join(", "),shop:o,setShop:a,kcal:f})', '"Make my week"', '"Compare cheapest options"', 'placeholder:"Search meals, food or restaurants"', '"Clear search"'])
   require('assert')(require('fs').readFileSync('web/index.html', 'utf8').includes(s), '011 missing ' + s);

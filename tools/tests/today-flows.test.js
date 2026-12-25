@@ -8,7 +8,7 @@ function harness(name,extra={}){
  p:init=>{const k=index++;if(!(k in states))states[k]=typeof init==='function'?init():init;return [states[k],v=>states[k]=typeof v==='function'?v(states[k]):v]},
  ye:fn=>{const k=effectIndex++;if(!effects[k]){effects[k]=true;fn()}},
  ee:async k=>mem.get(k)||null,ie:async(k,fallback)=>mem.has(k)?JSON.parse(mem.get(k)):fallback,te:async(k,v)=>{calls.push(k);mem.set(k,v)},
- NtHistory:'history',ntNiceDate:(i,f)=>f||i,NT_CI_FIELDS:[],$e:()=>{},Je:()=>{},ot:()=>{},$n:async()=>({statement:'My family',forWho:'My children'}),de:'button',ze:'label',je:'loading',Hi:'insights',ti:'header',Pi:async()=>({weeks:[{weight:80}],why:'My family',waistChange:null}),Re:async()=>{throw Error('AI must not run while saving')},window:{addEventListener(){},removeEventListener(){}},...extra};
+ NtHistory:'history',NtFindMore:'more',ntNiceDate:(i,f)=>f||i,NT_CI_FIELDS:[],$e:()=>{},Je:()=>{},ot:()=>{},$n:async()=>({statement:'My family',forWho:'My children'}),de:'button',ze:'label',je:'loading',Hi:'insights',ti:'header',Pi:async()=>({weeks:[{weight:80}],why:'My family',waistChange:null}),Re:async()=>{throw Error('AI must not run while saving')},window:{addEventListener(){},removeEventListener(){}},...extra};
  vm.createContext(ctx);vm.runInContext(functions[name],ctx);
  return {ctx,states,mem,calls,render:(props)=>{index=0;effectIndex=0;return ctx[name](props)}};
 }
