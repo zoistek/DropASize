@@ -1,0 +1,1 @@
+https://jzctsfvowmuowfxaiayy.supabase.co/storage/v1/object/public/recipe-images/builtin/

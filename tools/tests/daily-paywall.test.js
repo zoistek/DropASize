@@ -53,6 +53,6 @@ function phone(){
   i=0;let tree=ui.NtPaywallHost();assert(text(tree).includes('Welcome! Try Premium'),'opens on mount with the welcome line');
   const cardNode=all(tree,n=>n.t===ui.NtPremiumCard)[0];assert(cardNode&&cardNode.p.onSkip,'free option offered');
   states=[];i=0;effects=[];const cardTree=ui.NtPremiumCard(cardNode.p);
-  assert(text(cardTree).includes('Continue with the free plan')&&text(cardTree).includes('10 AI food logs and 10 short coach chats')&&text(cardTree).includes('20 AI recipes a day'));
+  assert(text(cardTree).includes('Continue with the free plan')&&text(cardTree).includes('10 AI food logs and 10 short coach chats')&&text(cardTree).includes('10 AI recipes a day'));
   console.log('Daily Premium popup passed: once a day per account (survives log out), new day/new account, never for Premium or outside the app, free-plan button; log out flow intact');
 })().catch(e=>{console.error(e);process.exitCode=1});

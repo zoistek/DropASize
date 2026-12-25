@@ -43,6 +43,10 @@
   window.NT_PRIVACY=PRIVACY_URL;
   var SITE_URL='https://dropasize-web.vercel.app/';
   var APP_RETURN='dropasize://auth';
+  /* iPhone app (window.NT_IOS, set by App.js on iOS only): Apple sign-in, Apple Health and App Store wording. Android and the website never see these. */
+  var IOS=!!window.NT_IOS,HCN=IOS?'Apple Health':'Health Connect';
+  var A_ICON='<svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>';
+  window.NT_APPLE_SVG=A_ICON;
   var G_ICON='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
   window.NT_SITE=window.ReactNativeWebView?'https://app.nourishthrive.local/':SITE_URL; /* in the Android app, images and voice are bundled (see the asset bridge at the end) */
   // TODO at launch: replace with the Google Play listing link.
@@ -81,7 +85,7 @@
     try{
       var r=await realFetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:h,body:JSON.stringify(body||{}),signal:controller.signal});
       var d={};try{d=await r.json()}catch(e){if(controller.signal.aborted)throw e}
-      if(!r.ok){var m=d.msg||d.error_description||d.message||d.error||'Something went wrong';throw new Error(m)}
+      if(!r.ok){var m=d.msg||d.error_description||d.message||d.error||'Something went wrong',er=new Error(m);er.status=r.status;throw er}
       return d;
     }catch(e){if(controller.signal.aborted)throw new Error('The connection timed out. Check your internet and try again.');throw e}
     finally{clearTimeout(timeout)}
@@ -96,13 +100,29 @@
       .finally(function(){refreshing=null});
     return refreshing;
   }
+  /* spec 005: Compare prices (premium-gated on the server) */
+  if(typeof window!=='undefined')window.ntPriceRpc=function(c,items){return rest('POST','rpc/price_compare',{p_country:c,p_items:items})};
+  /* spec 008: estimated price for every member (average across shops only; per-shop compare stays premium) */
+  if(typeof window!=='undefined')window.ntPriceEst=function(c,items){return rest('POST','rpc/price_estimate',{p_country:c,p_items:items})};
+  /* short share link: saves a meal/list snapshot under a 6-letter id, page /m/?id shows it + app download */
+  if(typeof window!=='undefined')window.ntShareSave=async function(kind,data){
+    if(!session||!session.user)throw new Error('Sign in to share');
+    var A='abcdefghjkmnpqrstuvwxyz23456789',e;
+    for(var t=0;t<3;t++){var b=crypto.getRandomValues(new Uint8Array(6)),id='';for(var i=0;i<6;i++)id+=A[b[i]%A.length];
+      try{await rest('POST','shared_meals',{id:id,kind:kind,data:data},{Prefer:'return=minimal'});return 'https://dropasize-drop-as-ize.vercel.app/m/?'+id}catch(x){e=x}}
+    throw e};
   async function rest(method,path,body,extra){
     var t=await token();
     var h={apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'};
     for(var k in (extra||{}))h[k]=extra[k];
-    var r=await realFetch(SB_URL+'/rest/v1/'+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined});
-    if(!r.ok)throw new Error('Sync failed ('+r.status+')');
-    return r.status===204?null:r.json().catch(function(){return null});
+    /* A hanging request must not keep the splash up: time out like authCall, so boot falls back to the offline start */
+    var controller=new AbortController(),timeout=setTimeout(function(){controller.abort()},15000);
+    try{
+      var r=await realFetch(SB_URL+'/rest/v1/'+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined,signal:controller.signal});
+      if(!r.ok)throw new Error('Sync failed ('+r.status+')');
+      return r.status===204?null:await r.json().catch(function(e){if(controller.signal.aborted)throw e;return null});
+    }catch(e){if(controller.signal.aborted)throw new Error('The connection timed out. Check your internet and try again.');throw e}
+    finally{clearTimeout(timeout)}
   }
 
   /* ---------- cloud sync ---------- */
@@ -120,15 +140,16 @@
     var keys=Object.keys(dirty);if(!keys.length)return;
     flushing=true;
     var uid=session.user&&session.user.id;
-    var ups=[],dels=[];
+    var ups=[],dels=[],snap={};
     keys.forEach(function(k){
-      var v=lsGet('nt:'+k);
+      var v=lsGet('nt:'+k);snap[k]=v;
       if(v===null)dels.push(k);else ups.push({user_id:uid,key:k,value:cloudValue(k,v)});
     });
     try{
       if(ups.length)await rest('POST','user_data?on_conflict=user_id,key',ups,{Prefer:'resolution=merge-duplicates,return=minimal'});
       for(var i=0;i<dels.length;i++)await rest('DELETE','user_data?user_id=eq.'+uid+'&key=eq.'+encodeURIComponent(dels[i]));
-      keys.forEach(function(k){if(dirty[k])delete dirty[k]});saveDirty();
+      /* a key changed while uploading stays dirty, so the newer value goes up next round */
+      keys.forEach(function(k){if(dirty[k]&&lsGet('nt:'+k)===snap[k])delete dirty[k]});saveDirty();
     }catch(e){setTimeout(schedule,15000)}
     flushing=false;
     if(Object.keys(dirty).length)schedule();
@@ -201,6 +222,22 @@
       // placeholder content never reaches members, even if it was published by mistake
       if(Array.isArray(rows)){window.ntLibrary=rows.filter(function(r){return !/^\s*(test|testing)\s*$/i.test(r.title||'')}).map(libRow);try{rawSet.call(localStorage,'ntlib',JSON.stringify(window.ntLibrary))}catch(e){}}
     }catch(e){try{window.ntLibrary=JSON.parse(lsGet('ntlib')||'[]')}catch(x){}}
+  }
+
+  /* Recipe library (Supabase recipe_library): fetched in the background, never awaited, so start-up and offline are untouched.
+     The app reads window.ntRecLib (or the "ntreclib" cache) and re-renders on "nt-reclib". */
+  function loadRecipeLib(){
+    rest("GET","recipe_library?active=eq.true&select=id,meal,cuisine,diet,data,photo,region,meal_types,diets,sugar&order=id.asc&limit=5000").then(function(rows){
+      if(!Array.isArray(rows))return;window.ntRecLib=rows;try{rawSet.call(localStorage,"ntreclib",JSON.stringify(rows))}catch(e){}
+      try{window.dispatchEvent(new Event("nt-reclib"))}catch(e){}
+    }).catch(function(){});
+  }
+
+  /* Exercise changes made online (Supabase exercise_library): pictures, wording, new or hidden exercises, no app build needed. */
+  function loadExLib(){
+    rest("GET","exercise_library?active=eq.true&select=id,name,before_url,after_url,muscle,equipment,cue,tempo,sets,reps,rest,metric,hidden,replace_with&order=id.asc&limit=1500").then(function(rows){
+      if(!Array.isArray(rows))return;window.ntExLib=rows;try{rawSet.call(localStorage,"ntexlib",JSON.stringify(rows))}catch(e){}
+    }).catch(function(){});
   }
 
   /* ---------- small notices (AI allowance left, etc.) ---------- */
@@ -574,14 +611,17 @@
     if(r.action==='connect'||r.action==='sync'){
       hcBusy=false;
       var was=hcSaved();
-      if(r.days&&session&&(r.action==='connect'||(was&&was.on))){
+      /* iPhone reports refused Steps access as "no data", so an empty first read can't confirm the connection */
+      if(IOS&&r.action==='connect'&&r.days&&!r.error&&!Object.keys(r.days).length){
+        window.ntToast('No steps found in '+HCN+' yet. If you didn\u2019t allow Steps, turn it on in Settings > Health > Data Access & Devices, then connect again.');
+      }else if(r.days&&session&&(r.action==='connect'||(was&&was.on))){
         applyHealthSteps(r.days);
         hcSet({uid:session.user.id,on:true,last:r.at||Date.now()});
-        if(r.action==='connect')window.ntToast('Health Connect connected. Steps synced.');
+        if(r.action==='connect')window.ntToast(HCN+' connected. Steps synced.');
       }else if(r.error==='denied'){
-        if(was&&was.on){hcSet(null);window.ntToast('Health Connect access was turned off. Connect again to sync steps.')}
+        if(was&&was.on){hcSet(null);window.ntToast(HCN+' access was turned off. Connect again to sync steps.')}
         else window.ntToast('Steps access wasn\u2019t allowed, so nothing was imported.');
-      }else if(r.error&&r.action==='connect')window.ntToast('Couldn\u2019t connect to Health Connect. Please try again.');
+      }else if(r.error&&r.action==='connect')window.ntToast('Couldn\u2019t connect to '+HCN+'. Please try again.');
     }
     window.dispatchEvent(new CustomEvent('nt-hc-result',{detail:r}));
     hcEmit();
@@ -751,6 +791,15 @@
       return Object.assign({},opts,{body:JSON.stringify(b)});
     }catch(e){return opts}
   }
+  /* Limit reached / feature turned off: a popup they must close (a toast is easy to miss). Week plans send several
+     requests at once, so one popup per message per minute. Free members can jump to Premium from it. */
+  var limitShown={};
+  function limitPopup(type,msg,canUpgrade){
+    var text=msg||'You\u2019ve used today\u2019s AI allowance. It resets at midnight (UK time).',title=type==='feature_off'?'AI feature not available':type==='monthly_limit'?'Monthly AI allowance used':'Daily AI limit reached';
+    if(limitShown[text]&&Date.now()-limitShown[text]<60000)return;limitShown[text]=Date.now();
+    if(canUpgrade&&window.ntOpenPaywall&&window.ntConfirm)window.ntConfirm(text,{title:title,yes:'See Premium',no:'OK'}).then(function(ok){ok&&window.ntOpenPaywall()});
+    else if(window.ntAlert)window.ntAlert(text,{title:title});else window.ntToast(text);
+  }
   /* ---------- AI: send the app's Claude calls to the Supabase "ai" function ---------- */
   window.fetch=async function(url,opts){
     var u=typeof url==='string'?url:(url&&url.url)||'';
@@ -758,15 +807,19 @@
     if(lsGet('ntaiok')!=='1'&&!(await aiNotice()))return new Response(JSON.stringify({type:'error',error:{type:'daily_limit',message:'AI features are off until you agree to the AI notice.'}}),{status:429,headers:{'Content-Type':'application/json'}});
     var t;try{t=await token()}catch(e){return new Response(JSON.stringify({error:{message:'Please log in again to use the coach'}}),{status:401,headers:{'Content-Type':'application/json'}})}
     opts=withReplyLanguage(opts);
+    /* the server reads diet + allergies from the cloud profile: send a pending change first (max 4 s, never blocks AI) */
+    /* an upload already running returns from flush() at once, so wait for it, then send the newer profile (2 tries) */
+    if(dirty.profile){var until=Date.now()+4000,tries=0,nap=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+      while(dirty.profile&&Date.now()<until&&tries<2){if(flushing){await nap(150);continue}tries++;try{await Promise.race([flush(),nap(until-Date.now())])}catch(e){}}}
     var res;aiShow(aiTask(opts&&opts.body));
     try{res=await realFetch(SB_URL+'/functions/v1/ai-feature-test',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+t},body:opts&&opts.body,signal:opts&&opts.signal})}
     finally{aiHide()}
     try{
       var left=res.headers.get('x-ai-remaining'),kind=res.headers.get('x-ai-kind');
       if(left!==null&&Number(left)<=5)window.ntToast(Number(left)===0?'That was your last of today\u2019s '+KIND[kind]+'. More tomorrow.':left+' '+KIND[kind]+' left today');
-      if(res.status===429||res.status===402){var j=await res.clone().json(),et=j&&j.error&&j.error.type;
-        if(et==='premium_required'){window.ntToast(j.error.message);if(window.ntOpenPaywall)window.ntOpenPaywall()}
-        else if(et==='daily_limit'){if(res.headers.get('x-ai-premium')==='0'&&window.ntOpenPaywall)window.ntToast(j.error.message,{label:'Premium',run:window.ntOpenPaywall});else window.ntToast(j.error.message)}}
+      if(res.status===429||res.status===402||res.status===403){var j=await res.clone().json(),et=j&&j.error&&j.error.type,msg=j&&j.error&&j.error.message;
+        if(et==='premium_required'){window.ntToast(msg);if(window.ntOpenPaywall)window.ntOpenPaywall()}
+        else if(et==='daily_limit'||et==='feature_off'||et==='monthly_limit')limitPopup(et,msg,res.headers.get('x-ai-premium')==='0'&&et==='daily_limit')}
     }catch(e){}
     return res;
   };
@@ -826,6 +879,7 @@
       try{var a=JSON.parse(lsGet('nt:account'));delete a.pw;a.email=a.email||user.email;origSetSilent('nt:account',JSON.stringify(a))}catch(e){}
     }
     window.ntSessionEmail=user.email;
+    loadRecipeLib();loadExLib();
     await Promise.all([loadRole(),loadLibrary(),loadCoachMeals(),loadAvatar()]);
     await askPermissionsOnce(user);
     startApp();
@@ -888,6 +942,45 @@
     }
     location.href=SB_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname);
   }
+  /* Sign in with Apple (iPhone only; App Store rule 4.8). The phone shows Apple's sheet and returns an identity token,
+     which we swap for a Supabase session, then carry on exactly like a Google login (same quiz hand-over). */
+  var appleNonce='';
+  function hex(a){return Array.from(new Uint8Array(a)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+  /* SHA-256 of a short ASCII string, as hex. Uses the browser's crypto when the web view offers it, else this small copy. */
+  async function sha256(t){
+    if(window.crypto&&crypto.subtle)try{return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))}catch(e){}
+    var K=[],H=[],i,j,p=2;for(var n=0;n<64;p++){for(j=2;j*j<=p&&p%j;j++);if(j*j>p){if(n<8)H[n]=Math.pow(p,1/2)*4294967296|0;K[n++]=Math.pow(p,1/3)*4294967296|0}}
+    var l=t.length*8,b=new Array(((l+64>>9)<<4)+16).fill(0);for(i=0;i<t.length;i++)b[i>>2]|=t.charCodeAt(i)<<(24-(i%4)*8);b[l>>5]|=128<<(24-l%32);b[((l+64>>9)<<4)+15]=l;
+    function r(x,c){return x>>>c|x<<(32-c)}
+    for(i=0;i<b.length;i+=16){var w=b.slice(i,i+16),a=H.slice(0);for(j=0;j<64;j++){
+      if(j>15){var x=w[j-15],y=w[j-2];w[j]=w[j-16]+(r(x,7)^r(x,18)^x>>>3)+w[j-7]+(r(y,17)^r(y,19)^y>>>10)|0}
+      var t1=a[7]+(r(a[4],6)^r(a[4],11)^r(a[4],25))+(a[4]&a[5]^~a[4]&a[6])+K[j]+(w[j]|0),t2=(r(a[0],2)^r(a[0],13)^r(a[0],22))+(a[0]&a[1]^a[0]&a[2]^a[1]&a[2]);
+      a=[t1+t2|0].concat(a);a[4]=a[4]+t1|0;a.length=8}
+      for(j=0;j<8;j++)H[j]=H[j]+a[j]|0}
+    return H.map(function(v){return (v>>>0).toString(16).padStart(8,'0')}).join('');
+  }
+  /* One Apple request at a time: a second tap would replace appleNonce before the first result arrives */
+  var appleBusy=0;
+  async function appleStart(options){
+    if(!IOS||!window.ReactNativeWebView)throw new Error('Sign in with Apple is available in the iPhone app.');
+    if(appleBusy&&Date.now()-appleBusy<120000)return;
+    appleBusy=Date.now();
+    if(options&&options.completeOnboarding)stageGoogleQuiz();else lsDel(QUIZ_PENDING);
+    var r=new Uint8Array(16);crypto.getRandomValues(r);appleNonce=hex(r);
+    var hashed;try{hashed=await sha256(appleNonce)}catch(e){appleBusy=0;throw e}
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'apple',id:'apple',nonce:hashed}));
+  }
+  function appleSay(t){var m=document.getElementById('ntl-msg');if(m&&document.getElementById('ntl-a')){m.innerHTML='<div class="msg err"></div>';m.firstChild.textContent=t}else if(window.ntToast)window.ntToast(t)}
+  window.ntAppleResult=async function(r){
+    appleBusy=0;
+    var b=document.getElementById('ntl-a');if(b)b.disabled=false;
+    if(!r||!r.idToken){if(r&&!r.cancelled)appleSay(r.error==='unavailable'?'Sign in with Apple isn\u2019t available on this device.':(r.error||'Apple sign-in failed. Please try again.'));return}
+    try{
+      var d=await authCall('token?grant_type=id_token',{provider:'apple',id_token:r.idToken,nonce:appleNonce});
+      if(!d.access_token)throw new Error('Apple sign-in failed. Please try again.');
+      window.ntOAuth('access_token='+encodeURIComponent(d.access_token)+'&refresh_token='+encodeURIComponent(d.refresh_token||'')+'&expires_in='+(Number(d.expires_in)||3600)+'&token_type=bearer');
+    }catch(e){appleSay(/Failed to fetch|network/i.test(String(e&&e.message))?'No internet connection. Check it and try again.':(e.message||'Apple sign-in failed. Please try again.'))}
+  };
   async function createEmailAccount(em,pwd){
     em=String(em||'').trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))throw new Error('Please enter a valid email address.');
@@ -946,6 +1039,7 @@
     rawSet.call(localStorage,'ntguest','1');
     window.ntShowLogin=function(){try{localStorage.setItem('ntloginrequest','1')}catch(e){}reloadApp()};
     window.ntGoogle=googleStart;
+    window.ntApple=IOS?appleStart:null;
     window.ntCreateAccount=createEmailAccount;
     startApp();
   }
@@ -953,14 +1047,14 @@
     window.ntStartupReady();
     var root=document.getElementById('root');
     var mode='in';
-    root.innerHTML='<style>'+css+'</style><form class="ntl" novalidate>'+
+    root.innerHTML='<style>'+css+(IOS?'.ntl .apl+.ggl{margin-top:10px}':'')+'</style><form class="ntl" novalidate>'+
       '<h1 class="ntl-brand"><picture><source media="(min-width:640px)" srcset="'+NT_LOGO_LIGHT+'"><img src="'+NT_LOGO+'" alt="DropASize"></picture></h1><p id="ntl-sub"></p>'+
       '<div class="ntl-shell"><div class="ntl-core"><label for="ntl-e">Email</label><input id="ntl-e" type="email" autocomplete="email" autocapitalize="none">'+
       '<div id="ntl-pw"><label for="ntl-p">Password</label><input id="ntl-p" type="password" autocomplete="current-password"></div>'+
       '<div id="ntl-cd" style="display:none"><label for="ntl-c">Code from the email</label><input id="ntl-c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></div>'+
       '<button class="go" type="submit" id="ntl-go"></button>'+
       '<button class="lnk" type="button" id="ntl-sw"></button>'+
-      '<div class="or" id="ntl-or">or</div><button class="ggl" type="button" id="ntl-g">'+G_ICON+'Continue with Google</button>'+
+      '<div class="or" id="ntl-or">or</div>'+(IOS?'<button class="ggl apl" type="button" id="ntl-a">'+A_ICON+'Continue with Apple</button>':'')+'<button class="ggl" type="button" id="ntl-g">'+G_ICON+'Continue with Google</button>'+
       '<div id="ntl-msg"></div></div></div>'+
       '<button class="lnk" type="button" id="ntl-fg">Forgot password?</button>'+
       '<p class="ntl-legal">By creating an account you agree to our <a href="'+PRIVACY_URL+'" target="_blank" rel="noopener">privacy policy</a>. DropASize gives general wellness information, not medical advice.</p></form>';
@@ -973,8 +1067,10 @@
       pw.style.display=mode==='reset'||mode==='code'?'none':'block';cd.style.display=mode==='code'?'block':'none';fg.style.display=mode==='in'||mode==='code'?'block':'none';fg.textContent=mode==='code'?'Send a new code':'Forgot password?';
       p.autocomplete=mode==='up'?'new-password':'current-password';
       gb.style.display=orl.style.display=mode==='reset'||mode==='code'?'none':'';
+      if(ab)ab.style.display=gb.style.display;
     }
-    var gb=root.querySelector('#ntl-g'),orl=root.querySelector('#ntl-or');
+    var gb=root.querySelector('#ntl-g'),orl=root.querySelector('#ntl-or'),ab=root.querySelector('#ntl-a');
+    if(ab)ab.onclick=function(){say('');ab.disabled=true;appleStart().catch(function(e){ab.disabled=false;say(e.message)})};
     gb.onclick=function(){say('');gb.disabled=true;googleStart();setTimeout(function(){gb.disabled=false},4000)};
     /* New members take the quiz first; the account is made at the end of it */
     sw.onclick=function(){if(mode==='in'){startQuiz(true);return}mode='in';say('');render()};
@@ -1128,17 +1224,17 @@
     function warn(text){msg.textContent=text;yes.disabled=false;yes.textContent='Try again';no.textContent='Skip for now'}
     if(!window.ReactNativeWebView){warn('Health Connect is available in the Android app. You can continue without it.');return}
     if(hcAvail==='update'){warn('Health Connect needs installing or updating. Complete the update, return here and tap Try again, or skip for now.');hcPost('install');return}
-    yes.disabled=true;yes.textContent='Connecting…';msg.textContent='Allow Steps access in Health Connect to continue.';
+    yes.disabled=true;yes.textContent='Connecting…';msg.textContent='Allow Steps access in '+HCN+' to continue.';
     var settled=false;
     function cleanup(){settled=true;clearTimeout(timer);window.removeEventListener('nt-hc-result',result)}
     function result(event){var r=event.detail;if(settled||r.action!=='connect')return;cleanup();
       if(r.days&&!r.error){finish();return}
-      warn(r.status==='update'?'Health Connect needs installing or updating. Update it, then try again.':r.status==='none'?'Health Connect is not available on this device. You can skip and enter steps manually.':r.error==='denied'?'Steps permission was not granted. Try again and allow Steps access, or skip for now.':'Health Connect could not complete the connection. Try again, or skip and connect later in your profile.');
+      warn(r.status==='update'?'Health Connect needs installing or updating. Update it, then try again.':r.status==='none'?HCN+' is not available on this device. You can skip and enter steps manually.':r.error==='denied'?'Steps permission was not granted. Try again and allow Steps access, or skip for now.':HCN+' could not complete the connection. Try again, or skip and connect later in your profile.');
     }
     window.addEventListener('nt-hc-result',result);
-    var timer=setTimeout(function(){if(settled)return;cleanup();hcBusy=false;warn('Health Connect did not respond in time. Close its permission screen and try again, or skip for now.')},60000);
+    var timer=setTimeout(function(){if(settled)return;cleanup();hcBusy=false;warn(HCN+' did not respond in time. Close its permission screen and try again, or skip for now.')},60000);
     no.onclick=function(){cleanup();finish()};
-    try{hcBusy=true;hcPost('connect')}catch(e){cleanup();warn('Unable to open Health Connect. Try again, or skip for now.')}
+    try{hcBusy=true;hcPost('connect')}catch(e){cleanup();warn('Unable to open '+HCN+'. Try again, or skip for now.')}
   }
   function askPermissionsOnce(user){
     var key='ntperms:'+user.id;
@@ -1149,7 +1245,7 @@
       permPage({icon:BELL,title:'Gentle nudges, never nagging',sub:'Pick the reminders that help. Change them any time in your profile.',
         rows:NUDGES.map(function(n){return [n.title,n.sub]}),yes:'Turn on reminders',no:'Not now',
         done:function(on){var p=nudgePrefs();NUDGES.forEach(function(n,i){p[n.k]=!!(on&&on[i])});p.asked=1;localStorage.setItem('nt:nudges',JSON.stringify(p));scheduleNudges();
-          permPage({icon:HEART,title:'Connect Health Connect',sub:'Your daily steps fill in by themselves. You choose what we see.',
+          permPage({icon:HEART,title:'Connect '+HCN,sub:'Your daily steps fill in by themselves. You choose what we see.',
             rows:[['Steps','For your daily steps target']],yes:'Connect',no:'Skip for now',note:'We never sell your health data. You can disconnect any time.',
             done:function(hc){if(!hc||!hc[0]){finish();return}connectOnboardingHealth(finish)}});
         }});
@@ -1188,7 +1284,8 @@
     if(session&&session.user){
       try{await token();await enter(session.user,null);return}
       catch(e){
-        if(/Failed to fetch|network/i.test(String(e&&e.message))&&lsGet(OWNER_KEY)===session.user.id){try{window.ntLibrary=JSON.parse(lsGet('ntlib')||'[]')}catch(x){}try{window.ntCoach=JSON.parse(lsGet('ntcoach')||'{}')}catch(x){}startApp();setTimeout(hcBoot,600);return}
+        /* Supabase unreachable, timing out or 5xx: open the saved data like offline, never log the member out */
+        if((/Failed to fetch|network|timed out|Sync failed \(5\d\d\)/i.test(String(e&&e.message))||(e&&e.status>=500))&&lsGet(OWNER_KEY)===session.user.id){try{window.ntLibrary=JSON.parse(lsGet('ntlib')||'[]')}catch(x){}try{window.ntCoach=JSON.parse(lsGet('ntcoach')||'{}')}catch(x){}startApp();setTimeout(hcBoot,600);return}
         saveSession(null);showLogin('Please log in again.');return;
       }
     }
@@ -1214,7 +1311,7 @@
   var LOCAL='https://app.nourishthrive.local/';
   var wait={},cache={},n=0;
   window.ntAssetResult=function(id,data){var w=wait[id];delete wait[id];if(w)w(data||null)};
-  function localPath(u){if(typeof u!=='string'||u.indexOf(LOCAL)!==0)return null;var p=u.slice(LOCAL.length).split(/[?#]/)[0];return /^(exercises\/[\w.-]+\.webp|voice\/[\w.-]+\.(mp3|json))$/.test(p)?p:null}
+  function localPath(u){if(typeof u!=='string'||u.indexOf(LOCAL)!==0)return null;var p=u.slice(LOCAL.length).split(/[?#]/)[0];return /^(exercises\/[\w.-]+\.webp|train\/(?:(?:icons|covers|muscles)\/)?[\w.-]+\.webp|voice\/[\w.-]+\.(mp3|json))$/.test(p)?p:null}
   function asset(p){
     if(Object.prototype.hasOwnProperty.call(cache,p))return Promise.resolve(cache[p]);
     return new Promise(function(res){var id='a'+(++n);

@@ -51,8 +51,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/dumbbell-shoulder-press-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/dumbbell-shoulder-press-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/arnold-press-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/arnold-press-new-after.webp"
       }
     },
     {
@@ -62,8 +62,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/assisted-pull-up-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/assisted-pull-up-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/assisted-pull-up-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/assisted-pull-up-new-after.webp"
       }
     },
     {
@@ -73,8 +73,8 @@
       "r": "12",
       "s": 58,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/band-chest-press-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/band-chest-press-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/band-chest-press-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/band-chest-press-new-after.webp"
       }
     },
     {
@@ -84,8 +84,8 @@
       "r": "12",
       "s": 58,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/cable-kickback-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/cable-kickback-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/banded-kickback-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/banded-kickback-after.webp"
       }
     },
     {
@@ -95,8 +95,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/hip-hinge-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/hip-hinge-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/band-good-morning-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/band-good-morning-new-after.webp"
       }
     },
     {
@@ -139,8 +139,8 @@
       "r": "12",
       "s": 58,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/seated-cable-row-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/seated-cable-row-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/band-seated-row-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/band-seated-row-after.webp"
       }
     },
     {
@@ -150,8 +150,8 @@
       "r": "12",
       "s": 58,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/bodyweight-squat-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/bodyweight-squat-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/band-squat-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/band-squat-new-after.webp"
       }
     },
     {
@@ -161,8 +161,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/glute-bridge-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/glute-bridge-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/banded-glute-bridge-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/banded-glute-bridge-new-after.webp"
       }
     },
     {
@@ -249,8 +249,8 @@
       "r": "",
       "s": 300,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/exercise-bike-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/exercise-bike-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/stationary-bike-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/stationary-bike-new-after.webp"
       }
     },
     {
@@ -326,8 +326,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/split-squat-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/split-squat-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/bulgarian-split-squat-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/bulgarian-split-squat-new-after.webp"
       }
     },
     {
@@ -359,8 +359,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/cable-crunch-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/cable-crunch-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/kneeling-cable-crunch-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/kneeling-cable-crunch-after.webp"
       }
     },
     {
@@ -381,8 +381,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/cable-pull-through-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/cable-pull-through-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/cable-pull-through-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/cable-pull-through-new-after.webp"
       }
     },
     {
@@ -405,6 +405,17 @@
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/calf-stretch-before.webp",
         "after": "https://dropasize-app.vercel.app/exercises/calf-stretch-before.webp"
+      }
+    },
+    {
+      "id": "cat-cow",
+      "n": "Cat-cow",
+      "cue": "",
+      "r": "",
+      "s": 45,
+      "images": {
+        "before": "https://dropasize-app.vercel.app/exercises/cat-cow-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/cat-cow-after.webp"
       }
     },
     {
@@ -438,17 +449,6 @@
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/sit-to-stand-squat-before.webp",
         "after": "https://dropasize-app.vercel.app/exercises/sit-to-stand-squat-after.webp"
-      }
-    },
-    {
-      "id": "chest-fly",
-      "n": "Chest fly",
-      "cue": "",
-      "r": "",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/chest-fly-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/chest-fly-after.webp"
       }
     },
     {
@@ -513,8 +513,8 @@
       "r": "12",
       "s": 58,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/clamshells-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/clamshells-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/clamshell-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/clamshell-new-after.webp"
       }
     },
     {
@@ -634,8 +634,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/glute-bridge-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/glute-bridge-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/dumbbell-glute-bridge-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/dumbbell-glute-bridge-new-after.webp"
       }
     },
     {
@@ -678,8 +678,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/step-ups-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/step-ups-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/dumbbell-step-up-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/dumbbell-step-up-new-after.webp"
       }
     },
     {
@@ -766,8 +766,8 @@
       "r": "10",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/single-leg-glute-bridge-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/single-leg-glute-bridge-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/glute-bridge-march-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/glute-bridge-march-new-after.webp"
       }
     },
     {
@@ -793,6 +793,17 @@
       }
     },
     {
+      "id": "hack-squat",
+      "n": "Hack squat",
+      "cue": "",
+      "r": "12",
+      "s": 58,
+      "images": {
+        "before": "https://dropasize-app.vercel.app/exercises/hack-squat-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/hack-squat-after.webp"
+      }
+    },
+    {
       "id": "halo",
       "n": "Halo",
       "cue": "",
@@ -810,8 +821,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/bicep-curl-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/bicep-curl-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/hammer-curl-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/hammer-curl-new-after.webp"
       }
     },
     {
@@ -832,8 +843,8 @@
       "r": "",
       "s": 30,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/hamstring-stretch-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/hamstring-stretch-before.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/hamstring-stretch-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/hamstring-stretch-new-after.webp"
       }
     },
     {
@@ -898,8 +909,8 @@
       "r": "10",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/hip-hinge-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/hip-hinge-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/hip-hinges-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/hip-hinges-new-after.webp"
       }
     },
     {
@@ -909,8 +920,8 @@
       "r": "10",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/hip-thrust-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/hip-thrust-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/hip-thrust-dumbbell-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/hip-thrust-dumbbell-new-after.webp"
       }
     },
     {
@@ -953,8 +964,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/step-out-jacks-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/step-out-jacks-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/jumping-jacks-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/jumping-jacks-new-after.webp"
       }
     },
     {
@@ -964,8 +975,8 @@
       "r": "12",
       "s": 58,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/romanian-deadlift-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/romanian-deadlift-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/kettlebell-deadlift-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/kettlebell-deadlift-new-after.webp"
       }
     },
     {
@@ -975,8 +986,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/goblet-squat-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/goblet-squat-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/kettlebell-goblet-squat-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/kettlebell-goblet-squat-new-after.webp"
       }
     },
     {
@@ -997,8 +1008,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/single-arm-dumbbell-row-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/single-arm-dumbbell-row-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/kettlebell-row-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/kettlebell-row-new-after.webp"
       }
     },
     {
@@ -1041,8 +1052,8 @@
       "r": "",
       "s": 40,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/knee-to-opposite-elbow-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/knee-to-opposite-elbow-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/standing-knee-to-opposite-elbow-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/standing-knee-to-opposite-elbow-new-after.webp"
       }
     },
     {
@@ -1074,8 +1085,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/lateral-lunge-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/lateral-lunge-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/lateral-lunge-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/lateral-lunge-new-after.webp"
       }
     },
     {
@@ -1098,17 +1109,6 @@
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/leg-extension-before.webp",
         "after": "https://dropasize-app.vercel.app/exercises/leg-extension-after.webp"
-      }
-    },
-    {
-      "id": "leg-press",
-      "n": "Leg press",
-      "cue": "",
-      "r": "12",
-      "s": 58,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/leg-press-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/leg-press-after.webp"
       }
     },
     {
@@ -1151,8 +1151,8 @@
       "r": "",
       "s": 45,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/lying-spinal-twist-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/lying-spinal-twist-before.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/lying-spinal-twist-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/lying-spinal-twist-new-after.webp"
       }
     },
     {
@@ -1239,19 +1239,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/pallof-press-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/pallof-press-after.webp"
-      }
-    },
-    {
-      "id": "pelvic-tilts",
-      "n": "Pelvic tilts",
-      "cue": "",
-      "r": "",
-      "s": 45,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/pelvic-tilts-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/pelvic-tilts-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/pallof-press-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/pallof-press-new-after.webp"
       }
     },
     {
@@ -1261,19 +1250,8 @@
       "r": "",
       "s": 45,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/pigeon-stretch-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/pigeon-stretch-before.webp"
-      }
-    },
-    {
-      "id": "pike-press-up",
-      "n": "Pike press-up",
-      "cue": "",
-      "r": "",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/pike-press-up-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/pike-press-up-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/pigeon-stretch-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/pigeon-stretch-new-after.webp"
       }
     },
     {
@@ -1305,8 +1283,8 @@
       "r": "",
       "s": 30,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/plank-shoulder-taps-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/plank-shoulder-taps-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/plank-shoulder-tap-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/plank-shoulder-tap-after.webp"
       }
     },
     {
@@ -1360,8 +1338,8 @@
       "r": "8",
       "s": 42,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/reverse-lunge-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/reverse-lunge-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/forward-lunge-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/forward-lunge-after.webp"
       }
     },
     {
@@ -1382,8 +1360,8 @@
       "r": "",
       "s": 300,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/rower-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/rower-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/rowing-machine-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/rowing-machine-new-after.webp"
       }
     },
     {
@@ -1393,19 +1371,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/rower-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/rower-after.webp"
-      }
-    },
-    {
-      "id": "russian-twist",
-      "n": "Russian twist",
-      "cue": "",
-      "r": "",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/russian-twist-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/russian-twist-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/rowing-machine-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/rowing-machine-new-after.webp"
       }
     },
     {
@@ -1415,19 +1382,8 @@
       "r": "12",
       "s": 58,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/seated-cable-row-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/seated-cable-row-after.webp"
-      }
-    },
-    {
-      "id": "shoulder-rolls",
-      "n": "Shoulder rolls",
-      "cue": "",
-      "r": "",
-      "s": 30,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/shoulder-rolls-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/shoulder-rolls-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/single-arm-cable-row-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/single-arm-cable-row-after.webp"
       }
     },
     {
@@ -1448,8 +1404,8 @@
       "r": "",
       "s": 20,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/side-plank-on-knees-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/side-plank-on-knees-before.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/side-plank-on-knees-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/side-plank-on-knees-new-after.webp"
       }
     },
     {
@@ -1516,28 +1472,6 @@
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/single-leg-glute-bridge-before.webp",
         "after": "https://dropasize-app.vercel.app/exercises/single-leg-glute-bridge-after.webp"
-      }
-    },
-    {
-      "id": "single-leg-romanian-deadlift-bodyweight-",
-      "n": "Single-leg Romanian deadlift (bodyweight)",
-      "cue": "",
-      "r": "",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/single-leg-romanian-deadlift-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/single-leg-romanian-deadlift-after.webp"
-      }
-    },
-    {
-      "id": "single-leg-stretch",
-      "n": "Single-leg stretch",
-      "cue": "",
-      "r": "10",
-      "s": 50,
-      "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/single-leg-stretch-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/single-leg-stretch-after.webp"
       }
     },
     {
@@ -1613,8 +1547,8 @@
       "r": "",
       "s": 30,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/lying-spinal-twist-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/lying-spinal-twist-before.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/lying-spinal-twist-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/lying-spinal-twist-new-after.webp"
       }
     },
     {
@@ -1624,8 +1558,8 @@
       "r": "",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/split-squat-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/split-squat-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/split-squat-dumbbell-new-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/split-squat-dumbbell-new-after.webp"
       }
     },
     {
@@ -1635,8 +1569,8 @@
       "r": "",
       "s": 30,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/bodyweight-squat-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/bodyweight-squat-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/jump-squat-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/jump-squat-after.webp"
       }
     },
     {
@@ -1647,7 +1581,7 @@
       "s": 45,
       "images": {
         "before": "https://dropasize-app.vercel.app/exercises/squat-to-overhead-reach-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/squat-to-overhead-reach-after.webp"
+        "after": "https://dropasize-app.vercel.app/exercises/overhead-triceps-stretch-before.webp"
       }
     },
     {
@@ -1877,8 +1811,8 @@
       "r": "10",
       "s": 50,
       "images": {
-        "before": "https://dropasize-app.vercel.app/exercises/walking-lunges-before.webp",
-        "after": "https://dropasize-app.vercel.app/exercises/walking-lunges-after.webp"
+        "before": "https://dropasize-app.vercel.app/exercises/walking-lunge-bodyweight-before.webp",
+        "after": "https://dropasize-app.vercel.app/exercises/walking-lunge-bodyweight-after.webp"
       }
     },
     {

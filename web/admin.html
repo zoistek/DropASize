@@ -358,13 +358,13 @@ async function start(){
   }catch(e){saveSession(null);loginView(e.message);return}
   var h=location.hash.slice(1);
   if(h.indexOf('member-')===0){state.tab='members';state.member=h.slice(7)}
-  else if(['members','library','meals','plans','community','squad','reports','admins'].indexOf(h)>=0)state.tab=h;
+  else if(['members','library','meals','plans','community','squad','reports','prices','admins'].indexOf(h)>=0)state.tab=h;
   render();
 }
 
 /* ---------- shell ---------- */
 function shell(inner){
-  var tabs=[['members','Members'],['library','Recipes'],['meals','Coach\u2019s meals'],['plans','Training plans'],['squad','Squads & leaderboard'],['community','Community'],['reports','Reports']];
+  var tabs=[['members','Members'],['library','Recipes'],['meals','Coach\u2019s meals'],['plans','Training plans'],['squad','Squads & leaderboard'],['community','Community'],['reports','Reports'],['prices','Prices']];
   if(isMainAdmin())tabs.push(['admins','Admins']);
   app.innerHTML='<header class="top"><div class="top-in"><div class="brand"><img src="'+NT_LOGO+'" alt="DropASize"><small>Coach</small></div>'+
     '<nav class="tabs">'+tabs.map(function(t){return '<button class="tab" data-tab="'+t[0]+'" aria-current="'+(state.tab===t[0])+'">'+t[1]+'</button>'}).join('')+'</nav>'+
@@ -383,6 +383,27 @@ function render(){
   if(state.tab==='plans')return plansView();
   if(state.tab==='reports')return reportsView();
   if(state.tab==='admins')return adminsView();
+  if(state.tab==='prices')return pricesView();
+}
+/* ---------- prices (spec 005): items the app couldn't price yet; a manual price is never overwritten by the AI job ---------- */
+async function pricesView(){
+  shell(section('Prices','Items members compared that have no price yet. The AI job links most of them within a few hours; set a price by hand for anything it can’t. All prices in the app are shown as estimates.','<div id="pl" class="list"><div class="empty">Loading…</div></div>'));
+  /* every update goes to the list (and card) this view drew; a reply that lands after leaving or reloading the tab changes nothing */
+  var pl=$('#pl'),rows;
+  try{rows=await rest('POST','rpc/price_admin_unpriced',{})||[]}catch(e){if(pl.isConnected)pl.innerHTML='<div class="err">'+esc(e.message)+'</div>';return}
+  if(!pl.isConnected)return;
+  if(!rows.length){pl.innerHTML='<div class="empty">Nothing waiting. Every compared item has a price.</div>';return}
+  pl.innerHTML=rows.map(function(r,i){return '<div class="card" data-pr="'+i+'" style="margin:0 0 8px"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.item)+'</b><div class="mut small">'+esc(r.country.toUpperCase())+' · asked '+(+r.seen||0)+'× · AI tries '+(+r.tries||0)+'</div></div>'+
+    '<div class="row"><button class="btn ghost sm" data-pd="'+i+'">Dismiss</button><button class="btn sm" data-ps="'+i+'">Set price</button></div></div><div data-pf hidden></div></div>'}).join('');
+  function done(card,t){if(card.isConnected)card.hidden=true;toast(t)}
+  pl.querySelectorAll('[data-pd]').forEach(function(b){b.onclick=async function(){var r=rows[+b.dataset.pd],card=b.closest('[data-pr]');try{await rest('POST','rpc/price_admin_dismiss',{p_country:r.country,p_item:r.item});done(card,'Dismissed')}catch(e){toast(e.message)}}});
+  pl.querySelectorAll('[data-ps]').forEach(function(b){b.onclick=function(){var i=+b.dataset.ps,r=rows[i],card=b.closest('[data-pr]'),el=card.querySelector('[data-pf]');el.hidden=false;
+    el.innerHTML='<div class="fields" style="margin-top:10px">'+'<div><label class="f" for="pp'+i+'">Product name</label><input class="i" id="pp'+i+'" maxlength="80" value="'+esc(r.item)+'"></div><div><label class="f" for="pu'+i+'">Pack (e.g. 1kg bag, each)</label><input class="i" id="pu'+i+'" maxlength="40"></div>'+'</div>'+
+      '<div class="fields">'+(r.stores||[]).map(function(s,k){return '<div><label class="f" for="pv'+i+'_'+k+'">'+esc(s)+'</label><input class="i" id="pv'+i+'_'+k+'" type="number" inputmode="decimal" min="0" step="0.01"></div>'}).join('')+'</div>'+
+      '<div class="row end"><button class="btn" data-pk>Save prices</button></div>';
+    el.querySelector('[data-pk]').onclick=async function(){var pr={};(r.stores||[]).forEach(function(s,k){var v=el.querySelector('#pv'+i+'_'+k).value;if(v!==''&&+v>=0)pr[s]=+v});
+      if(!Object.keys(pr).length){toast('Add at least one price');return}
+      try{await rest('POST','rpc/price_admin_set',{p_country:r.country,p_item:r.item,p_product:el.querySelector('#pp'+i).value||r.item,p_unit:el.querySelector('#pu'+i).value,p_prices:pr});done(card,'Saved')}catch(e){toast(e.message)}}}});
 }
 
 /* ---------- members list ---------- */
@@ -553,7 +574,9 @@ function tabOverview(M,el){
   html+=section('Goal and membership','','<div class="fields">'+fld('pg','Goal weight (kg)',p.goal)+'<div><label class="f" for="pt">Membership</label><select class="i" id="pt"><option value="blueprint"'+(p.tier!=='inner'?' selected':'')+'>Blueprint</option><option value="inner"'+(p.tier==='inner'?' selected':'')+'>Inner circle</option></select></div></div>'+
     '<label class="row small" style="margin-top:12px;gap:8px"><input type="checkbox" id="pm"'+(p.maintenance?' checked':'')+'> Maintenance mode (goal reached)</label><div class="row end"><button class="btn" id="ps">Save</button></div>');
   html+='</div></div>';
+  html+=section('Sign-up answers','','<div id="sua"><div class="empty">Loading…</div></div>','signup-answers');
   el.innerHTML=html;
+  loadSignupAnswers(M);
   $('#ts').onclick=async function(){
     var t=Object.assign({},tgt,{calories:num($('#tc').value),protein:num($('#tp').value),carbs:num($('#tcb').value),fat:num($('#tf').value),diet:$('#td').value.trim()||tgt.diet});
     this.disabled=true;try{await db.userSet(M.uid,'daily-target',t);M.data['daily-target']=t;toast('Targets saved')}catch(e){toast(e.message)}this.disabled=false;
@@ -563,6 +586,49 @@ function tabOverview(M,el){
     try{var fresh=obj((await db.userGet(M.uid,['profile'])).profile);var np=await rest('POST','rpc/coach_patch_profile',{p_user:M.uid,p_patch:{goal:$('#pg').value.trim()||fresh.goal,tier:$('#pt').value,maintenance:$('#pm').checked}});M.data.profile=np;M.user.profile=np;toast('Saved')}catch(e){toast(e.message)}
     this.disabled=false;
   };
+}
+
+/* Sign-up answers (004 FR-9): every quiz answer, read through rpc/coach_signup_answers (every coach sees every member’s answers) */
+var SU_ORDER=[['name','Name'],['joined','Signed up'],['age','Age'],['sex','Sex'],['height','Height'],['weight','Starting weight'],['goal','Goal weight'],['activity','Activity level'],['style','Eating style'],['diet','Dietary requirements'],['allergies','Allergies'],
+  ['cookPref','Cooking'],['cuisines','Favourite food'],['country','Country'],['stores','Where they shop'],['train','Training week'],['sleep','Sleep on a typical night'],['stress','Stress lately'],['health','Safety check'],
+  ['why','Their why'],['forWho','Doing it for'],['event','Event coming up'],['tier','Membership'],['inviteUsed','Invite code'],['inviteTyped','Invite code typed'],['consent','Agreements']];
+var SU_SKIP={v:1,source:1,at:1,allergiesChanged:1,heightUnit:1,weightUnit:1};
+function cap(s){s=String(s);return s.charAt(0).toUpperCase()+s.slice(1)}
+function suValue(k,v,a){
+  if(v===undefined||v===null||v==='')return '';
+  switch(k){
+    case 'joined':return esc(fmtDate(v));
+    case 'height':return esc(v)+' cm'+(a.heightUnit==='ft'?' <span class="mut small">(uses feet and inches)</span>':'');
+    case 'weight':case 'goal':return esc(v)+' kg'+(a.weightUnit&&a.weightUnit!=='kg'?' <span class="mut small">(uses '+esc(a.weightUnit)+')</span>':'');
+    case 'sex':case 'activity':case 'style':case 'diet':case 'stress':return esc(cap(v));
+    case 'cookPref':return esc({love:'Loves cooking',some:'Cooks a bit',rarely:'Rarely cooks'}[v]||v);
+    case 'sleep':return esc({u5:'Under 5 h','5-6':'5–6 h','7-8':'7–8 h','9+':'9 h or more'}[v]||v);
+    case 'country':return esc(COUNTRY[v]||v);
+    case 'tier':return esc(TIER[v]||v);
+    case 'allergies':v=Array.isArray(v)?v:String(v).split(',');return v.length?esc(v.join(', ')):'None';
+    case 'stores':case 'cuisines':return esc(arr(v).join(', ')||'');
+    case 'train':v=obj(v);return esc([v.daysN?v.daysN+' days a week':'',v.mins?v.mins+' min a session':'',v.place?{home:'at home',gym:'at the gym',both:'home and gym'}[v.place]||v.place:''].filter(Boolean).join(' · '));
+    case 'why':return typeof v==='object'?(v.statement?'“'+esc(v.statement)+'”':''):esc(v);
+    case 'event':v=obj(v);return esc([v.type?cap(String(v.type).replace(/[-_]/g,' ')):'',v.name||'',v.date?fmtDate(v.date):''].filter(Boolean).join(' · '));
+    case 'health':v=obj(v);var h=[];if(v.ed)h.push(['Eating disorder','red']);if(v.preg)h.push(['Pregnant or breastfeeding','red']);if(v.cond)h.push([v.cleared?'Medical condition, doctor says OK':'Medical condition','amber']);if(v.meds)h.push(['Prescription medicine','amber']);
+      return h.length?h.map(function(x){return '<span class="chip '+x[1]+'">'+esc(x[0])+'</span>'}).join(''):(v.none?'None of these apply':'');
+    case 'consent':v=obj(v);return esc([v.privacyPolicy?'Privacy policy':'',v.adult?'18 or over':'',v.notAdvice?'Not medical advice':'',v.healthData?'Use of health data':'',v.emails?'Tips by email':'No marketing emails'].filter(Boolean).join(', '))+(v.at?' <span class="mut small">('+esc(fmtDate(v.at))+')</span>':'');
+  }
+  return show(v,k);
+}
+function signupAnswersHtml(r){
+  r=obj(r);
+  var a=obj(r.answers);
+  if(!Object.keys(a).length)return '<div class="empty">No sign-up answers saved yet. They appear after the member next opens the app.</div>';
+  var pairs=SU_ORDER.map(function(x){return [x[1],suValue(x[0],a[x[0]],a)]});
+  Object.keys(a).forEach(function(k){if(!SU_SKIP[k]&&!SU_ORDER.some(function(x){return x[0]===k}))pairs.push([words(k),show(a[k],k)])});
+  var note=a.source==='signup'?'Saved when they finished sign-up'+(a.at?' on '+fmtDate(a.at):'')+'.':'Rebuilt from their saved profile, because they signed up before answers were stored on their own.';
+  return '<p class="mut small" style="margin:-4px 0 10px">'+esc(note)+'</p>'+kvGrid(pairs);
+}
+async function loadSignupAnswers(M){
+  var box=$('#sua');if(!box)return;
+  try{var r=await rest('POST','rpc/coach_signup_answers',{p_user:M.uid});if(box.isConnected)box.innerHTML=signupAnswersHtml(r)}
+  catch(e){if(box.isConnected)box.innerHTML='<div class="err">Couldn’t load sign-up answers: '+esc(e.message)+'</div>'}
 }
 
 /* Progress */
@@ -681,6 +747,43 @@ function tabMessages(M,el){
   };
 }
 
+/* AI limits: this member's own daily limits (ai_limit_overrides) and the defaults for everyone (ai_limit_defaults); the AI server reads them on every request */
+var AI_KINDS=[['chat','Coach messages'],['food_log','AI food logs (typed, voice, photo)'],['recipe','Recipe builds'],['makeover','Recipe makeovers'],['rewrite','Recipe rewrites'],['shopping_list','Shopping lists'],['shop','Shop builds'],['checkin','Check-in feedback'],['insights','Weekly insights'],['mindset','Mindset notes'],['exercise','Exercise guides'],['step_scan','Step scans'],['equipment_scan','Equipment scans'],['other','Other AI']];
+var AI_BUILTIN={free:{chat:10,food_log:10},premium:{chat:30,food_log:20,recipe:10,makeover:10,rewrite:5,'*':15}};
+function aiNum(v){v=String(v).trim();if(v==='')return null;var n=Number(v);if(!Number.isInteger(n)||n<0||n>1000)throw new Error('Limits must be whole numbers from 0 to 1000.');return n}
+async function aiLimitsBox(M){
+  var box=$('#aiu');if(!box)return;
+  try{
+    var day=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});
+    var r=await Promise.all([rest('GET','ai_feature_usage?user_id=eq.'+M.uid+'&day=eq.'+day+'&select=kind,count'),rest('GET','ai_limit_overrides?user_id=eq.'+M.uid+'&select=kind,daily_limit'),rest('GET','ai_limit_defaults?select=tier,kind,daily_limit'),
+      rest('GET','ai_month_spend?user_id=eq.'+M.uid+'&month=eq.'+day.slice(0,8)+'01&select=usd,requests'),rest('GET','ai_month_budget?select=tier,usd')]);
+    if(!box.isConnected)return;
+    var used={},own={},def={free:{},premium:{}};(r[0]||[]).forEach(function(x){used[x.kind]=x.count});(r[1]||[]).forEach(function(x){own[x.kind]=x.daily_limit});
+    var rows=r[2]||[];if(!rows.length)def=JSON.parse(JSON.stringify(AI_BUILTIN));rows.forEach(function(x){def[x.tier][x.kind]=x.daily_limit});
+    var spent=Number(((r[3]||[])[0]||{}).usd||0),bud={};(r[4]||[]).forEach(function(x){bud[x.tier]=Number(x.usd)});
+    var cap=M.user.role==='coach'?null:bud.premium; // free members have no $ cap, only daily limits
+    var dv=function(t,k){var v=def[t][k];return v!=null?v:t==='premium'&&def.premium['*']!=null?def.premium['*']:0};
+    box.innerHTML='<p class="small" style="margin:0 0 10px"><b>AI this month:</b> $'+spent.toFixed(2)+(cap!=null?' of $'+cap.toFixed(2)+' Premium cap':M.user.role==='coach'?' (coaches are not capped)':'')+'</p><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Feature</th><th>Used today</th><th>Default free / premium</th><th>This member</th></tr></thead><tbody>'+
+      AI_KINDS.map(function(k){return '<tr><td>'+esc(k[1])+'</td><td style="text-align:center">'+(used[k[0]]||0)+'</td><td style="text-align:center">'+dv('free',k[0])+' / '+dv('premium',k[0])+'</td><td style="text-align:center"><input class="i" style="width:84px;margin:2px auto" type="number" min="0" max="1000" inputmode="numeric" aria-label="'+esc(k[1])+' limit for this member" data-ai-own="'+k[0]+'" value="'+(own[k[0]]!=null?own[k[0]]:'')+'" placeholder="Default"></td></tr>'}).join('')+
+      '</tbody></table></div><div class="row end" style="margin-top:10px;gap:10px;flex-wrap:wrap"><button class="btn ghost sm" id="ai-defaults">Change defaults for everyone</button><button class="btn sm" id="ai-own-save">Save this member’s limits</button></div><div id="ai-def-box"></div>';
+    $('#ai-own-save').onclick=async function(){var b=this;b.disabled=true;try{
+      var up=[],del=[];$$('[data-ai-own]',box).forEach(function(i){var n=aiNum(i.value);n==null?del.push(i.dataset.aiOwn):up.push({user_id:M.uid,kind:i.dataset.aiOwn,daily_limit:n,updated_at:new Date().toISOString()})});
+      if(up.length)await rest('POST','ai_limit_overrides?on_conflict=user_id,kind',up,{Prefer:'resolution=merge-duplicates,return=minimal'});
+      if(del.length)await rest('DELETE','ai_limit_overrides?user_id=eq.'+M.uid+'&kind=in.('+del.join(',')+')',undefined,{Prefer:'return=minimal'});
+      toast('AI limits saved');aiLimitsBox(M)}catch(e){toast(e.message);b.disabled=false}};
+    $('#ai-defaults').onclick=function(){var w=$('#ai-def-box');if(w.innerHTML){w.innerHTML='';return}
+      w.innerHTML='<p class="small mut" style="margin-top:14px">Defaults apply to every member without their own limit. Free 0 = Premium only.</p><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Feature</th><th>Free</th><th>Premium</th></tr></thead><tbody>'+
+        AI_KINDS.map(function(k){return '<tr><td>'+esc(k[1])+'</td>'+['free','premium'].map(function(t){return '<td style="text-align:center"><input class="i" style="width:84px;margin:2px auto" type="number" min="0" max="1000" inputmode="numeric" aria-label="'+esc(k[1])+' '+t+' default" data-ai-def="'+t+':'+k[0]+'" value="'+dv(t,k[0])+'"></td>'}).join('')+'</tr>'}).join('')+
+        '</tbody></table></div><label class="small" style="display:block;margin-top:12px">Premium monthly AI budget per member ($) <input class="i" style="width:84px;margin-left:6px" type="number" min="0" max="100" step="0.5" id="ai-budget" value="'+(bud.premium!=null?bud.premium:3)+'"></label><div class="row end" style="margin-top:10px"><button class="btn sm" id="ai-def-save">Save defaults for everyone</button></div>';
+      $('#ai-def-save').onclick=async function(){var b=this;b.disabled=true;try{
+        var up=$$('[data-ai-def]',w).map(function(i){var p=i.dataset.aiDef.split(':'),n=aiNum(i.value);if(n==null)throw new Error('Fill in every default (0 turns a feature off).');return {tier:p[0],kind:p[1],daily_limit:n,updated_at:new Date().toISOString()}});
+        var usd=Number($('#ai-budget').value);if(!(usd>=0&&usd<=100))throw new Error('The monthly budget must be from $0 to $100.');
+        if(!confirm('Change the daily AI limits and monthly budget for every member?')){b.disabled=false;return}
+        await rest('POST','ai_limit_defaults?on_conflict=tier,kind',up,{Prefer:'resolution=merge-duplicates,return=minimal'});
+        await rest('POST','ai_month_budget?on_conflict=tier',[{tier:'premium',usd:usd,updated_at:new Date().toISOString()}],{Prefer:'resolution=merge-duplicates,return=minimal'});toast('Defaults saved');aiLimitsBox(M)}catch(e){toast(e.message);b.disabled=false}}};
+  }catch(e){box.innerHTML='<div class="err">'+esc(/ai_limit|relation|schema cache/i.test(e.message)?'AI limits need the database update (20261224_ai_limits.sql) first.':e.message)+'</div>'}
+}
+
 /* Account */
 function tabAccount(M,el){
   var d=M.data,loc=obj(d['user-locale']);
@@ -693,7 +796,7 @@ function tabAccount(M,el){
     '<label class="f" for="np1">New password</label><input class="i" id="np1" type="password" autocomplete="new-password">'+
     '<label class="f" for="np2">Type it again</label><input class="i" id="np2" type="password" autocomplete="new-password">'+
     '<label class="row small" style="margin-top:8px;gap:8px"><input type="checkbox" id="npv"> Show password</label><div class="row end"><button class="btn" id="nps">Set password</button></div>');
-  html+=section('AI use today','Daily allowance: 20 coach messages, 5 AI recipes, 15 other AI requests. Resets at midnight UK time.','<div id="aiu" class="small mut">Loading…</div>');
+  html+=section('AI limits','Daily limits reset at midnight UK time. Leave a box empty to use the default; 0 turns that feature off for this member. Changes apply straight away, no app update needed.','<div id="aiu" class="small mut">Loading…</div>');
   html+='</div><div>';
   html+=section('App settings','',settings.length?kvGrid(settings.map(function(k){var v=d[k];if(k==='plan-shop-ticks'){var t=obj(v),n=Object.keys(t).length,y=Object.keys(t).filter(function(x){return t[x]}).length;return [SETTINGS_KEYS[k],y+' of '+n+' items ticked']}return [SETTINGS_KEYS[k],typeof v==='object'?show(v):(String(v)==='1'||v===true||v==='in'?'Yes':esc(String(v)))]})):'<div class="empty">Nothing yet.</div>');
   html+='<div class="card"><details><summary class="adv">Advanced: edit saved data directly</summary><p class="mut small">For fixing problems only. Wrong changes can break that part of their app.</p>'+
@@ -703,7 +806,7 @@ function tabAccount(M,el){
   html+='</div></div>';
   el.innerHTML=html;
   loadMemberAccess(M);
-  (async function(){try{var d=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/London'});var u=await rest('GET','ai_usage?user_id=eq.'+M.uid+'&day=eq.'+d+'&select=kind,count')||[];var g={};u.forEach(function(x){g[x.kind]=x.count});$('#aiu').innerHTML=kvGrid([['Coach messages',(g.chat||0)+' / 20'],['AI recipes',(g.recipe||0)+' / 5'],['Other AI',(g.other||0)+' / 15']])}catch(e){$('#aiu').textContent='Couldn’t load usage.'}})();
+  aiLimitsBox(M);
   $('#avf').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;try{await setMemberPhoto(M.user,f);toast('Photo updated');drawTab(M,'account')}catch(e){toast(e.message)}};
   if($('#avr'))$('#avr').onclick=async function(){if(!confirm('Remove this member’s photo?'))return;try{await removeMemberPhoto(M.user);toast('Photo removed');drawTab(M,'account')}catch(e){toast(e.message)}};
   $('#npv').onchange=function(){$('#np1').type=$('#np2').type=this.checked?'text':'password'};
@@ -1202,9 +1305,9 @@ async function leaderboardCard(el){
   var rows=await rest('GET','shared_docs?collection=eq.scores&select=doc_id,data&limit=2000')||[];
   var users={};(state.users||[]).forEach(function(u){users[u.id]=u});
   var weekAgo=new Date(Date.now()-8*864e5).toISOString();
-  var list=rows.map(function(r){var d=r.data||{},u=users[r.doc_id]||{};var pn=(u.profile||{}).name;return {u:u,name:(d.name&&d.name!=='Member'?d.name:pn)||d.name||'Member',email:u.email||'',score:d.updatedAt>=weekAgo?d.score||0:0,streak:d.streak||0,w:d.workouts7||0}}).sort(function(a,b){return b.score-a.score});
+  var list=rows.map(function(r){var d=r.data||{},u=users[r.doc_id]||{};var pn=(u.profile||{}).name;return {u:u,name:(d.name&&d.name!=='Member'?d.name:pn)||d.name||'Member',email:u.email||'',score:d.updatedAt>=weekAgo?Math.round(+d.score)||0:0,streak:Math.round(+d.streak)||0,w:Math.round(+d.workouts7)||0}}).sort(function(a,b){return b.score-a.score});
   function draw(){var shown=list.map(function(x,i){x.rank=i+1;return x});
-    $('#lbl',box).className='';$('#lbl',box).innerHTML=shown.length?'<div class="scroll"><table><thead><tr><th>#</th><th>Member</th><th>Points</th><th>Streak</th><th>Workouts</th></tr></thead><tbody>'+shown.map(function(x){return '<tr><td><b>'+x.rank+'</b></td><td><div class="row" style="gap:10px">'+avHtml(x.u,x.name,28)+'<div><b>'+esc(x.name)+'</b><div class="small mut">'+esc(x.email)+'</div></div></div></td><td><b>'+x.score+'</b></td><td>'+x.streak+' days</td><td>'+x.w+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No scores yet. They appear once members open the new version of the app.</div>'}
+    $('#lbl',box).className='';$('#lbl',box).innerHTML=shown.length?'<div class="scroll"><table><thead><tr><th>#</th><th>Member</th><th>Points</th><th>Streak</th><th>Workouts</th></tr></thead><tbody>'+shown.map(function(x){return '<tr><td><b>'+x.rank+'</b></td><td><div class="row" style="gap:10px">'+avHtml(x.u,x.name,28)+'<div><b>'+esc(x.name)+'</b><div class="small mut">'+esc(x.email)+'</div></div></div></td><td><b>'+esc(x.score)+'</b></td><td>'+esc(x.streak)+' days</td><td>'+esc(x.w)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No scores yet. They appear once members open the new version of the app.</div>'}
   draw();
 }
 

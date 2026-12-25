@@ -16,9 +16,9 @@ assert.equal(statusFromEvent(ev({app_user_id:U.toUpperCase()}),now).userId,U);
 const hook=fs.readFileSync('supabase/functions/revenuecat-webhook/index.ts','utf8');
 assert(hook.includes('REVENUECAT_WEBHOOK_AUTH')&&hook.includes('"Unauthorized"')&&hook.includes('cur?.manual'));
 // 3. AI limits: free = 10 chats + 10 food logs (typed, voice, photo share one count), the rest Premium only;
-//    Premium = 50 coach messages, 50 food logs, 20 recipes / makeovers, 50 of anything else.
+//    Premium = 30 coach messages, 20 food logs, 10 recipes / makeovers, 15 of anything else, plus a monthly $ cap.
 const ai=fs.readFileSync('supabase/functions/ai-feature-test/index.ts','utf8');
-assert(ai.includes('const FREE_LIMITS: Record<string, number> = { chat: 10, food_log: 10 };')&&ai.includes('const PREMIUM_LIMITS: Record<string, number> = { chat: 50, food_log: 50, recipe: 20, makeover: 20 };')&&ai.includes('const PREMIUM_DEFAULT = 50;'));
+assert(ai.includes('const FREE_LIMITS: Record<string, number> = { chat: 10, food_log: 10 };')&&ai.includes('const PREMIUM_LIMITS: Record<string, number> = { chat: 30, food_log: 20, recipe: 10, makeover: 10, rewrite: 5 };')&&ai.includes('const PREMIUM_DEFAULT = 15;'));
 const FREE={chat:10,food_log:10},PREM={chat:50,food_log:50,recipe:20,makeover:20},limitFor=(c,p)=>p?(PREM[c]??50):(FREE[c]??0),counterOf=k=>k==='food_estimate'||k==='food_photo'?'food_log':k;
 assert.equal(counterOf('food_photo'),'food_log');assert.equal(counterOf('food_estimate'),'food_log');assert.equal(counterOf('chat'),'chat');
 for(const k of ['shopping_list','shop','recipe','makeover','checkin','insights','mindset','exercise','step_scan','equipment_scan','other'])assert.equal(limitFor(k,false),0,k+' is Premium only');
