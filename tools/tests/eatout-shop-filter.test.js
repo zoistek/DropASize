@@ -4,7 +4,7 @@ const html=fs.readFileSync('web/index.html','utf8'),fn=n=>{const i=html.lastInde
   for(let j=html.indexOf('}',i);j>0;j=html.indexOf('}',j+1)){const t=html.slice(i,j+1);try{new vm.Script(t);return t}catch(e){}}};
 const oi=html.search(/\bntOut=\[\[/),ntOut=JSON.parse(html.slice(oi+6,html.indexOf(']]',oi)+2).replace(/(\d)\.0\b/g,'$1'));
 const store={'nt:profile':JSON.stringify({diet:'vegetarian',allergies:[],cuisines:[]})},set=(diet,allergies)=>{store['nt:profile']=JSON.stringify({diet,allergies,cuisines:[]});ctx.window.__ntAllergy=void 0};
-const ctx={window:{},console,ntOut,Uo:()=>'',ntKcalLeft:()=>2000,localStorage:{getItem:k=>store[k]||null,setItem(){}},React:{createElement:()=>null}};
+const ctx={window:{},console,ntOut,ntFNum:v=>v==null?null:+v,Uo:()=>'',ntKcalLeft:()=>2000,localStorage:{getItem:k=>store[k]||null,setItem(){}},React:{createElement:()=>null}};
 vm.createContext(ctx);vm.runInContext(fn('ntDietOk')+'\n'+fn('ntAllergyNow')+'\n'+fn('Ko')+'\n'+html.slice(html.indexOf('/*ntRf{*/'),html.indexOf('/*}ntFf*/')),ctx);
 const list=()=>ctx.ntRfApply(ntOut.map(ctx.ntEoObj),ctx.ntRfPref()).map(o=>o.n),none=(L,rx,m)=>{const b=L.filter(n=>rx.test(n));assert.deepEqual(b,[],m)};
 const MEAT=/chicken|lamb|beef|prawn|salmon|tuna|fish|bolognese|carbonara|seafood|ramen|breakfast|grill\b/i;
@@ -18,6 +18,11 @@ set('jain',[]);none(list(),/onion|potato|mushroom|dal|chips|egg/i,'jain');
 set('no restrictions',[]);assert.equal(list().length,ntOut.length,'no answers hide nothing');
 // unticking the diet shows everything again
 set('vegetarian',[]);const P=ctx.ntRfPref();assert(ctx.ntRfApply(ntOut.map(ctx.ntEoObj),Object.assign({},P,{diet:[]})).some(o=>/chicken/i.test(o.n)));
+// a saved restaurant dish keeps its warnings: with what we know about it (hid), or from our list for older saves
+set('vegetarian',[]);const row=ntOut.find(r=>/bolognese/i.test(r[2])),hid=ctx.ntRfN(ctx.ntEoObj(row)).ing.split(' | '),w=f=>[...ctx.ntFoodWarn(f)].join();
+assert.match(w({n:row[2],src:'Eating out',ing:[],alg:['gluten'],hid}),/Not vegetarian/);assert.match(w({n:row[2],src:'Eating out',ing:[],alg:['gluten']}),/Not vegetarian/);
+assert.match(w({n:row[2],src:'Eating out',rf:ctx.ntEoObj(row)}),/Not vegetarian/);
+set('no restrictions',['Sesame']);assert.match(w({n:'Rice bowl',src:'Eating out',alg:[],hid:[['Sesame oil',5]]}),/sesame/i);
 // AI answers
 const veg=n=>({name:n,kcal:'approx 300 kcal',protein:'20g',ing:['lentils'],alg:[]}),meat={name:'Kebab box',kcal:300,ing:['lamb'],alg:[]};
 assert(ctx.ntFfBad(meat,P)&&!ctx.ntFfBad(veg('Dal'),P));assert(!ctx.ntFfBad({name:'Vegan sausages',ing:['pea protein'],alg:[]},P),'meat-free is fine');

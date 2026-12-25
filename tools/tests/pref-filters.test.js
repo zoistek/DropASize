@@ -22,6 +22,9 @@ assert.match(al('Gluten',['50g rolled oats'],{lib:1})[0],/rolled oats/);assert.d
 assert.match(say({diet:'vegan'},{ing:['120g light paneer, cubed','5g honey']})[0],/Not vegan: it has light paneer and honey\./);
 assert.match(say({diet:'vegetarian'},{ing:['200g chicken breast']})[0],/Not vegetarian: it has chicken breast\./,'saved recipes without tags are checked');
 assert.deepEqual(say({diet:'vegetarian'},{ing:['50g soya mince']}),[]);
+for(const i of ['vegan smoked ham','quorn sausages','chicken-style pieces','pulled jackfruit pork','mince (soya)'])assert.deepEqual(say({diet:'vegetarian'},{ing:[i]}),[],i+' is meat-free');
+for(const i of ['chicken with soy sauce','soy glazed chicken','tofu and beef','soy sauce pork'])assert.equal(say({diet:'vegetarian'},{ing:[i]}).length,1,i+' is meat');
+assert.match(al('Nuts',['10g peanuts'])[0],/peanuts/,'Nuts covers peanuts');assert.deepEqual(al('Tree nuts',['10g peanuts']),[]);
 assert.match(al('Peanuts',['peanut smoothie','100% peanut butter'],{n:'Peanut smoothie'})[0],/peanuts \(peanut butter\)/,'the dish name is not listed as an ingredient');
 ctx.ntKcalLeft=()=>0;assert.match(say({},{ing:['rice']})[0],/0 kcal left today and this adds 100 kcal/);ctx.ntKcalLeft=()=>400;
 store['nt:profile']=JSON.stringify({diet:'vegetarian (no eggs)',allergies:['Peanuts','Lactose / dairy','mushroom'],cuisines:['Indian']});
